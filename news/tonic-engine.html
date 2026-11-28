@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en-GB" class="skin-brutal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tonic gets its own engine — Moshly News</title>
+  <meta name="description" content="The audio brain behind Tonic is now a separate, versioned engine that other Moshly apps can borrow. Hz already builds on it, so a fix to how we hear a note reaches both apps without anyone copying code around." />
+  <link rel="canonical" href="https://moshly.io/news/tonic-engine" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://moshly.io/news/tonic-engine" />
+  <meta property="og:title" content="Tonic gets its own engine — Moshly News" />
+  <meta property="og:description" content="The audio brain behind Tonic is now a separate, versioned engine that other Moshly apps can borrow. Hz already builds on it, so a fix to how we hear a note reaches both apps without anyone copying code around." />
+  <meta property="og:image" content="https://moshly.io/assets/icons/icon-512.png" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
+  <meta name="theme-color" content="#181818" />
+  <script>
+    // Theme before first paint (same key as the dashboard).
+    try { if (localStorage.getItem('moshly-theme') === 'light') document.documentElement.classList.add('theme-light'); } catch (_) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800;900&family=Caveat+Brush&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/tokens/neo-brut.css" />
+  <link rel="stylesheet" href="/site.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="/" class="nav-logo" aria-label="Moshly home">
+        <img src="/assets/neo-brut-icons/moshly.png" alt="" width="34" height="34" />
+        Moshly
+      </a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/apps" class="nav-link">Apps</a>
+        <a href="/news" class="nav-link" aria-current="page">News</a>
+        <a href="/login" class="btn btn--sm" id="nav-login-btn">Log in</a>
+        <a href="/dashboard" class="btn btn--sm u-hidden" id="nav-dash-btn">Dashboard →</a>
+      </nav>
+      <button class="nav-menu-btn" id="navMenuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNavMenu">
+        <span class="nav-menu-line"></span><span class="nav-menu-line"></span><span class="nav-menu-line"></span>
+      </button>
+    </div>
+    <div class="mobile-nav" id="mobileNavMenu" aria-hidden="true">
+      <a href="/apps" class="mobile-nav-link" onclick="closeMobileMenu()">Apps</a>
+      <a href="/news" class="mobile-nav-link" aria-current="page" onclick="closeMobileMenu()">News</a>
+      <a href="/login" class="btn" id="mobile-nav-login-btn">Log in</a>
+      <a href="/dashboard" class="btn u-hidden" id="mobile-nav-dash-btn">Dashboard →</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <article>
+      <section class="page-head">
+        <div class="container">
+          <p class="label"><a href="/news" class="link-arrow">← All news</a></p>
+          <h1 class="display">Tonic gets its own engine</h1>
+          <div class="article-meta">
+            <img src="/assets/neo-brut-icons/moshly.png" alt="" width="40" height="40" />
+            <span class="badge">Update</span>
+            <time datetime="2026-11-28">28 November 2026</time>
+          </div>
+          <p class="article-lead">The audio brain behind Tonic is now a separate, versioned engine that other Moshly apps can borrow. Hz already builds on it, so a fix to how we hear a note reaches both apps without anyone copying code around.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container"><div class="prose">
+          <p>Tonic tells you the key, scale, tempo and loudness of an audio file, and it does all of it in your browser: the audio never leaves your device. The engine is the part that does the listening, and it now lives on its own.</p>
+
+          <h2>What is in it</h2>
+          <ul>
+            <li>A loader for the analysis library (essentia.js, compiled to WebAssembly). It is fetched once, then cached.</li>
+            <li>A small shim, so the analysis runs in a background worker and the screen never freezes while a file is being read.</li>
+            <li>A tidy, typed surface over the library, so the apps only use the parts they need.</li>
+            <li>A real-time pitch tracker, the one Hz uses to follow a note as it is played.</li>
+          </ul>
+
+          <h2>Why separate it</h2>
+          <p>Tonic and Hz both need to hear pitch properly. Instead of two copies drifting apart, there is one engine with one version number (it is at 0.2.0 now). The engine knows nothing about either app: no screens, no wording, just the listening. Every change that apps should pick up bumps the version, so it is always clear what changed and when.</p>
+
+          <h2>How Hz stays up to date</h2>
+          <p>Hz keeps its own copy of the engine. When the engine changes, Hz is told straight away, and a bot proposes the update only if Hz's own tests and build still pass with it. If something breaks, it shows up as a failed bot run, not as a broken app on your phone.</p>
+
+          <h2>What it cannot tell you yet</h2>
+          <p>We would rather be straight about this: there is no accuracy figure for real music yet. The tests so far prove that the plumbing works on synthetic sounds. Until we have measured it against a set of properly labelled real tracks, we will not quote a number. In the meantime Tonic shows how sure it is of each answer, and calls a close call <strong>Ambiguous</strong> instead of guessing.</p>
+
+          <h2>Open source</h2>
+          <p>Tonic and its engine are open source under the AGPL-3.0 licence, because the analysis library they build on is too. The code is on <a href="https://github.com/emptytown/moshly-tonic" rel="noopener">GitHub</a>, with the engine in its own <code>engine/</code> folder.</p>
+
+          <div class="article-foot">
+            <a href="/news" class="link-arrow">← All news</a>
+            <a href="https://github.com/emptytown/moshly-tonic" class="link-arrow" rel="noopener">Tonic on GitHub →</a>
+          </div>
+        </div></div>
+      </section>
+    </article>
+
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="/assets/neo-brut-icons/moshly.png" alt="" width="28" height="28" />
+        <div>Moshly<span>Small tools for bands that do it themselves.</span></div>
+      </div>
+      <ul class="footer-links">
+        <li><a href="/apps">Apps</a></li>
+        <li><a href="/pricing">Pricing</a></li>
+        <li><a href="/contact">Contact</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+        <li><a href="/terms">Terms</a></li>
+      </ul>
+      <div class="footer-meta">
+        <span>© 2026 ContrastDetails Lda</span>
+        <button class="theme-switch" type="button" onclick="toggleTheme()" aria-label="Switch light or dark mode">
+          <span class="when-dark">☀ Light</span><span class="when-light">☾ Dark</span>
+        </button>
+      </div>
+    </div>
+    <div class="container footer-legal">
+      <p>Moshly by ContrastDetails Lda · NIF PT515858765 · Rua Gonçalves Crespo 13, 1.º Dto, 2775-579 Carcavelos, Portugal · <a href="mailto:hello@moshly.io">hello@moshly.io</a> · <a href="https://www.livroreclamacoes.pt">Livro de Reclamações</a></p>
+    </div>
+  </footer>
+
+  <script src="/auth-client.js"></script>
+  <script src="/moshly-ui.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(function () {});
+    }
+  </script>
+</body>
+</html>
