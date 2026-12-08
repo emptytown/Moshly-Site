@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08
+- **New free app: Tonic**: key, scale, chords, BPM and loudness in the browser. Catalog entry in `moshly-apps.js` (`Free`, `https://tonic.moshly.io`, `shell: true`, `entry: '/auth/callback'`), signing in like Days: the browser verifies the SSO token (`/api/auth/sso/verify`, `https://tonic.moshly.io` added to `_cors.js`) and reads `user.plan`: Simplified on free, Complicated on every paid plan. New icons `assets/neo-brut-icons/tonic.png` and `assets/moshly-tonic-logo-svg.svg`. Added to `/apps`, the homepage app strip (now 8 columns, 4 on phones), the launcher colours and the news. `CACHE_VERSION` `v30`.
+- **Frame permissions per app**: a catalog entry's `permissions` (only `microphone` for now) is added to its iframe `allow`; Tonic's Record button needs it.
+
 ## 2026-11-23 (cache fix)
 - **Stale app catalog after deploys**: `moshly-apps.js` (and the other shell JS/CSS) was served with a 4-hour browser cache, and the service worker pre-cached from that HTTP cache, so a new `CACHE_VERSION` could still store the old file — new apps (e.g. Time) did not show in the App Connector. The SW now pre-caches with `cache: 'reload'` and refreshes in the background with `cache: 'no-cache'`; `_headers` sets `Cache-Control: no-cache` for `/*.js` and `/*.css`. `CACHE_VERSION` bumped to `v16`.
 
