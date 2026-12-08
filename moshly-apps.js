@@ -57,7 +57,8 @@
         {
             slug: 'tonic', name: 'Tonic', description: 'Key, scale, chords, BPM and loudness of any track',
             status: 'live', iconAsset: '/assets/moshly-tonic-logo-svg.svg', iconBrutal: '/assets/neo-brut-icons/tonic.png', url: 'https://tonic.moshly.io',
-            // Signs in like Days (browser-side SSO verify at /auth/callback) to read the plan: Simplified on free, Complicated on paid.
+            // A free app (free slot, never a paid one). Signs in like Days (browser-side SSO verify at /auth/callback) to read the plan:
+            // on a paid plan the same free slot gets the Complicated look as a bonus; on free, Simplified.
             // `permissions`: extra iframe features; the Record button needs the microphone.
             shell: true, entry: '/auth/callback', permissions: ['microphone'],
             type: 'Free', categories: ['Music', 'Learning']

@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-08
-- **New free app: Tonic**: key, scale, chords, BPM and loudness in the browser. Catalog entry in `moshly-apps.js` (`Free`, `https://tonic.moshly.io`, `shell: true`, `entry: '/auth/callback'`), signing in like Days: the browser verifies the SSO token (`/api/auth/sso/verify`, `https://tonic.moshly.io` added to `_cors.js`) and reads `user.plan`: Simplified on free, Complicated on every paid plan. New icons `assets/neo-brut-icons/tonic.png` and `assets/moshly-tonic-logo-svg.svg`. Added to `/apps`, the homepage app strip (now 8 columns, 4 on phones), the launcher colours and the news. `CACHE_VERSION` `v30`.
+- **New free app: Tonic**: key, scale, chords, BPM and loudness in the browser. Catalog entry in `moshly-apps.js` (`Free`, `https://tonic.moshly.io`, `shell: true`, `entry: '/auth/callback'`), signing in like Days: the browser verifies the SSO token (`/api/auth/sso/verify`, `https://tonic.moshly.io` added to `_cors.js`) and reads `user.plan`. Tonic always sits in a free slot; on a paid plan that free slot gets the Complicated look as a bonus (no paid slot used), on free it shows Simplified. New icons `assets/neo-brut-icons/tonic.png` and `assets/moshly-tonic-logo-svg.svg`. Added to `/apps`, the homepage app strip (now 8 columns, 4 on phones), the launcher colours and the news. `CACHE_VERSION` `v30`.
 - **Frame permissions per app**: a catalog entry's `permissions` (only `microphone` for now) is added to its iframe `allow`; Tonic's Record button needs it.
 
 ## 2026-11-23 (cache fix)
