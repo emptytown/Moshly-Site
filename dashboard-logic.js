@@ -150,12 +150,13 @@ window.launchApp = async function(appUrl) {
     if (shellUrl) { window.location.href = shellUrl; return; }
     try {
         const res = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST', body: JSON.stringify({ app: window.MoshlyApps.CATALOG.find(a => a.url === appUrl)?.slug }) });
+        if (res.status === 403) throw Object.assign(new Error('refused'), { userMessage: res.data?.message });
         if (!res.ok) throw new Error(`server responded ${res.status}`);
         if (!res.data?.token) throw new Error('no token returned');
         window.location.href = `${appUrl}/auth/callback?token=${encodeURIComponent(res.data.token)}`;
     } catch (e) {
         console.error('SSO launch failed:', e.message);
-        _showLaunchError('Could not launch app — please try again or refresh the page.');
+        _showLaunchError(e.userMessage || 'Could not launch app — please try again or refresh the page.');
     }
 };
 

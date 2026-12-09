@@ -8,6 +8,7 @@
 - **SSO**: hub pages send the app slug to `sso/token`; `sso/verify` returns it. The Days sync token is issued only for a Days token redeemed from days.moshly.io. `localhost` origins are trusted only when the hub runs locally.
 - **Days sync token** now ends with password reset, admin revoke and account deletion (`rv:{userId}`, kept 31 days).
 - **CSRF from `*.moshly.io`**: cookie-authenticated writes must come from moshly.io (Origin / Sec-Fetch-Site).
+- **Paid apps checked on the server**: `sso/token` now requires `{ app }` and only signs a user in to a paid app (Quote, MerchPad, Rank, Run, Days) when their plan has paid slots and the app is connected; god accounts open everything. Before, `/app?app=days` opened any paid app for any account. The hub shows the refusal message.
 - `CACHE_VERSION` bumped to `v30`.
 
 ## 2026-11-23 (cache fix)
