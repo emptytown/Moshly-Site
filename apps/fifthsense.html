@@ -101,7 +101,7 @@
 
           // Has Hub session but no SSO token — generate one now!
           statusEl.innerHTML = '<span class="dot"></span>Preparing Fifth Sense session…';
-          const { ok, data } = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST' });
+          const { ok, data } = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST', body: JSON.stringify({ app: 'fifthsense' }) });
           
           if (!ok) {
             showError('Failed to generate SSO token. <br />Please return to <a href="/">the Hub</a> and try again.');

@@ -86,7 +86,7 @@
       if (user) {
         const params = new URLSearchParams(window.location.search);
         const redirectParam = params.get('redirect');
-        window.location.href = (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) ? redirectParam : '/dashboard';
+        window.location.href = window.MoshlyIsSafeRedirect(redirectParam) ? redirectParam : '/dashboard';
       }
     })();
 
@@ -150,7 +150,7 @@
 
           const params = new URLSearchParams(window.location.search);
           const redirectParam = params.get('redirect');
-          const dest = (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) ? redirectParam : '/dashboard';
+          const dest = window.MoshlyIsSafeRedirect(redirectParam) ? redirectParam : '/dashboard';
           window.location.href = dest;
           return;
         }

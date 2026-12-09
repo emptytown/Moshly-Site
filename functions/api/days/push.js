@@ -7,19 +7,16 @@
 // Auth (POST/DELETE): `Authorization: Bearer <syncToken>`, the same days sync
 // token as /api/days/sync. The cron Worker in workers/days-push reads these rows
 // and pushes alerts that are due, so notifications arrive with the app closed.
-import { jwtVerify, importSPKI } from 'jose';
 import { applyRateLimit } from '../_rate-limit';
+import { daysUserIdFrom, daysCorsOrigin } from './_auth';
 import { ensurePushTables } from './_push-store';
 
-const AUDIENCE = 'moshly-days-sync'; // same as DAYS_SYNC_AUDIENCE in sync.js
-const ALLOWED_ORIGINS = ['https://days.moshly.io', 'http://localhost:3000'];
 const MAX_BODY_BYTES = 4_000;
 const MAX_SUBSCRIPTIONS_PER_USER = 10;
 
 function corsHeaders(request) {
-  const origin = request.headers.get('Origin') || '';
   return {
-    'Access-Control-Allow-Origin': ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
+    'Access-Control-Allow-Origin': daysCorsOrigin(request),
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     'Access-Control-Max-Age': '86400',
@@ -34,25 +31,9 @@ function json(request, status, body, extra = {}) {
   });
 }
 
-async function userIdFrom(request, env) {
-  const header = request.headers.get('Authorization') || '';
-  if (!header.startsWith('Bearer ') || !env.JWT_PUBLIC_KEY) return null;
-  try {
-    const key = await importSPKI(env.JWT_PUBLIC_KEY, 'RS256');
-    const { payload } = await jwtVerify(header.slice(7), key, {
-      algorithms: ['RS256'],
-      issuer: 'https://moshly.io',
-      audience: AUDIENCE,
-    });
-    return typeof payload.sub === 'string' && payload.sub ? payload.sub : null;
-  } catch {
-    return null;
-  }
-}
-
 async function guard(request, env) {
   if (!env.AUTH_KV || !env.MOSHLY_DB) return { error: json(request, 500, { error: 'server_error', message: 'Storage not available' }) };
-  const userId = await userIdFrom(request, env);
+  const userId = await daysUserIdFrom(request, env);
   if (!userId) return { error: json(request, 401, { error: 'unauthorized', message: 'Open Days from Moshly to reconnect' }) };
   const retryAfter = await applyRateLimit(env.AUTH_KV, 'days-push', `user:${userId}`);
   if (retryAfter) return { error: json(request, 429, { error: 'too_many_requests' }, { 'Retry-After': String(retryAfter) }) };

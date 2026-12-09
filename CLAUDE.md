@@ -50,6 +50,8 @@ Browser → Cloudflare Pages (static site)
 - `api/auth/sso/verify` — consuming app exchanges the UUID for user info; UUID deleted immediately
 - The consuming app then manages its own session (e.g. Quote issues its own HS256 token)
 - The one-time UUID is NOT a credential for any other moshly-site endpoint
+- Hub pages send `{ app: "<slug>" }` to `sso/token`; `sso/verify` returns it as `app`, so an app can refuse a token issued for another app. Days gets its 30-day sync token only for `app: "days"` redeemed from https://days.moshly.io (localhost only when the hub runs locally). Password reset, admin revoke and account deletion (`rv:{userId}`, 31 days) also end Days sync tokens
+- Cookie-authenticated writes (`moshly_at`) must come from moshly.io itself (Origin / Sec-Fetch-Site): `*.moshly.io` apps are same-site, so SameSite=Strict does not stop them
 
 **3. Internal API** (server-to-server from other Moshly apps)
 - Every route under `api/internal/` authenticates with `authenticateApp()` (`internal/_app-auth.js`), which accepts `Authorization: Bearer <secret>` where the secret is either a per-app secret in KV (`appsecret:<secret>` → app id, preferred) or `MOSHLY_INTERNAL_SECRET` (with `X-Moshly-App: <app id>`).

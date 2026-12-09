@@ -149,7 +149,7 @@ window.launchApp = async function(appUrl) {
     const shellUrl = window.MoshlyApps.shellUrlFor?.(appUrl);
     if (shellUrl) { window.location.href = shellUrl; return; }
     try {
-        const res = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST' });
+        const res = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST', body: JSON.stringify({ app: window.MoshlyApps.CATALOG.find(a => a.url === appUrl)?.slug }) });
         if (!res.ok) throw new Error(`server responded ${res.status}`);
         if (!res.data?.token) throw new Error('no token returned');
         window.location.href = `${appUrl}/auth/callback?token=${encodeURIComponent(res.data.token)}`;

@@ -268,7 +268,7 @@
       // ── Sign-in: a fresh one-time token for each app load ────────────────
       async function entryUrl(app, origin) {
         if (!app.entry) return origin + '/';
-        const res = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST' });
+        const res = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST', body: JSON.stringify({ app: app.slug }) });
         if (!res.ok || !res.data?.token) throw new Error(`server responded ${res.status}`);
         return `${origin}${app.entry}?token=${encodeURIComponent(res.data.token)}`;
       }
@@ -347,7 +347,7 @@
             if (framed) { show(app.slug); return; }
             // Apps not in the frame yet keep their usual sign-in launch (they open over the PWA).
             try {
-              const res = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST' });
+              const res = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST', body: JSON.stringify({ app: app.slug }) });
               if (!res.ok || !res.data?.token) throw new Error(`server responded ${res.status}`);
               location.href = `${app.url}/auth/callback?token=${encodeURIComponent(res.data.token)}`;
             } catch (err) {

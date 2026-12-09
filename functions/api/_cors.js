@@ -1,8 +1,22 @@
-const ALLOWED_ORIGINS = ['https://moshly.io', 'http://localhost:8788', 'http://localhost:3000', 'https://days.moshly.io', 'https://fifthsense.moshly.io', 'https://merchpad.moshly.io', 'https://rank.moshly.io', 'https://run.moshly.io'];
+const ALLOWED_ORIGINS = ['https://moshly.io', 'https://days.moshly.io', 'https://fifthsense.moshly.io', 'https://merchpad.moshly.io', 'https://rank.moshly.io', 'https://run.moshly.io'];
+// Local dev pages are trusted only when the hub itself runs locally (wrangler pages dev),
+// never on moshly.io.
+const DEV_ORIGINS = ['http://localhost:8788', 'http://localhost:3000'];
+
+export function isLocalHub(request) {
+  try {
+    const host = new URL(request.url).hostname;
+    return host === 'localhost' || host === '127.0.0.1';
+  } catch {
+    return false;
+  }
+}
 
 export function getAllowedOrigin(request) {
   const origin = request?.headers?.get('Origin') || '';
-  return ALLOWED_ORIGINS.includes(origin) ? origin : 'https://moshly.io';
+  if (ALLOWED_ORIGINS.includes(origin)) return origin;
+  if (request && isLocalHub(request) && DEV_ORIGINS.includes(origin)) return origin;
+  return 'https://moshly.io';
 }
 
 export function corsOptionsResponse(request, methods = 'POST, OPTIONS') {

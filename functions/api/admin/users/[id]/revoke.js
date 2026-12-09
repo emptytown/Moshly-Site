@@ -13,7 +13,7 @@ export async function onRequestPost({ request, env, params }) {
   const user = await env.MOSHLY_DB.prepare('SELECT id FROM users WHERE id = ?').bind(params.id).first();
   if (!user) return json({ error: 'not_found', message: 'User not found.' }, 404);
 
-  await env.AUTH_KV.put(`rv:${params.id}`, String(Date.now()), { expirationTtl: 8 * 24 * 3600 });
+  await env.AUTH_KV.put(`rv:${params.id}`, String(Date.now()), { expirationTtl: 31 * 24 * 3600 });
   console.info('[admin] sessions revoked', { userId: params.id, by: admin.userId });
   return json({ success: true });
 }

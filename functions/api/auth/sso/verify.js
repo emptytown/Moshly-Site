@@ -1,9 +1,11 @@
 import { getAllowedOrigin, corsOptionsResponse } from '../../_cors';
 import { SignJWT, importPKCS8 } from 'jose';
+import { isDaysOrigin } from '../../days/_auth';
 
 // Moshly Days keeps its data on the Hub (/api/days/sync). When Days completes
 // SSO it also gets a sync token: RS256, scoped to that endpoint only, 30 days.
-const DAYS_ORIGINS = ['https://days.moshly.io', 'http://localhost:3000'];
+// Only for a token the hub issued for Days, redeemed from the Days page itself
+// (the browser sets Origin; localhost only when the hub runs locally).
 async function mintDaysSyncToken(env, userId) {
   if (!env.JWT_PRIVATE_KEY || !userId) return undefined;
   try {
@@ -67,7 +69,7 @@ export async function onRequestPost({ request, env }) {
     await env.AUTH_KV.delete(kvKey);
 
     // 4. Days only: a token for its data sync endpoint
-    const syncToken = DAYS_ORIGINS.includes(request.headers.get('Origin') || '')
+    const syncToken = ssoData.app === 'days' && isDaysOrigin(request)
       ? await mintDaysSyncToken(env, ssoData.userId)
       : undefined;
 
@@ -80,6 +82,7 @@ export async function onRequestPost({ request, env }) {
         role: ssoData.role,
         plan: ssoData.plan
       },
+      app: ssoData.app ?? null,
       ...(syncToken ? { syncToken } : {})
     }), {
       status: 200,
