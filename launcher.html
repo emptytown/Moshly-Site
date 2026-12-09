@@ -412,14 +412,15 @@
       const shellUrl = window.MoshlyApps.shellUrlFor?.(appUrl);
       if (shellUrl) { window.location.href = shellUrl; return; }
       try {
-        const res = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST' });
+        const res = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST', body: JSON.stringify({ app: window.MoshlyApps.CATALOG.find(a => a.url === appUrl)?.slug }) });
+        if (res.status === 403) throw Object.assign(new Error('refused'), { userMessage: res.data?.message });
         if (!res.ok) throw new Error(`server responded ${res.status}`);
         if (!res.data?.token) throw new Error('no SSO token returned');
         window.location.href = `${appUrl}/auth/callback?token=${encodeURIComponent(res.data.token)}`;
       } catch (err) {
         console.error('[Launcher] SSO launch failed:', err);
         const toast = document.createElement('div');
-        toast.textContent = 'Could not connect — try again';
+        toast.textContent = err.userMessage || 'Could not connect — try again';
         toast.style.cssText = 'position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1a1a2e;border:1px solid rgba(255,100,50,.5);color:#ff8a65;padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:999;pointer-events:none';
         document.body.appendChild(toast);
         setTimeout(() => toast.remove(), 3000);

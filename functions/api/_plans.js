@@ -13,3 +13,28 @@ export const GOD_TIER_PLANS = new Set(['god', 'semi_god']);
 
 // Subscription plans valid in the subscriptions table.
 export const SUBSCRIPTION_PLANS = new Set(Object.keys(PLAN_LIMITS));
+
+// Apps the hub knows, by slug (mirror of CATALOG in /moshly-apps.js).
+// 'paid' apps take one of the plan's `appsLimit` slots; 'free' apps are open to everyone.
+// Add a new app here and in moshly-apps.js together.
+export const APP_TIERS = Object.freeze({
+  quote: 'paid',
+  merchpad: 'paid',
+  rank: 'paid',
+  run: 'paid',
+  days: 'paid',
+  fifthsense: 'free',
+  time: 'free',
+  tonic: 'free', // free slot; a paid plan gets Tonic's Complicated look as a bonus (read from user.plan)
+});
+
+export function normalizeAppSlug(value) {
+  const s = String(value ?? '').toLowerCase().trim();
+  return s === 'fifth sense' ? 'fifthsense' : s;
+}
+
+// Paid app slots for a user: god accounts get the top tier whatever their plan says.
+export function paidAppSlots(plan, role) {
+  if (GOD_TIER_PLANS.has(role)) return PLAN_LIMITS.major.appsLimit;
+  return (PLAN_LIMITS[plan] ?? PLAN_LIMITS.free).appsLimit;
+}

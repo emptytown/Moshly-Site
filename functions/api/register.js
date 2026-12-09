@@ -69,24 +69,16 @@ export async function onRequestPost({ request, env }) {
     const emailRetryAfter = await applyRateLimit(env.AUTH_KV, 'register', `email:${email}`);
     if (emailRetryAfter) return rateLimitedResponse(emailRetryAfter);
 
-    // Hash password — compute once for both fresh signups and unverified re-registrations
-    const passwordHash = await bcrypt.hash(password, 10);
-
     // Check if user exists
     const existing = await db.select().from(schema.users).where(eq(schema.users.email, email)).get();
     if (existing) {
       if (!existing.emailVerified) {
-        // Handle unverified user (Scenario "Filipe")
-        // We update their name/password too in case they made a typo or forgot it
-        await db.update(schema.users)
-          .set({ 
-            name: name || existing.name,
-            passwordHash: passwordHash
-          })
-          .where(eq(schema.users.id, existing.id))
-          .run();
-
-        await resendVerification(db, request, env, { ...existing, name: name || existing.name });
+        // Unverified account: only send a new confirmation email. Never change
+        // its password here: whoever signs up again with this address has not
+        // proved they own it, and the owner's next click on the link would
+        // confirm an account with the other person's password. Someone who
+        // forgot their password uses "Forgot password" (which also confirms).
+        await resendVerification(db, request, env, existing);
 
         return new Response(JSON.stringify({
           error: 'email_unverified',
@@ -148,6 +140,8 @@ export async function onRequestPost({ request, env }) {
       // Do NOT claim the code here — the atomic claim happens after db.batch() so
       // a failed user creation cannot permanently burn a use slot.
     }
+
+    const passwordHash = await bcrypt.hash(password, 10);
 
     // Determine plan from invite code; default to free
     const isGodTier = resolvedCode && GOD_TIER_PLANS.has(resolvedCode.plan);

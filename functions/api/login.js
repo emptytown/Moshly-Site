@@ -8,6 +8,20 @@ import { getAllowedOrigin, corsOptionsResponse } from './_cors';
 import { resendVerification } from './_email_utils';
 import { settleSubscription } from './_subscription';
 
+// bcrypt hash of a random string, compared when the email is unknown so that a
+// wrong email takes as long as a wrong password.
+const DUMMY_HASH = '$2b$10$BLu9V1a/6Dw5T2zK4WqbL.ydlsn/53JDNKUKcTA.7rMixbL75cxvW';
+
+function invalidCredentials() {
+  return new Response(JSON.stringify({
+    error: 'invalid_credentials',
+    message: 'Email or password is incorrect. Please try again.'
+  }), {
+    status: 401,
+    headers: { 'Content-Type': 'application/json' }
+  });
+}
+
 export async function onRequestPost({ request, env }) {
   const db = drizzle(env.MOSHLY_DB);
 
@@ -63,31 +77,19 @@ export async function onRequestPost({ request, env }) {
     .get();
 
     if (!loginResult || !loginResult.user) {
-      return new Response(JSON.stringify({ 
-        error: 'invalid_credentials',
-        message: 'No account found with that email. Please check your spelling or sign up.' 
-      }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' }
-      });
+      await bcrypt.compare(String(password), DUMMY_HASH);
+      return invalidCredentials();
     }
 
     const { user, profile } = loginResult;
-    const subscription = await settleSubscription(db, loginResult.subscription);
 
     // Verify password FIRST — before checking verification status.
     // This prevents an attacker from learning whether an email is registered
     // (and whether it is verified) without first proving knowledge of the password.
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-    if (!isPasswordValid) {
-      return new Response(JSON.stringify({
-        error: 'invalid_credentials',
-        message: 'The password you entered is incorrect. Please try again.'
-      }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    }
+    const isPasswordValid = await bcrypt.compare(String(password), user.passwordHash);
+    if (!isPasswordValid) return invalidCredentials();
+
+    const subscription = await settleSubscription(db, loginResult.subscription);
 
     // Check if email is verified — only reachable with the correct password
     if (!user.emailVerified) {

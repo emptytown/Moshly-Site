@@ -108,10 +108,10 @@ export async function onRequestPost({ request, env }) {
     // The refresh endpoint compares each token's issuedAt against this value;
     // any token issued before the reset is rejected — covers every device,
     // not just the last one that was tracked by the old single-slot index.
-    // TTL is 8 days — longer than the 7-day refresh token lifetime — so no
-    // pre-reset token can outlive the revocation record.
+    // TTL is 31 days — longer than the 7-day refresh token and the 30-day Days
+    // sync token — so no pre-reset token can outlive the revocation record.
     if (env.AUTH_KV) {
-      await env.AUTH_KV.put(`rv:${existing.id}`, String(Date.now()), { expirationTtl: 8 * 24 * 3600 });
+      await env.AUTH_KV.put(`rv:${existing.id}`, String(Date.now()), { expirationTtl: 31 * 24 * 3600 });
     }
 
     return new Response(JSON.stringify({

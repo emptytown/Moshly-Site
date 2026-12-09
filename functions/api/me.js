@@ -5,8 +5,17 @@ import { eq } from 'drizzle-orm';
 import { applyRateLimit, getClientIp, rateLimitedResponse } from './_rate-limit';
 import { corsOptionsResponse } from './_cors';
 import { settleSubscription } from './_subscription';
+import { APP_TIERS, normalizeAppSlug, paidAppSlots } from './_plans';
 
 const MAX_FIELD_LENGTH = 200;
+const MAX_UX_SETTINGS_BYTES = 16_000;
+
+function badRequest(error, message, extra = {}) {
+  return new Response(JSON.stringify({ error, message, ...extra }), {
+    status: 400,
+    headers: { 'Content-Type': 'application/json' }
+  });
+}
 
 export async function onRequestGet({ request, env }) {
   const payload = await verifyJWT(request, env);
@@ -78,7 +87,6 @@ export async function onRequestGet({ request, env }) {
           aiCreditsLimit: subscription.aiCreditsLimit,
           aiCreditsUsed: subscription.aiCreditsUsed,
           expiresAt: subscription.expiresAt,
-          appChangedAt: subscription.appChangedAt,
         } : null,
       }
     }), {
@@ -139,50 +147,53 @@ export async function onRequestPatch({ request, env }) {
   const skills    = body.skills !== undefined ? String(body.skills || '').trim().slice(0, MAX_FIELD_LENGTH) : undefined;
   const avatarUrl = body.avatarUrl !== undefined ? String(body.avatarUrl).trim().slice(0, 2048) : undefined;
   const uxSettings = body.uxSettings !== undefined ? JSON.stringify(body.uxSettings) : undefined;
-  const connectedApps = body.connectedApps !== undefined ? JSON.stringify(body.connectedApps) : undefined;
+  if (uxSettings !== undefined && uxSettings.length > MAX_UX_SETTINGS_BYTES) {
+    return badRequest('invalid_ux_settings', 'Settings are too large');
+  }
+
+  // connectedApps: a list of known app slugs. Unknown slugs are dropped; the
+  // paid ones must fit in the plan's paid app slots (checked below).
+  let appList;
+  if (body.connectedApps !== undefined) {
+    if (!Array.isArray(body.connectedApps)) {
+      return badRequest('invalid_connected_apps', 'connectedApps must be a list of apps');
+    }
+    appList = [...new Set(body.connectedApps.map(normalizeAppSlug))].filter((slug) => APP_TIERS[slug]);
+  }
+  const connectedApps = appList !== undefined ? JSON.stringify(appList) : undefined;
 
   const db = drizzle(env.MOSHLY_DB);
 
   try {
-    // Validate app changes for paid plans (once per billing cycle)
-    if (connectedApps !== undefined) {
-      const result = await db.select({
-        profile: schema.profiles,
-        subscription: schema.subscriptions,
-        workspace: schema.workspaces
-      })
-      .from(schema.profiles)
-      .leftJoin(schema.workspaces, eq(schema.workspaces.ownerId, schema.profiles.userId))
-      .leftJoin(schema.subscriptions, eq(schema.subscriptions.workspaceId, schema.workspaces.id))
-      .where(eq(schema.profiles.userId, payload.userId))
-      .get();
-
-      const { profile, subscription } = result || {};
-      const isPaidPlan = subscription?.plan && subscription.plan !== 'free';
-
-      if (isPaidPlan && profile?.connectedApps) {
-        const currentApps = JSON.parse(profile.connectedApps || '[]');
-        const newApps = body.connectedApps;
-        const appsChanged = JSON.stringify(currentApps.sort()) !== JSON.stringify(newApps.sort());
-
-        if (appsChanged && subscription.appChangedAt && subscription.expiresAt) {
-          const now = new Date();
-          const appChangedDate = new Date(subscription.appChangedAt);
-          const expiresDate = new Date(subscription.expiresAt);
-
-          if (appChangedDate < expiresDate) {
-            const timeRemaining = Math.ceil((expiresDate - now) / (1000 * 60 * 60));
-            return new Response(JSON.stringify({
-              error: 'app_change_locked',
-              message: 'Paid app slots can only be changed once per billing cycle',
-              nextChangeAt: subscription.expiresAt,
-              hoursRemaining: Math.max(0, timeRemaining)
-            }), {
-              status: 423,
-              headers: { 'Content-Type': 'application/json' }
-            });
-          }
-        }
+    // Paid apps must fit in the plan's slots (the dashboard shows the same limit).
+    if (appList !== undefined) {
+      const row = await db.select({ subscription: schema.subscriptions, user: schema.users, profile: schema.profiles })
+        .from(schema.users)
+        .leftJoin(schema.profiles, eq(schema.profiles.userId, schema.users.id))
+        .leftJoin(schema.workspaces, eq(schema.workspaces.ownerId, schema.users.id))
+        .leftJoin(schema.subscriptions, eq(schema.subscriptions.workspaceId, schema.workspaces.id))
+        .where(eq(schema.users.id, payload.userId))
+        .get();
+      const subscription = await settleSubscription(db, row?.subscription);
+      let current = [];
+      try { current = JSON.parse(row?.profile?.connectedApps || '[]'); } catch {}
+      const currentSet = new Set(Array.isArray(current) ? current.map(normalizeAppSlug) : []);
+      const slots = paidAppSlots(subscription?.plan || 'free', row?.user?.role);
+      const paid = appList.filter((slug) => APP_TIERS[slug] === 'paid');
+      // Over the limit only blocks adding apps, so an account already over it
+      // (e.g. a plan that ended) can still disconnect apps.
+      const addsPaid = paid.some((slug) => !currentSet.has(slug));
+      if (paid.length > slots && addsPaid) {
+        return new Response(JSON.stringify({
+          error: 'app_slots_exceeded',
+          message: slots === 0
+            ? 'Your plan has no slots for paid apps. Upgrade your plan to connect them.'
+            : `Your plan has ${slots} slot${slots === 1 ? '' : 's'} for paid apps.`,
+          slots
+        }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' }
+        });
       }
     }
 
@@ -215,20 +226,6 @@ export async function onRequestPatch({ request, env }) {
         });
     }
 
-    // Track app change timestamp for paid plans
-    if (connectedApps !== undefined) {
-      const workspace = await db.select()
-        .from(schema.workspaces)
-        .where(eq(schema.workspaces.ownerId, payload.userId))
-        .get();
-
-      if (workspace) {
-        await db.update(schema.subscriptions)
-          .set({ appChangedAt: new Date() })
-          .where(eq(schema.subscriptions.workspaceId, workspace.id));
-      }
-    }
-
     console.info('Profile updated', { userId: payload.userId });
 
     return new Response(JSON.stringify({ 
@@ -242,7 +239,7 @@ export async function onRequestPatch({ request, env }) {
         location, 
         skills,
         uxSettings: body.uxSettings,
-        connectedApps: body.connectedApps
+        connectedApps: appList
       } 
     }), {
       status: 200,
@@ -253,8 +250,7 @@ export async function onRequestPatch({ request, env }) {
     console.error('Update profile error:', { error: error.message, stack: error.stack, userId: payload.userId });
     return new Response(JSON.stringify({
       error: 'server_error',
-      message: 'Server error updating profile',
-      detail: error.message
+      message: 'Server error updating profile'
     }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
@@ -312,6 +308,9 @@ export async function onRequestDelete({ request, env }) {
         .where(eq(schema.users.id, payload.userId))
         .run();
 
+      if (env.AUTH_KV) {
+        await env.AUTH_KV.put(`rv:${payload.userId}`, String(Date.now()), { expirationTtl: 31 * 24 * 3600 });
+      }
       console.info('Account terminated NOW', { userId: payload.userId });
 
       return new Response(JSON.stringify({ success: true, message: 'Account terminated immediately' }), {

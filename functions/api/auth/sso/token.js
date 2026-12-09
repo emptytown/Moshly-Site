@@ -1,5 +1,53 @@
 import { verifyJWT } from '../../_middleware_auth';
 import { getAllowedOrigin, corsOptionsResponse } from '../../_cors';
+import { drizzle } from 'drizzle-orm/d1';
+import { eq } from 'drizzle-orm';
+import * as schema from '../../../db/schema';
+import { APP_TIERS, normalizeAppSlug, paidAppSlots } from '../../_plans';
+import { settleSubscription } from '../../_subscription';
+
+// Body { app: "<slug>" }: the app this one-time token is for (required). It is
+// returned by /api/auth/sso/verify so the app can check the token was issued
+// for it, and it decides whether Days gets a sync token.
+async function requestedApp(request) {
+  const text = await request.text().catch(() => '');
+  let body = {};
+  if (text) {
+    try { body = JSON.parse(text); } catch { return { error: 'invalid_body', message: 'Invalid request body' }; }
+  }
+  if (body?.app === undefined || body?.app === null || body.app === '') {
+    return { error: 'missing_app', message: 'Say which app the sign-in is for' };
+  }
+  const app = normalizeAppSlug(body.app);
+  return APP_TIERS[app] ? { app } : { error: 'unknown_app', message: 'Unknown app' };
+}
+
+// A paid app needs a paid plan with that app connected (a slot). Free apps are
+// open to everyone; god accounts open everything. Read from the database, not
+// the 15-minute token, so a plan that just ended or a disconnected app counts.
+async function canOpen(env, userId, app) {
+  if (APP_TIERS[app] !== 'paid') return { ok: true };
+  const db = drizzle(env.MOSHLY_DB);
+  const row = await db.select({ user: schema.users, profile: schema.profiles, subscription: schema.subscriptions })
+    .from(schema.users)
+    .leftJoin(schema.profiles, eq(schema.profiles.userId, schema.users.id))
+    .leftJoin(schema.workspaces, eq(schema.workspaces.ownerId, schema.users.id))
+    .leftJoin(schema.subscriptions, eq(schema.subscriptions.workspaceId, schema.workspaces.id))
+    .where(eq(schema.users.id, userId))
+    .get();
+  if (!row?.user) return { ok: false, error: 'unauthorized' };
+  if (row.user.role === 'god') return { ok: true };
+
+  const subscription = await settleSubscription(db, row.subscription);
+  const plan = subscription?.plan || 'free';
+  if (paidAppSlots(plan, row.user.role) === 0) return { ok: false, error: 'plan_required', plan };
+
+  let connected = [];
+  try { connected = JSON.parse(row.profile?.connectedApps || '[]'); } catch {}
+  const slugs = Array.isArray(connected) ? connected.map(normalizeAppSlug) : [];
+  if (!slugs.includes(app)) return { ok: false, error: 'app_not_connected', plan };
+  return { ok: true };
+}
 
 export async function onRequestPost({ request, env }) {
   // 1. Verify Authentication
@@ -17,7 +65,38 @@ export async function onRequestPost({ request, env }) {
     });
   }
 
+  const { app, error, message } = await requestedApp(request);
+  if (error) {
+    return new Response(JSON.stringify({ error, message }), {
+      status: 400,
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': getAllowedOrigin(request)
+      }
+    });
+  }
+
   try {
+    const access = await canOpen(env, payload.userId, app);
+    if (!access.ok) {
+      console.info('[sso] app refused', { userId: payload.userId, app, reason: access.error });
+      return new Response(JSON.stringify({
+        error: access.error,
+        app,
+        message: access.error === 'plan_required'
+          ? 'This app is part of the paid plans. Upgrade your plan to open it.'
+          : access.error === 'app_not_connected'
+            ? 'Connect this app in your dashboard to open it.'
+            : 'Unauthorized'
+      }), {
+        status: access.error === 'unauthorized' ? 401 : 403,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': getAllowedOrigin(request)
+        }
+      });
+    }
+
     // 2. Generate SSO Token (Short-lived, one-time use)
     const ssoToken = crypto.randomUUID();
     const SSO_TTL = 60; // 60 seconds as per plan
@@ -30,6 +109,7 @@ export async function onRequestPost({ request, env }) {
       name: payload.name,
       role: payload.role,
       plan: payload.plan,
+      app,
       generatedAt: Date.now()
     };
 
