@@ -53,6 +53,15 @@
             status: 'live', iconAsset: '/assets/moshly-time-logo-svg.svg', iconBrutal: '/assets/neo-brut-icons/time.png', url: 'https://time.moshly.io',
             shell: true,
             type: 'Free', categories: ['Productivity', 'Tour']
+        },
+        {
+            slug: 'tonic', name: 'Tonic', description: 'Key, scale, chords, BPM and loudness of any track',
+            status: 'live', iconAsset: '/assets/moshly-tonic-logo-svg.svg', iconBrutal: '/assets/neo-brut-icons/tonic.png', url: 'https://tonic.moshly.io',
+            // A free app (free slot, never a paid one). Signs in like Days (browser-side SSO verify at /auth/callback) to read the plan:
+            // on a paid plan the same free slot gets the Complicated look as a bonus; on free, Simplified.
+            // `permissions`: extra iframe features; the Record button needs the microphone.
+            shell: true, entry: '/auth/callback', permissions: ['microphone'],
+            type: 'Free', categories: ['Music', 'Learning']
         }
     ]);
 
@@ -162,6 +171,12 @@
         } catch (_) { return null; }
     }
 
+    // Extra features an app's frame may use (iframe `allow`), from its `permissions`; only these are ever granted.
+    const FRAME_PERMISSIONS = ['microphone'];
+    function framePermissions(app) {
+        return (Array.isArray(app?.permissions) ? app.permissions : []).filter(p => FRAME_PERMISSIONS.includes(p));
+    }
+
     // Where the hub sends the user to open an app: the frame for shell apps, else null.
     function shellUrlFor(appUrl) {
         const app = CATALOG.find(a => a.url === appUrl);
@@ -170,6 +185,6 @@
 
     global.MoshlyApps = Object.freeze({
         CATALOG, PLAN_APP_SLOTS, appSlotsFor, planOf, normalizeSlug, activeSlugs, findApp, blacklistedSlugs, layout,
-        shellOrigin, shellUrlFor
+        shellOrigin, shellUrlFor, framePermissions
     });
 })(window);

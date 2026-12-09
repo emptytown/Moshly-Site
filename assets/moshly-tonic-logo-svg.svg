@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 248" width="248" height="248">
+  <!-- back paper cards -->
+  <rect x="26" y="30" width="200" height="200" rx="34" fill="#FFF3DD" stroke="#111" stroke-width="7"/>
+  <rect x="20" y="22" width="200" height="200" rx="34" fill="#FFF3DD" stroke="#111" stroke-width="7"/>
+  <!-- face tile -->
+  <rect x="12" y="12" width="200" height="200" rx="34" fill="#FF7A45" stroke="#111" stroke-width="8"/>
+  <!-- beamed notes: hard shadow -->
+  <g transform="translate(7 7)" fill="#111" stroke="#111" stroke-width="8" stroke-linejoin="round">
+    <path d="M84 62 L168 46 L168 74 L84 90 Z"/>
+    <rect x="80" y="62" width="10" height="92"/>
+    <rect x="162" y="46" width="10" height="92"/>
+    <ellipse cx="70" cy="156" rx="24" ry="19" transform="rotate(-20 70 156)"/>
+    <ellipse cx="152" cy="140" rx="24" ry="19" transform="rotate(-20 152 140)"/>
+  </g>
+  <!-- beamed notes -->
+  <g fill="#FFF3DD" stroke="#111" stroke-width="8" stroke-linejoin="round">
+    <rect x="80" y="62" width="10" height="92"/>
+    <rect x="162" y="46" width="10" height="92"/>
+    <path d="M84 62 L168 46 L168 74 L84 90 Z"/>
+    <ellipse cx="70" cy="156" rx="24" ry="19" transform="rotate(-20 70 156)"/>
+    <ellipse cx="152" cy="140" rx="24" ry="19" transform="rotate(-20 152 140)"/>
+  </g>
+</svg>
