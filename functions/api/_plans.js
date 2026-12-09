@@ -26,6 +26,7 @@ export const APP_TIERS = Object.freeze({
   fifthsense: 'free',
   time: 'free',
   tonic: 'free', // free slot; a paid plan gets Tonic's Complicated look as a bonus (read from user.plan)
+  hz: 'free',
 });
 
 export function normalizeAppSlug(value) {
