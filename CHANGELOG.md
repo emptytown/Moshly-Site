@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-09 (auth review)
+- **Open redirect after login**: `?redirect=/\evil.com` passed the check and left the site (browsers read `\` as `/`). `isSafeRedirect` now rejects backslashes and control characters and checks the resolved origin; `login.html` uses it.
+- **Unverified accounts**: signing up again with an unconfirmed address no longer replaces its password (the owner's next click on the confirmation link would have confirmed the other person's password). It only resends the email.
+- **Login**: one message for an unknown email and a wrong password, and the same bcrypt work for both.
+- **`PATCH /api/me`**: `connectedApps` must be a list; unknown slugs are dropped; paid apps must fit in the plan's slots (`app_slots_exceeded`, 403). Removed the code for `app_changed_at`, a column that does not exist: every save of the app list answered 500 after saving. No more internal error text in the 500 answer; `uxSettings` capped at 16 KB.
+- **SSO**: hub pages send the app slug to `sso/token`; `sso/verify` returns it. The Days sync token is issued only for a Days token redeemed from days.moshly.io. `localhost` origins are trusted only when the hub runs locally.
+- **Days sync token** now ends with password reset, admin revoke and account deletion (`rv:{userId}`, kept 31 days).
+- **CSRF from `*.moshly.io`**: cookie-authenticated writes must come from moshly.io (Origin / Sec-Fetch-Site).
+- **Paid apps checked on the server**: `sso/token` now requires `{ app }` and only signs a user in to a paid app (Quote, MerchPad, Rank, Run, Days) when their plan has paid slots and the app is connected; god accounts open everything. Before, `/app?app=days` opened any paid app for any account. The hub shows the refusal message.
+- `CACHE_VERSION` bumped to `v30`.
+
 ## 2026-11-23 (cache fix)
 - **Stale app catalog after deploys**: `moshly-apps.js` (and the other shell JS/CSS) was served with a 4-hour browser cache, and the service worker pre-cached from that HTTP cache, so a new `CACHE_VERSION` could still store the old file — new apps (e.g. Time) did not show in the App Connector. The SW now pre-caches with `cache: 'reload'` and refreshes in the background with `cache: 'no-cache'`; `_headers` sets `Cache-Control: no-cache` for `/*.js` and `/*.css`. `CACHE_VERSION` bumped to `v16`.
 

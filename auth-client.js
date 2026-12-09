@@ -19,9 +19,19 @@ function isValidEmail(email) {
 }
 
 // Accepts only same-origin relative paths; rejects absolute and protocol-relative URLs (F-02)
+// Only a path on this site. Browsers read "\" as "/", so "/\evil.com" would
+// leave the site: reject backslashes and control characters, then check the
+// resolved origin.
 function isSafeRedirect(url) {
-  return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//');
+  if (typeof url !== 'string' || !url.startsWith('/') || url.startsWith('//')) return false;
+  if (/[\\\u0000-\u001f]/.test(url)) return false;
+  try {
+    return new URL(url, window.location.origin).origin === window.location.origin;
+  } catch (_) {
+    return false;
+  }
 }
+window.MoshlyIsSafeRedirect = isSafeRedirect;
 
 const MoshlyAuth = {
   baseUrl: AUTH_URL,
