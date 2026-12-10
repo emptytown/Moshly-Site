@@ -1,0 +1,95 @@
+// Shared helpers for /api/patch/* (Patch: match musicians and crew).
+// Auth is the normal moshly.io session (RS256 access token, cookie or Bearer).
+import { verifyJWT } from '../_middleware_auth';
+import { applyRateLimit, rateLimitedResponse } from '../_rate-limit';
+
+// Fixed role list: matching needs exact values, not free text.
+// Keep in sync with ROLES in /patch.html.
+export const ROLES = Object.freeze([
+  'vocalist', 'guitarist', 'bassist', 'drummer', 'keys', 'producer', 'dj', 'band',
+  'foh-engineer', 'monitor-engineer', 'lighting', 'backline', 'tour-manager',
+  'booker', 'manager', 'promoter', 'venue', 'studio', 'photo-video', 'designer', 'label',
+]);
+
+// City ids are "<city>-<country>": cities later group people into local cafés.
+// Keep in sync with CITIES in /patch.html.
+export const CITIES = Object.freeze([
+  'lisbon-pt', 'porto-pt', 'coimbra-pt', 'braga-pt', 'faro-pt',
+  'madrid-es', 'barcelona-es', 'london-gb', 'paris-fr', 'berlin-de', 'amsterdam-nl',
+]);
+
+export const MAX_ROLES = 3;
+
+export function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
+
+export function fail(error, message, status = 400) {
+  return json({ error, message }, status);
+}
+
+/** Returns { userId } or { response } to send back as is. */
+export async function requireUser(request, env, rateLimitKey) {
+  const payload = await verifyJWT(request, env);
+  if (!payload?.userId) return { response: fail('unauthorized', 'Log in first.', 401) };
+  if (rateLimitKey) {
+    const retryAfter = await applyRateLimit(env.AUTH_KV, rateLimitKey, `user:${payload.userId}`);
+    if (retryAfter) return { response: rateLimitedResponse(retryAfter) };
+  }
+  return { userId: payload.userId };
+}
+
+export async function readBody(request) {
+  try {
+    const body = await request.json();
+    return body && typeof body === 'object' ? body : null;
+  } catch {
+    return null;
+  }
+}
+
+export function parseList(raw) {
+  try {
+    const v = JSON.parse(raw || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Public card: never includes contacts. */
+export function publicProfile(row) {
+  return {
+    id: row.user_id,
+    name: row.display_name,
+    city: row.city,
+    does: parseList(row.does),
+    seeks: parseList(row.seeks),
+    bio: row.bio || '',
+  };
+}
+
+export function contactsOf(row) {
+  return {
+    email: row.contact_email || '',
+    phone: row.contact_phone || '',
+    instagram: row.contact_instagram || '',
+    link: row.contact_link || '',
+  };
+}
+
+/** true if either user blocked the other. */
+export async function isBlocked(db, a, b) {
+  const row = await db
+    .prepare('SELECT 1 FROM patch_blocks WHERE (user_id = ?1 AND target_id = ?2) OR (user_id = ?2 AND target_id = ?1) LIMIT 1')
+    .bind(a, b)
+    .first();
+  return !!row;
+}
+
+export async function ownProfile(db, userId) {
+  return db.prepare('SELECT * FROM patch_profiles WHERE user_id = ?').bind(userId).first();
+}

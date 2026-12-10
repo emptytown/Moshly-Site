@@ -110,3 +110,7 @@ Apply a new migration to production **before** deploying code that reads its col
 - Every framed app must send `Content-Security-Policy: frame-ancestors 'self' https://moshly.io` and use `MoshlyShell` from `emptytown/moshly-modules` (never navigate the frame to moshly.io). `_headers` allows `frame-src https://*.moshly.io`.
 - Messages accepted from the live apps only (own origin and window): `moshly:home`, `moshly:switcher`, `moshly:reauth`, `moshly:quota-changed`, `moshly:theme` (the bar takes the app's skin colours, remembered per app in `localStorage` `browshly-theme:<slug>`).
 - `permissions` on a catalog entry adds iframe features to that app's frame only (`MoshlyApps.framePermissions`, allowlist: `microphone`).
+
+## Patch (match musicians and crew)
+
+`/patch` (`patch.html`) matches people by role: "I do X, I'm looking for Y" from a fixed list (`ROLES`, `CITIES` in `functions/api/patch/_shared.js`, mirrored in the page). Swipe right = patch, left = pass; two likes = a match, and only then are contacts shown. The feed shows the same city first, then people who also look for what you do. Opt-in with consent; "Delete my Patch profile" removes everything. Block and report hide people from each other; reports go to `GET/POST /api/admin/patch-reports` (hide, unhide, dismiss). Free, uses the normal moshly.io session, data in D1 (`0008_patch.sql`, apply before deploying). Cities are stored as `<city>-<country>` so they can later group people into local cafés.
