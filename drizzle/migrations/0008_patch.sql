@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS patch_profiles (
   contact_instagram TEXT DEFAULT '',
   contact_link TEXT DEFAULT '',
   pass_for TEXT NOT NULL DEFAULT 'month', -- how long "Not interested" hides someone: week, month, year, forever
+  show_contacts TEXT NOT NULL DEFAULT 'match', -- who sees my contacts: 'match' (both want it) or 'shortlist' (also whoever shortlists me)
   hidden INTEGER NOT NULL DEFAULT 0, -- set by an admin after a report
   consent_at TEXT NOT NULL,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,

@@ -21,8 +21,8 @@
   </script>
   <!--
     Patch — match musicians and crew. "I do X, I'm looking for Y."
-    Two levels. Only two swipes (Filipe's wireframe, 10 Dec 2026): LEFT = "Might interest" (goes to a private
-    shortlist), RIGHT = "Not interested"
+    Two levels. Only two swipes: RIGHT = "Might interest" (goes to a private shortlist),
+    LEFT = "Not interested"
     (hidden for the week / month / year / forever set in the profile). In the shortlist each person moves on to
     "Want it" or "Not interested". Both "Want it" = a match, and only then are contacts shown.
     API: /api/patch/* (functions/api/patch). Data lives in the hub's D1.
@@ -97,8 +97,8 @@
     .badge { align-self: flex-start; font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: .1em; text-transform: uppercase; background: var(--nb-purple); color: var(--nb-on); padding: 4px 10px; border-radius: var(--nb-radius-pill); }
     .stamp { position: absolute; top: 24px; font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 28px; padding: 4px 12px; border-radius: 12px; border: 3px solid; opacity: 0; }
     .stamp { top: 140px; }
-    .stamp.yes { right: 24px; color: var(--nb-lime); transform: rotate(10deg); }
-    .stamp.no { left: 24px; color: var(--nb-red-ink); transform: rotate(-10deg); }
+    .stamp.yes { left: 24px; color: var(--nb-lime); transform: rotate(-10deg); }
+    .stamp.no { right: 24px; color: var(--nb-red-ink); transform: rotate(10deg); }
     .card .more { display: flex; gap: var(--nb-space-xs); }
     .card .more button { min-height: 32px; font-size: 12px; padding: 0 10px; color: var(--nb-muted); }
     .swipe-buttons { display: flex; justify-content: center; gap: var(--nb-space-lg); margin-top: var(--nb-space-md); }
@@ -155,10 +155,16 @@
           <option value="forever">Forever</option>
         </select>
 
+        <p class="label"><label for="f-show">Who sees my contacts</label></p>
+        <select id="f-show">
+          <option value="match" selected>Only my matches (we both want it)</option>
+          <option value="shortlist">Also people who put me on their shortlist</option>
+        </select>
+
         <p class="label"><label for="f-bio">Short bio <span class="muted">(optional)</span></label></p>
         <textarea id="f-bio" maxlength="140" placeholder="Punk drummer, 10 years on the road, free on weekends."></textarea>
 
-        <p class="label">Contacts <span class="muted">(optional, only shown to your matches)</span></p>
+        <p class="label">Contacts <span class="muted">(optional)</span></p>
         <div class="grid2">
           <input id="f-email" type="email" placeholder="Email" maxlength="120" autocomplete="email" aria-label="Email" />
           <input id="f-phone" type="tel" placeholder="Phone" maxlength="30" autocomplete="tel" aria-label="Phone" />
@@ -168,7 +174,7 @@
 
         <label class="consent">
           <input id="f-consent" type="checkbox" />
-          <span>Show my profile (name, city, roles and bio) to other Moshly members. My contacts are only shown to people I match with. I can delete my Patch profile at any time.</span>
+          <span>Show my profile (name, city, roles and bio) to other Moshly members. My contacts are only shown as I choose above. I can delete my Patch profile at any time.</span>
         </label>
 
         <p id="profile-msg" class="msg" role="status"></p>
@@ -181,11 +187,11 @@
 
     <!-- Deck -->
     <section id="view-deck" class="hidden" aria-label="People for you">
-      <p class="muted" id="deck-hint">← Swipe left: maybe (goes to your shortlist) · Swipe right: not interested →</p>
+      <p class="muted" id="deck-hint">← Not interested · Maybe, to your shortlist →</p>
       <div class="deck" id="deck"></div>
       <div class="swipe-buttons" id="swipe-buttons">
-        <button type="button" id="btn-like" class="primary" aria-label="Maybe: add to shortlist" title="Maybe">★</button>
         <button type="button" id="btn-pass" aria-label="Not interested" title="Not interested">✕</button>
+        <button type="button" id="btn-like" class="primary" aria-label="Maybe: add to shortlist" title="Maybe">★</button>
       </div>
     </section>
 
@@ -287,6 +293,7 @@
       setPicked($('f-seeks'), p.seeks || []);
       $('f-bio').value = p.bio || '';
       $('f-pass').value = p.passFor || 'month';
+      $('f-show').value = p.showContacts || 'match';
       const c = p.contacts || {};
       $('f-email').value = c.email || ''; $('f-phone').value = c.phone || '';
       $('f-instagram').value = c.instagram || ''; $('f-link').value = c.link || '';
@@ -301,7 +308,7 @@
       e.preventDefault();
       const body = {
         name: $('f-name').value.trim(), city: citySelect.value,
-        does: picked($('f-does')), seeks: picked($('f-seeks')), bio: $('f-bio').value.trim(), passFor: $('f-pass').value,
+        does: picked($('f-does')), seeks: picked($('f-seeks')), bio: $('f-bio').value.trim(), passFor: $('f-pass').value, showContacts: $('f-show').value,
         contacts: { email: $('f-email').value.trim(), phone: $('f-phone').value.trim(), instagram: $('f-instagram').value.trim(), link: $('f-link').value.trim() },
         consent: $('f-consent').checked,
       };
@@ -351,7 +358,7 @@
     function renderCard(c) {
       const el = make('article', { className: 'card' });
       el.setAttribute('aria-label', c.name);
-      // Swiping left = maybe (lime stamp on the right edge), right = nope (red stamp on the left edge).
+      // Swiping right = maybe (lime stamp), left = nope (red stamp).
       el.append(make('span', { className: 'stamp yes', textContent: 'MAYBE' }), make('span', { className: 'stamp no', textContent: 'NOPE' }));
 
       const looking = make('div', { className: 'box' });
@@ -408,7 +415,7 @@
     }
 
     let busy = false;
-    const FLY = { maybe: 'translateX(-140%) rotate(-20deg)', pass: 'translateX(140%) rotate(20deg)' };
+    const FLY = { maybe: 'translateX(140%) rotate(20deg)', pass: 'translateX(-140%) rotate(-20deg)' };
     async function decide(decision) {
       if (busy || !cards.length) return;
       busy = true;
@@ -433,8 +440,8 @@
     $('btn-pass').onclick = () => decide('pass');
     document.addEventListener('keydown', (e) => {
       if ($('view-deck').classList.contains('hidden') || $('match-dialog').open) return;
-      if (e.key === 'ArrowLeft') decide('maybe');
-      if (e.key === 'ArrowRight') decide('pass');
+      if (e.key === 'ArrowRight') decide('maybe');
+      if (e.key === 'ArrowLeft') decide('pass');
     });
 
     function attachSwipe(el, c) {
@@ -451,13 +458,13 @@
         const dy = (e.clientY - startY) * 0.2;
         el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
         const clamp = (v) => String(Math.max(0, Math.min(1, v / 100)));
-        yes.style.opacity = clamp(-dx);
-        no.style.opacity = clamp(dx);
+        yes.style.opacity = clamp(dx);
+        no.style.opacity = clamp(-dx);
       });
       const end = () => {
         if (!dragging) return;
         dragging = false; el.classList.remove('dragging');
-        if (Math.abs(dx) > 100) decide(dx < 0 ? 'maybe' : 'pass');
+        if (Math.abs(dx) > 100) decide(dx > 0 ? 'maybe' : 'pass');
         else { el.style.transform = ''; yes.style.opacity = '0'; no.style.opacity = '0'; }
       };
       el.addEventListener('pointerup', end);
@@ -517,7 +524,7 @@
       const res = await api('/shortlist');
       const people = res.ok ? res.data.people : [];
       if (!people.length) {
-        list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nobody here yet. Swipe left on someone who might interest you.' }));
+        list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nobody here yet. Swipe right on someone who might interest you.' }));
         return;
       }
       list.replaceChildren(...people.map((m) => {
@@ -526,6 +533,7 @@
         const sub = Object.assign(document.createElement('p'), { className: 'muted', textContent: `${CITIES[m.city] || m.city} · ${m.does.map(roleName).join(', ')}` });
         el.append(h, sub);
         if (m.bio) el.append(Object.assign(document.createElement('p'), { textContent: m.bio, style: 'margin-top:8px' }));
+        if (m.contacts) { const ct = document.createElement('div'); ct.className = 'contacts'; ct.append(...contactLinks(m.contacts)); el.append(ct); }
         const actions = document.createElement('div'); actions.className = 'actions';
         const want = Object.assign(document.createElement('button'), { type: 'button', className: 'primary', textContent: 'Want it' });
         const pass = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Not interested' });

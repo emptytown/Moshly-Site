@@ -26,6 +26,9 @@ export const SEEK_GROUPS = Object.freeze({
 // How long "Not interested" hides someone (a setting on the profile). null = forever.
 export const PASS_FOR = Object.freeze({ week: 7, month: 30, year: 365, forever: null });
 
+// Who sees my contacts (a setting on the profile): only matches, or also whoever shortlists me.
+export const SHOW_CONTACTS = Object.freeze(['match', 'shortlist']);
+
 export const DECISIONS = Object.freeze(['want', 'maybe', 'pass']);
 
 export const MAX_ROLES = 3;

@@ -1,7 +1,8 @@
 // GET /api/patch/shortlist → { people: [...] }
-// My private "Might interest" list. No contacts: those come only with a match.
+// My private "Might interest" list. Contacts only for people whose setting is show_contacts = 'shortlist';
+// everyone else's come only with a match.
 // Move someone on with POST /api/patch/swipe (want or pass).
-import { json, requireUser, publicProfile } from './_shared';
+import { json, requireUser, publicProfile, contactsOf } from './_shared';
 
 export async function onRequestGet({ request, env }) {
   const auth = await requireUser(request, env, 'patch-feed');
@@ -16,5 +17,7 @@ export async function onRequestGet({ request, env }) {
      ORDER BY w.created_at DESC
      LIMIT 200`
   ).bind(auth.userId).all();
-  return json({ people: results.map(publicProfile) });
+  return json({
+    people: results.map((r) => ({ ...publicProfile(r), ...(r.show_contacts === 'shortlist' ? { contacts: contactsOf(r) } : {}) })),
+  });
 }
