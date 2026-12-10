@@ -21,7 +21,9 @@
   </script>
   <!--
     Patch — match musicians and crew. "I do X, I'm looking for Y."
-    Swipe right = patch (like), left = pass. Two likes = a match, and only then are contacts shown.
+    Two levels. Only two swipes: right = "Might interest" (goes to a private shortlist), left = "Not interested"
+    (hidden for the week / month / year / forever set in the profile). In the shortlist each person moves on to
+    "Want it" or "Not interested". Both "Want it" = a match, and only then are contacts shown.
     API: /api/patch/* (functions/api/patch). Data lives in the hub's D1.
   -->
   <style>
@@ -37,7 +39,9 @@
     header { display: flex; align-items: center; justify-content: space-between; gap: var(--nb-space-sm); margin-bottom: var(--nb-space-md); }
     .brand { font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 28px; letter-spacing: -0.045em; }
     .brand small { display: block; font-family: var(--nb-font-family-base); font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--nb-muted); }
-    nav { display: flex; gap: var(--nb-space-xs); }
+    header { flex-wrap: wrap; }
+    nav { display: flex; gap: var(--nb-space-xs); width: 100%; }
+    nav button { flex: 1; padding: 0 8px; }
     button, .btn {
       font: inherit; font-weight: var(--nb-font-weight-strong); cursor: pointer;
       min-height: var(--nb-size-target-touch); padding: 0 var(--nb-space-md);
@@ -110,6 +114,7 @@
       <div class="brand">Patch<small>Find your people</small></div>
       <nav id="nav" class="hidden">
         <button id="nav-deck" type="button">Find</button>
+        <button id="nav-shortlist" type="button">Shortlist</button>
         <button id="nav-matches" type="button">Matches</button>
         <button id="nav-profile" type="button" aria-label="Edit profile">Me</button>
       </nav>
@@ -133,6 +138,14 @@
 
         <p class="label" id="seeks-label">I'm looking for <span class="muted">(up to 3)</span></p>
         <div class="chips" id="f-seeks" role="group" aria-labelledby="seeks-label"></div>
+
+        <p class="label"><label for="f-pass">"Not interested" hides someone for</label></p>
+        <select id="f-pass">
+          <option value="week">1 week</option>
+          <option value="month" selected>1 month</option>
+          <option value="year">1 year</option>
+          <option value="forever">Forever</option>
+        </select>
 
         <p class="label"><label for="f-bio">Short bio <span class="muted">(optional)</span></label></p>
         <textarea id="f-bio" maxlength="140" placeholder="Punk drummer, 10 years on the road, free on weekends."></textarea>
@@ -160,12 +173,19 @@
 
     <!-- Deck -->
     <section id="view-deck" class="hidden" aria-label="People for you">
-      <p class="muted" id="deck-hint">Swipe right to patch, left to pass.</p>
+      <p class="muted" id="deck-hint">Swipe right: might interest (goes to your shortlist) · left: not interested.</p>
       <div class="deck" id="deck"></div>
       <div class="swipe-buttons" id="swipe-buttons">
-        <button type="button" id="btn-pass" aria-label="Pass">✕</button>
-        <button type="button" id="btn-like" class="primary" aria-label="Patch">✓</button>
+        <button type="button" id="btn-pass" aria-label="Not interested" title="Not interested">✕</button>
+        <button type="button" id="btn-like" class="primary" aria-label="Might interest" title="Might interest">✓</button>
       </div>
+    </section>
+
+    <!-- Shortlist -->
+    <section id="view-shortlist" class="hidden" aria-labelledby="shortlist-title">
+      <h1 id="shortlist-title" class="label" style="margin-top:0">Might interest</h1>
+      <p class="muted">Only you see this list. Move people to Want it or Not interested when you are ready.</p>
+      <div id="shortlist-list" style="margin-top:var(--nb-space-md)"></div>
     </section>
 
     <!-- Matches -->
@@ -193,6 +213,9 @@
       'tour-manager': 'Tour manager', 'booker': 'Booker / agent', 'manager': 'Manager', 'promoter': 'Promoter',
       'venue': 'Venue', 'studio': 'Studio', 'photo-video': 'Photo / video', 'designer': 'Designer', 'label': 'Label',
     };
+    // Can only be looked for; matches any of these (SEEK_GROUPS in _shared.js).
+    const SEEK_GROUPS = { 'musicians': { label: 'Any musician', roles: ['vocalist', 'guitarist', 'bassist', 'drummer', 'keys', 'band'] } };
+    const roleName = (r) => ROLES[r] || SEEK_GROUPS[r]?.label || r;
     const CITIES = {
       'lisbon-pt': 'Lisbon, Portugal', 'porto-pt': 'Porto, Portugal', 'coimbra-pt': 'Coimbra, Portugal',
       'braga-pt': 'Braga, Portugal', 'faro-pt': 'Faro, Portugal', 'madrid-es': 'Madrid, Spain',
@@ -211,12 +234,13 @@
 
     // ── Views ─────────────────────────────────────────────
     function show(view) {
-      for (const v of ['profile', 'deck', 'matches']) $('view-' + v).classList.toggle('hidden', v !== view);
+      for (const v of ['profile', 'deck', 'shortlist', 'matches']) $('view-' + v).classList.toggle('hidden', v !== view);
       $('loading').classList.add('hidden');
       $('nav').classList.toggle('hidden', !profile);
-      for (const v of ['deck', 'matches', 'profile']) $('nav-' + v).classList.toggle('active', v === view);
+      for (const v of ['deck', 'shortlist', 'matches', 'profile']) $('nav-' + v).classList.toggle('active', v === view);
     }
     $('nav-deck').onclick = () => openDeck();
+    $('nav-shortlist').onclick = () => openShortlist();
     $('nav-matches').onclick = () => openMatches();
     $('nav-profile').onclick = () => openProfile();
 
@@ -225,8 +249,10 @@
     citySelect.append(new Option('Choose your city', ''));
     for (const [id, label] of Object.entries(CITIES)) citySelect.append(new Option(label, id));
 
-    function buildChips(container) {
-      for (const [id, label] of Object.entries(ROLES)) {
+    function buildChips(container, withGroups) {
+      const entries = Object.entries(ROLES);
+      if (withGroups) for (const [id, g] of Object.entries(SEEK_GROUPS)) entries.unshift([id, g.label]);
+      for (const [id, label] of entries) {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'chip'; b.textContent = label; b.dataset.role = id;
         b.setAttribute('aria-pressed', 'false');
@@ -240,7 +266,7 @@
     }
     const picked = (container) => [...container.querySelectorAll('[aria-pressed="true"]')].map((b) => b.dataset.role);
     const setPicked = (container, list) => container.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', String(list.includes(b.dataset.role))));
-    buildChips($('f-does')); buildChips($('f-seeks'));
+    buildChips($('f-does')); buildChips($('f-seeks'), true);
 
     function setMsg(text, good) { const m = $('profile-msg'); m.textContent = text || ''; m.classList.toggle('ok', !!good); }
 
@@ -252,6 +278,7 @@
       setPicked($('f-does'), p.does || []);
       setPicked($('f-seeks'), p.seeks || []);
       $('f-bio').value = p.bio || '';
+      $('f-pass').value = p.passFor || 'month';
       const c = p.contacts || {};
       $('f-email').value = c.email || ''; $('f-phone').value = c.phone || '';
       $('f-instagram').value = c.instagram || ''; $('f-link').value = c.link || '';
@@ -266,7 +293,7 @@
       e.preventDefault();
       const body = {
         name: $('f-name').value.trim(), city: citySelect.value,
-        does: picked($('f-does')), seeks: picked($('f-seeks')), bio: $('f-bio').value.trim(),
+        does: picked($('f-does')), seeks: picked($('f-seeks')), bio: $('f-bio').value.trim(), passFor: $('f-pass').value,
         contacts: { email: $('f-email').value.trim(), phone: $('f-phone').value.trim(), instagram: $('f-instagram').value.trim(), link: $('f-link').value.trim() },
         consent: $('f-consent').checked,
       };
@@ -294,11 +321,13 @@
     };
 
     // ── Deck ──────────────────────────────────────────────
+    const openSeeks = (list) => list.flatMap((r) => SEEK_GROUPS[r]?.roles || [r]);
+    const withGroups = (list) => [...list, ...Object.keys(SEEK_GROUPS).filter((g) => list.some((r) => SEEK_GROUPS[g].roles.includes(r)))];
     function tags(list, hits) {
       return list.map((r) => {
         const t = document.createElement('span');
         t.className = 'tag' + (hits.includes(r) ? ' hit' : '');
-        t.textContent = ROLES[r] || r;
+        t.textContent = roleName(r);
         return t;
       });
     }
@@ -307,14 +336,14 @@
       const el = document.createElement('article');
       el.className = 'card';
       el.setAttribute('aria-label', c.name);
-      const stampYes = Object.assign(document.createElement('span'), { className: 'stamp yes', textContent: 'PATCH' });
-      const stampNo = Object.assign(document.createElement('span'), { className: 'stamp no', textContent: 'PASS' });
+      const stampYes = Object.assign(document.createElement('span'), { className: 'stamp yes', textContent: 'MAYBE' });
+      const stampNo = Object.assign(document.createElement('span'), { className: 'stamp no', textContent: 'NOPE' });
       const name = Object.assign(document.createElement('div'), { className: 'name', textContent: c.name });
       const city = Object.assign(document.createElement('div'), { className: 'city', textContent: CITIES[c.city] || c.city });
       const doesLabel = Object.assign(document.createElement('p'), { className: 'label', textContent: 'Does' });
-      const does = document.createElement('div'); does.className = 'chips'; does.append(...tags(c.does, profile.seeks));
+      const does = document.createElement('div'); does.className = 'chips'; does.append(...tags(c.does, openSeeks(profile.seeks)));
       const seeksLabel = Object.assign(document.createElement('p'), { className: 'label', textContent: 'Looking for' });
-      const seeks = document.createElement('div'); seeks.className = 'chips'; seeks.append(...tags(c.seeks, profile.does));
+      const seeks = document.createElement('div'); seeks.className = 'chips'; seeks.append(...tags(c.seeks, withGroups(profile.does)));
       el.append(stampYes, stampNo);
       if (c.mutual) el.append(Object.assign(document.createElement('span'), { className: 'badge', textContent: 'Looking for you too' }));
       el.append(name, city, doesLabel, does, seeksLabel, seeks);
@@ -358,13 +387,14 @@
     }
 
     let busy = false;
-    async function decide(like) {
+    const FLY = { maybe: 'translateX(140%) rotate(20deg)', pass: 'translateX(-140%) rotate(-20deg)' };
+    async function decide(decision) {
       if (busy || !cards.length) return;
       busy = true;
       const c = cards[0];
       const top = $('deck').lastElementChild;
-      if (top) { top.style.transform = `translateX(${like ? 140 : -140}%) rotate(${like ? 20 : -20}deg)`; top.style.opacity = '0'; }
-      const res = await api('/swipe', { method: 'POST', body: JSON.stringify({ targetId: c.id, like }) });
+      if (top) { top.style.transform = FLY[decision]; top.style.opacity = '0'; }
+      const res = await api('/swipe', { method: 'POST', body: JSON.stringify({ targetId: c.id, decision }) });
       await new Promise((r) => setTimeout(r, 200));
       cards.shift();
       busy = false;
@@ -378,12 +408,12 @@
       }
       renderDeck();
     }
-    $('btn-like').onclick = () => decide(true);
-    $('btn-pass').onclick = () => decide(false);
+    $('btn-like').onclick = () => decide('maybe');
+    $('btn-pass').onclick = () => decide('pass');
     document.addEventListener('keydown', (e) => {
       if ($('view-deck').classList.contains('hidden') || $('match-dialog').open) return;
-      if (e.key === 'ArrowRight') decide(true);
-      if (e.key === 'ArrowLeft') decide(false);
+      if (e.key === 'ArrowRight') decide('maybe');
+      if (e.key === 'ArrowLeft') decide('pass');
     });
 
     function attachSwipe(el, c) {
@@ -399,13 +429,14 @@
         dx = e.clientX - startX;
         const dy = (e.clientY - startY) * 0.2;
         el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
-        yes.style.opacity = String(Math.max(0, Math.min(1, dx / 100)));
-        no.style.opacity = String(Math.max(0, Math.min(1, -dx / 100)));
+        const clamp = (v) => String(Math.max(0, Math.min(1, v / 100)));
+        yes.style.opacity = clamp(dx);
+        no.style.opacity = clamp(-dx);
       });
       const end = () => {
         if (!dragging) return;
         dragging = false; el.classList.remove('dragging');
-        if (Math.abs(dx) > 100) decide(dx > 0);
+        if (Math.abs(dx) > 100) decide(dx > 0 ? 'maybe' : 'pass');
         else { el.style.transform = ''; yes.style.opacity = '0'; no.style.opacity = '0'; }
       };
       el.addEventListener('pointerup', end);
@@ -438,13 +469,13 @@
       const res = await api('/matches');
       const matches = res.ok ? res.data.matches : [];
       if (!matches.length) {
-        list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'No matches yet. When someone you patched patches you back, they show up here with their contacts.' }));
+        list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'No matches yet. When someone you want wants you too, they show up here with their contacts.' }));
         return;
       }
       list.replaceChildren(...matches.map((m) => {
         const el = document.createElement('article'); el.className = 'match';
         const h = Object.assign(document.createElement('h3'), { textContent: m.name });
-        const sub = Object.assign(document.createElement('p'), { className: 'muted', textContent: `${CITIES[m.city] || m.city} · ${m.does.map((r) => ROLES[r] || r).join(', ')}` });
+        const sub = Object.assign(document.createElement('p'), { className: 'muted', textContent: `${CITIES[m.city] || m.city} · ${m.does.map(roleName).join(', ')}` });
         const contacts = document.createElement('div'); contacts.className = 'contacts'; contacts.append(...contactLinks(m.contacts));
         const more = document.createElement('div'); more.className = 'actions';
         const block = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Block' });
@@ -453,6 +484,42 @@
         report.onclick = async () => { if (await reportPerson(m)) el.remove(); };
         more.append(block, report);
         el.append(h, sub, contacts, more);
+        return el;
+      }));
+    }
+
+    // ── Shortlist ("Might interest") ────────────────────────
+    async function openShortlist() {
+      show('shortlist');
+      const list = $('shortlist-list');
+      list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Loading…' }));
+      const res = await api('/shortlist');
+      const people = res.ok ? res.data.people : [];
+      if (!people.length) {
+        list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nobody here yet. Swipe right on someone who might interest you.' }));
+        return;
+      }
+      list.replaceChildren(...people.map((m) => {
+        const el = document.createElement('article'); el.className = 'match';
+        const h = Object.assign(document.createElement('h3'), { textContent: m.name });
+        const sub = Object.assign(document.createElement('p'), { className: 'muted', textContent: `${CITIES[m.city] || m.city} · ${m.does.map(roleName).join(', ')}` });
+        el.append(h, sub);
+        if (m.bio) el.append(Object.assign(document.createElement('p'), { textContent: m.bio, style: 'margin-top:8px' }));
+        const actions = document.createElement('div'); actions.className = 'actions';
+        const want = Object.assign(document.createElement('button'), { type: 'button', className: 'primary', textContent: 'Want it' });
+        const pass = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Not interested' });
+        const move = async (decision) => {
+          want.disabled = pass.disabled = true;
+          const r = await api('/swipe', { method: 'POST', body: JSON.stringify({ targetId: m.id, decision }) });
+          if (!r.ok) { want.disabled = pass.disabled = false; alert(r.data?.message || 'Could not save. Try again.'); return; }
+          el.remove();
+          if (r.data.match) showMatch(r.data.person);
+          if (!list.children.length) openShortlist();
+        };
+        want.onclick = () => move('want');
+        pass.onclick = () => move('pass');
+        actions.append(want, pass);
+        el.append(actions);
         return el;
       }));
     }

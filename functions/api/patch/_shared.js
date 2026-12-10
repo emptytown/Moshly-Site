@@ -18,7 +18,28 @@ export const CITIES = Object.freeze([
   'madrid-es', 'barcelona-es', 'london-gb', 'paris-fr', 'berlin-de', 'amsterdam-nl',
 ]);
 
+// "Musicians" can only be looked for: it matches anyone who does one of these.
+export const SEEK_GROUPS = Object.freeze({
+  musicians: ['vocalist', 'guitarist', 'bassist', 'drummer', 'keys', 'band'],
+});
+
+// How long "Not interested" hides someone (a setting on the profile). null = forever.
+export const PASS_FOR = Object.freeze({ week: 7, month: 30, year: 365, forever: null });
+
+export const DECISIONS = Object.freeze(['want', 'maybe', 'pass']);
+
 export const MAX_ROLES = 3;
+
+/** Roles I seek, with groups opened up: ['musicians'] → every musician role. */
+export function expandSeeks(seeks) {
+  return [...new Set(seeks.flatMap((r) => SEEK_GROUPS[r] || [r]))];
+}
+
+/** Roles I do, plus the groups they belong to, so "musicians" in someone's seeks finds me. */
+export function expandDoes(does) {
+  const groups = Object.keys(SEEK_GROUPS).filter((g) => does.some((r) => SEEK_GROUPS[g].includes(r)));
+  return [...does, ...groups];
+}
 
 export function json(data, status = 200) {
   return new Response(JSON.stringify(data), {

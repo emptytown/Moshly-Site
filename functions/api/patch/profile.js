@@ -1,7 +1,7 @@
 // GET    /api/patch/profile → { profile | null, contacts }
 // PUT    /api/patch/profile → create or update (consent: true required)
 // DELETE /api/patch/profile → deletes the profile and everything Patch keeps about the user
-import { ROLES, CITIES, MAX_ROLES, json, fail, requireUser, readBody, publicProfile, contactsOf, ownProfile } from './_shared';
+import { ROLES, CITIES, SEEK_GROUPS, PASS_FOR, MAX_ROLES, json, fail, requireUser, readBody, publicProfile, contactsOf, ownProfile } from './_shared';
 
 const LIMITS = { name: 60, bio: 140, email: 120, phone: 30, instagram: 40, link: 200 };
 
@@ -9,9 +9,9 @@ function cleanText(v, max) {
   return typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '';
 }
 
-function cleanRoles(v) {
+function cleanRoles(v, allowGroups) {
   if (!Array.isArray(v)) return null;
-  const roles = [...new Set(v.filter((r) => ROLES.includes(r)))];
+  const roles = [...new Set(v.filter((r) => ROLES.includes(r) || (allowGroups && r in SEEK_GROUPS)))];
   return roles.length >= 1 && roles.length <= MAX_ROLES && roles.length === v.length ? roles : null;
 }
 
@@ -31,7 +31,7 @@ export async function onRequestGet({ request, env }) {
   if (auth.response) return auth.response;
   const row = await ownProfile(env.MOSHLY_DB, auth.userId);
   if (!row) return json({ profile: null });
-  return json({ profile: { ...publicProfile(row), contacts: contactsOf(row), hidden: !!row.hidden } });
+  return json({ profile: { ...publicProfile(row), contacts: contactsOf(row), passFor: row.pass_for, hidden: !!row.hidden } });
 }
 
 export async function onRequestPut({ request, env }) {
@@ -44,9 +44,11 @@ export async function onRequestPut({ request, env }) {
   if (!name) return fail('invalid_name', 'Add your name.');
   if (!CITIES.includes(body.city)) return fail('invalid_city', 'Choose a city from the list.');
   const does = cleanRoles(body.does);
-  const seeks = cleanRoles(body.seeks);
+  const seeks = cleanRoles(body.seeks, true);
   if (!does) return fail('invalid_does', `Choose 1 to ${MAX_ROLES} things you do.`);
   if (!seeks) return fail('invalid_seeks', `Choose 1 to ${MAX_ROLES} things you are looking for.`);
+  const passFor = body.passFor === undefined ? 'month' : body.passFor;
+  if (!(passFor in PASS_FOR)) return fail('invalid_pass_for', 'Choose week, month, year or forever.');
   if (body.consent !== true) return fail('consent_required', 'Agree to show your profile to other Moshly members.');
 
   const c = body.contacts && typeof body.contacts === 'object' ? body.contacts : {};
@@ -61,20 +63,20 @@ export async function onRequestPut({ request, env }) {
 
   await env.MOSHLY_DB.prepare(
     `INSERT INTO patch_profiles (user_id, display_name, city, does, seeks, bio,
-       contact_email, contact_phone, contact_instagram, contact_link, consent_at, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+       contact_email, contact_phone, contact_instagram, contact_link, pass_for, consent_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
      ON CONFLICT(user_id) DO UPDATE SET
        display_name = excluded.display_name, city = excluded.city, does = excluded.does,
        seeks = excluded.seeks, bio = excluded.bio, contact_email = excluded.contact_email,
        contact_phone = excluded.contact_phone, contact_instagram = excluded.contact_instagram,
-       contact_link = excluded.contact_link, updated_at = CURRENT_TIMESTAMP`
+       contact_link = excluded.contact_link, pass_for = excluded.pass_for, updated_at = CURRENT_TIMESTAMP`
   ).bind(
     auth.userId, name, body.city, JSON.stringify(does), JSON.stringify(seeks),
-    cleanText(body.bio, LIMITS.bio), email, phone, instagram, link
+    cleanText(body.bio, LIMITS.bio), email, phone, instagram, link, passFor
   ).run();
 
   const row = await ownProfile(env.MOSHLY_DB, auth.userId);
-  return json({ profile: { ...publicProfile(row), contacts: contactsOf(row), hidden: !!row.hidden } });
+  return json({ profile: { ...publicProfile(row), contacts: contactsOf(row), passFor: row.pass_for, hidden: !!row.hidden } });
 }
 
 export async function onRequestDelete({ request, env }) {

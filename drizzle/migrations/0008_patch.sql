@@ -1,4 +1,5 @@
 -- Patch: match musicians and crew ("I do X, I'm looking for Y").
+-- Two levels: "Might interest" (a private shortlist) and "Want it" (a match when both want it).
 -- Profiles are opt-in. Contacts are only shown to the other person after a mutual like.
 CREATE TABLE IF NOT EXISTS patch_profiles (
   user_id TEXT PRIMARY KEY,
@@ -11,6 +12,7 @@ CREATE TABLE IF NOT EXISTS patch_profiles (
   contact_phone TEXT DEFAULT '',
   contact_instagram TEXT DEFAULT '',
   contact_link TEXT DEFAULT '',
+  pass_for TEXT NOT NULL DEFAULT 'month', -- how long "Not interested" hides someone: week, month, year, forever
   hidden INTEGER NOT NULL DEFAULT 0, -- set by an admin after a report
   consent_at TEXT NOT NULL,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -22,7 +24,8 @@ CREATE INDEX IF NOT EXISTS idx_patch_profiles_city ON patch_profiles(city);
 CREATE TABLE IF NOT EXISTS patch_swipes (
   user_id TEXT NOT NULL,
   target_id TEXT NOT NULL,
-  liked INTEGER NOT NULL,
+  decision TEXT NOT NULL,        -- 'want' (match when both want), 'maybe' (my private shortlist), 'pass'
+  hide_until TEXT,               -- for 'pass': hidden from my feed until then (NULL = forever)
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, target_id),
   FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
