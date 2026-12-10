@@ -16,7 +16,7 @@ export async function onRequestGet({ request, env }) {
   const seeks = JSON.stringify(expandSeeks(parseList(me.seeks)));
   const does = JSON.stringify(expandDoes(parseList(me.does)));
   const { results } = await db.prepare(
-    `SELECT p.*,
+    `SELECT p.*, (SELECT avatar_url FROM users WHERE id = p.user_id) AS avatar,
        (p.city = ?2) AS same_city,
        EXISTS (SELECT 1 FROM json_each(p.seeks) s WHERE s.value IN (SELECT value FROM json_each(?4))) AS mutual
      FROM patch_profiles p

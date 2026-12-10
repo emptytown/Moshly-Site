@@ -7,7 +7,7 @@ export async function onRequestGet({ request, env }) {
   const auth = await requireUser(request, env, 'patch-feed');
   if (auth.response) return auth.response;
   const { results } = await env.MOSHLY_DB.prepare(
-    `SELECT p.*
+    `SELECT p.*, (SELECT avatar_url FROM users WHERE id = p.user_id) AS avatar
      FROM patch_swipes w
      JOIN patch_profiles p ON p.user_id = w.target_id
      WHERE w.user_id = ?1 AND w.decision = 'maybe' AND p.hidden = 0

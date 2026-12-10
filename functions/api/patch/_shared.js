@@ -90,6 +90,8 @@ export function publicProfile(row) {
     does: parseList(row.does),
     seeks: parseList(row.seeks),
     bio: row.bio || '',
+    // The Moshly account picture, when there is one (no uploads in Patch: keeps storage and D1 light).
+    pic: typeof row.avatar === 'string' && row.avatar.startsWith('https://') ? row.avatar : '',
   };
 }
 

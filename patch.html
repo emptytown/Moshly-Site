@@ -21,7 +21,8 @@
   </script>
   <!--
     Patch — match musicians and crew. "I do X, I'm looking for Y."
-    Two levels. Only two swipes: right = "Might interest" (goes to a private shortlist), left = "Not interested"
+    Two levels. Only two swipes (Filipe's wireframe, 10 Dec 2026): LEFT = "Might interest" (goes to a private
+    shortlist), RIGHT = "Not interested"
     (hidden for the week / month / year / forever set in the profile). In the shortlist each person moves on to
     "Want it" or "Not interested". Both "Want it" = a match, and only then are contacts shown.
     API: /api/patch/* (functions/api/patch). Data lives in the hub's D1.
@@ -75,23 +76,30 @@
     .actions { display: flex; gap: var(--nb-space-sm); flex-wrap: wrap; margin-top: var(--nb-space-lg); }
 
     /* Deck */
-    .deck { position: relative; height: min(62vh, 520px); margin-top: var(--nb-space-sm); }
+    .deck { position: relative; height: min(58vh, 520px); margin-top: var(--nb-space-sm); }
     .card {
       position: absolute; inset: 0; background: var(--nb-card); border: var(--nb-border-width) solid var(--nb-line-strong);
       border-radius: var(--nb-radius-block); padding: var(--nb-space-lg); display: flex; flex-direction: column; gap: var(--nb-space-sm);
       touch-action: none; user-select: none; will-change: transform; transition: transform .25s ease, opacity .25s ease;
     }
     .card.dragging { transition: none; }
-    .card .name { font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: var(--nb-font-size-display); letter-spacing: -0.045em; line-height: 1; word-break: break-word; }
+    .card-top { display: grid; grid-template-columns: 104px 1fr; gap: var(--nb-space-sm); }
+    .pic { width: 104px; height: 104px; border-radius: var(--nb-radius-control); background: var(--nb-purple); color: var(--nb-on); display: flex; align-items: center; justify-content: center; font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 36px; overflow: hidden; }
+    .pic img { width: 100%; height: 100%; object-fit: cover; }
+    .box { border: var(--nb-border-width) solid var(--nb-line-strong); border-radius: var(--nb-radius-control); padding: var(--nb-space-sm) 12px; }
+    .box .label { margin: 0 0 6px; }
+    .card .bio-box { flex: 1; min-height: 0; overflow: auto; }
+    .card .name { margin-top: var(--nb-space-sm); font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 32px; letter-spacing: -0.045em; line-height: 1; word-break: break-word; }
     .card .city { color: var(--nb-purple-ink); font-weight: var(--nb-font-weight-strong); }
     .card .bio { margin-top: var(--nb-space-sm); line-height: 1.45; }
     .tag { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: var(--nb-radius-pill); border: var(--nb-border-width) solid var(--nb-line-strong); font-size: 13px; }
     .tag.hit { background: var(--nb-lime); color: var(--nb-on); border-color: var(--nb-lime); }
     .badge { align-self: flex-start; font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: .1em; text-transform: uppercase; background: var(--nb-purple); color: var(--nb-on); padding: 4px 10px; border-radius: var(--nb-radius-pill); }
     .stamp { position: absolute; top: 24px; font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 28px; padding: 4px 12px; border-radius: 12px; border: 3px solid; opacity: 0; }
+    .stamp { top: 140px; }
     .stamp.yes { right: 24px; color: var(--nb-lime); transform: rotate(10deg); }
     .stamp.no { left: 24px; color: var(--nb-red-ink); transform: rotate(-10deg); }
-    .card .more { margin-top: auto; display: flex; gap: var(--nb-space-xs); }
+    .card .more { display: flex; gap: var(--nb-space-xs); }
     .card .more button { min-height: 32px; font-size: 12px; padding: 0 10px; color: var(--nb-muted); }
     .swipe-buttons { display: flex; justify-content: center; gap: var(--nb-space-lg); margin-top: var(--nb-space-md); }
     .swipe-buttons button { width: 64px; height: 64px; min-height: 64px; padding: 0; font-size: 26px; }
@@ -173,11 +181,11 @@
 
     <!-- Deck -->
     <section id="view-deck" class="hidden" aria-label="People for you">
-      <p class="muted" id="deck-hint">Swipe right: might interest (goes to your shortlist) · left: not interested.</p>
+      <p class="muted" id="deck-hint">← Swipe left: maybe (goes to your shortlist) · Swipe right: not interested →</p>
       <div class="deck" id="deck"></div>
       <div class="swipe-buttons" id="swipe-buttons">
+        <button type="button" id="btn-like" class="primary" aria-label="Maybe: add to shortlist" title="Maybe">★</button>
         <button type="button" id="btn-pass" aria-label="Not interested" title="Not interested">✕</button>
-        <button type="button" id="btn-like" class="primary" aria-label="Might interest" title="Might interest">✓</button>
       </div>
     </section>
 
@@ -332,25 +340,38 @@
       });
     }
 
+    function picEl(p) {
+      const el = document.createElement('div'); el.className = 'pic';
+      if (p.pic) { const img = document.createElement('img'); img.src = p.pic; img.alt = ''; img.referrerPolicy = 'no-referrer'; el.append(img); }
+      else el.textContent = (p.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+      return el;
+    }
+    const make = (tag, props) => Object.assign(document.createElement(tag), props);
+
     function renderCard(c) {
-      const el = document.createElement('article');
-      el.className = 'card';
+      const el = make('article', { className: 'card' });
       el.setAttribute('aria-label', c.name);
-      const stampYes = Object.assign(document.createElement('span'), { className: 'stamp yes', textContent: 'MAYBE' });
-      const stampNo = Object.assign(document.createElement('span'), { className: 'stamp no', textContent: 'NOPE' });
-      const name = Object.assign(document.createElement('div'), { className: 'name', textContent: c.name });
-      const city = Object.assign(document.createElement('div'), { className: 'city', textContent: CITIES[c.city] || c.city });
-      const doesLabel = Object.assign(document.createElement('p'), { className: 'label', textContent: 'Does' });
-      const does = document.createElement('div'); does.className = 'chips'; does.append(...tags(c.does, openSeeks(profile.seeks)));
-      const seeksLabel = Object.assign(document.createElement('p'), { className: 'label', textContent: 'Looking for' });
-      const seeks = document.createElement('div'); seeks.className = 'chips'; seeks.append(...tags(c.seeks, withGroups(profile.does)));
-      el.append(stampYes, stampNo);
-      if (c.mutual) el.append(Object.assign(document.createElement('span'), { className: 'badge', textContent: 'Looking for you too' }));
-      el.append(name, city, doesLabel, does, seeksLabel, seeks);
-      if (c.bio) el.append(Object.assign(document.createElement('p'), { className: 'bio', textContent: c.bio }));
-      const more = document.createElement('div'); more.className = 'more';
-      const block = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Block' });
-      const report = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Report' });
+      // Swiping left = maybe (lime stamp on the right edge), right = nope (red stamp on the left edge).
+      el.append(make('span', { className: 'stamp yes', textContent: 'MAYBE' }), make('span', { className: 'stamp no', textContent: 'NOPE' }));
+
+      const looking = make('div', { className: 'box' });
+      const seeks = make('div', { className: 'chips' }); seeks.append(...tags(c.seeks, withGroups(profile.does)));
+      looking.append(make('p', { className: 'label', textContent: 'Looking for' }), seeks);
+      const top = make('div', { className: 'card-top' }); top.append(picEl(c), looking);
+      el.append(top);
+
+      el.append(make('div', { className: 'name', textContent: c.name }), make('div', { className: 'city', textContent: CITIES[c.city] || c.city }));
+      const does = make('div', { className: 'chips' }); does.append(...tags(c.does, openSeeks(profile.seeks)));
+      el.append(does);
+      if (c.mutual) el.append(make('span', { className: 'badge', textContent: 'Looking for you too' }));
+
+      const bio = make('div', { className: 'box bio-box' });
+      bio.append(make('p', { className: 'label', textContent: 'Bio' }), make('p', { className: c.bio ? '' : 'muted', textContent: c.bio || 'No bio yet.' }));
+      el.append(bio);
+
+      const more = make('div', { className: 'more' });
+      const block = make('button', { type: 'button', textContent: 'Block' });
+      const report = make('button', { type: 'button', textContent: 'Report' });
       block.onclick = () => blockPerson(c);
       report.onclick = () => reportPerson(c);
       more.append(block, report);
@@ -387,7 +408,7 @@
     }
 
     let busy = false;
-    const FLY = { maybe: 'translateX(140%) rotate(20deg)', pass: 'translateX(-140%) rotate(-20deg)' };
+    const FLY = { maybe: 'translateX(-140%) rotate(-20deg)', pass: 'translateX(140%) rotate(20deg)' };
     async function decide(decision) {
       if (busy || !cards.length) return;
       busy = true;
@@ -412,8 +433,8 @@
     $('btn-pass').onclick = () => decide('pass');
     document.addEventListener('keydown', (e) => {
       if ($('view-deck').classList.contains('hidden') || $('match-dialog').open) return;
-      if (e.key === 'ArrowRight') decide('maybe');
-      if (e.key === 'ArrowLeft') decide('pass');
+      if (e.key === 'ArrowLeft') decide('maybe');
+      if (e.key === 'ArrowRight') decide('pass');
     });
 
     function attachSwipe(el, c) {
@@ -430,13 +451,13 @@
         const dy = (e.clientY - startY) * 0.2;
         el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
         const clamp = (v) => String(Math.max(0, Math.min(1, v / 100)));
-        yes.style.opacity = clamp(dx);
-        no.style.opacity = clamp(-dx);
+        yes.style.opacity = clamp(-dx);
+        no.style.opacity = clamp(dx);
       });
       const end = () => {
         if (!dragging) return;
         dragging = false; el.classList.remove('dragging');
-        if (Math.abs(dx) > 100) decide(dx > 0 ? 'maybe' : 'pass');
+        if (Math.abs(dx) > 100) decide(dx < 0 ? 'maybe' : 'pass');
         else { el.style.transform = ''; yes.style.opacity = '0'; no.style.opacity = '0'; }
       };
       el.addEventListener('pointerup', end);
@@ -496,7 +517,7 @@
       const res = await api('/shortlist');
       const people = res.ok ? res.data.people : [];
       if (!people.length) {
-        list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nobody here yet. Swipe right on someone who might interest you.' }));
+        list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nobody here yet. Swipe left on someone who might interest you.' }));
         return;
       }
       list.replaceChildren(...people.map((m) => {

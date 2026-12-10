@@ -5,7 +5,7 @@ export async function onRequestGet({ request, env }) {
   const auth = await requireUser(request, env, 'patch-feed');
   if (auth.response) return auth.response;
   const { results } = await env.MOSHLY_DB.prepare(
-    `SELECT p.*, MAX(a.created_at, b.created_at) AS matched_at
+    `SELECT p.*, (SELECT avatar_url FROM users WHERE id = p.user_id) AS avatar, MAX(a.created_at, b.created_at) AS matched_at
      FROM patch_swipes a
      JOIN patch_swipes b ON b.user_id = a.target_id AND b.target_id = a.user_id AND b.decision = 'want'
      JOIN patch_profiles p ON p.user_id = a.target_id
