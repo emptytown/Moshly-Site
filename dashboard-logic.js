@@ -806,7 +806,7 @@ function updateQuotasUI(sub) {
 
     // AI Credits
     const aiUsed = sub.aiCreditsUsed || 0;
-    const aiLimit = sub.aiCreditsLimit || 100;
+    const aiLimit = sub.aiCreditsLimit || 50;
     const aiPercent = (aiUsed / aiLimit) * 100;
 
     const aiNum = document.getElementById('db-ai-ring-num');
@@ -1467,5 +1467,5 @@ function updateQuotasCardUI(sub) {
         appsEl.textContent = window.MoshlyApps.appSlotsFor(sub.plan);
     }
     if (pdfEl) pdfEl.textContent = sub.pdfExportsLimit || "1";
-    if (aiEl) aiEl.textContent = formatNumber(sub.aiCreditsLimit || 100);
+    if (aiEl) aiEl.textContent = formatNumber(sub.aiCreditsLimit || 50);
 }
