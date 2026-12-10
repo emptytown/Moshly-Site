@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#181818" />
+  <meta name="robots" content="noindex" />
+  <title>Patch · Moshly</title>
+  <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link href="/tokens/neo-brut.css" rel="stylesheet" />
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('skin-brutal');
+      try { if ((function(){var m=document.cookie.match(/(?:^|;\s*)moshly_theme=(light|dark)/);return m?m[1]==='light':localStorage.getItem('moshly-theme')==='light'})()) root.classList.add('theme-light'); } catch (_) {}
+    })();
+  </script>
+  <!--
+    Patch — match musicians and crew. "I do X, I'm looking for Y."
+    Two levels. Only two swipes: RIGHT = "Might interest" (goes to a private shortlist),
+    LEFT = "Not interested"
+    (hidden for the week / month / year / forever set in the profile). In the shortlist each person moves on to
+    "Want it" or "Not interested". Both "Want it" = a match, and only then are contacts shown.
+    API: /api/patch/* (functions/api/patch). Data lives in the hub's D1.
+  -->
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      background: var(--nb-paper); color: var(--nb-ink);
+      font-family: var(--nb-font-family-base); font-weight: var(--nb-font-weight-body);
+      font-size: var(--nb-font-size-body); -webkit-font-smoothing: antialiased;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+    .wrap { max-width: 480px; margin: 0 auto; padding: var(--nb-space-md); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: var(--nb-space-sm); margin-bottom: var(--nb-space-md); }
+    .brand { font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 28px; letter-spacing: -0.045em; }
+    .brand small { display: block; font-family: var(--nb-font-family-base); font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--nb-muted); }
+    header { flex-wrap: wrap; }
+    nav { display: flex; gap: var(--nb-space-xs); width: 100%; }
+    nav button { flex: 1; padding: 0 8px; }
+    button, .btn {
+      font: inherit; font-weight: var(--nb-font-weight-strong); cursor: pointer;
+      min-height: var(--nb-size-target-touch); padding: 0 var(--nb-space-md);
+      border-radius: var(--nb-radius-pill); border: var(--nb-border-width) solid var(--nb-line-strong);
+      background: transparent; color: var(--nb-ink);
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--nb-focus); outline-offset: 2px; }
+    button.primary { background: var(--nb-lime); color: var(--nb-on); border-color: var(--nb-lime); }
+    button.danger { background: var(--nb-red); color: var(--nb-on); border-color: var(--nb-red); }
+    button.active { border-color: var(--nb-ink); }
+    button:disabled { opacity: .5; cursor: default; }
+    .label { font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--nb-muted); margin: var(--nb-space-lg) 0 var(--nb-space-sm); }
+    .muted { color: var(--nb-muted); }
+    .hidden { display: none !important; }
+    .msg { min-height: 20px; margin-top: var(--nb-space-sm); color: var(--nb-red-ink); }
+    .msg.ok { color: var(--nb-ink); }
+
+    /* Form */
+    input, select, textarea {
+      width: 100%; font: inherit; color: var(--nb-ink); background: var(--nb-card);
+      border: var(--nb-border-width) solid var(--nb-line-strong); border-radius: var(--nb-radius-control);
+      min-height: var(--nb-size-target-touch); padding: 10px 14px;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    .chips { display: flex; flex-wrap: wrap; gap: var(--nb-space-xs); }
+    .chip { min-height: 36px; padding: 0 12px; font-weight: var(--nb-font-weight-body); }
+    .chip[aria-pressed="true"] { background: var(--nb-lime); color: var(--nb-on); border-color: var(--nb-lime); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nb-space-sm); }
+    .consent { display: flex; gap: var(--nb-space-sm); align-items: flex-start; margin-top: var(--nb-space-lg); }
+    .consent input { width: 22px; min-height: 22px; height: 22px; flex: none; accent-color: var(--nb-lime); }
+    .actions { display: flex; gap: var(--nb-space-sm); flex-wrap: wrap; margin-top: var(--nb-space-lg); }
+
+    /* Deck */
+    .deck { position: relative; height: min(58vh, 520px); margin-top: var(--nb-space-sm); }
+    .card {
+      position: absolute; inset: 0; background: var(--nb-card); border: var(--nb-border-width) solid var(--nb-line-strong);
+      border-radius: var(--nb-radius-block); padding: var(--nb-space-lg); display: flex; flex-direction: column; gap: var(--nb-space-sm);
+      touch-action: none; user-select: none; will-change: transform; transition: transform .25s ease, opacity .25s ease;
+    }
+    .card.dragging { transition: none; }
+    .card-top { display: grid; grid-template-columns: 104px 1fr; gap: var(--nb-space-sm); }
+    .pic { width: 104px; height: 104px; border-radius: var(--nb-radius-control); background: var(--nb-purple); color: var(--nb-on); display: flex; align-items: center; justify-content: center; font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 36px; overflow: hidden; }
+    .pic img { width: 100%; height: 100%; object-fit: cover; }
+    .box { border: var(--nb-border-width) solid var(--nb-line-strong); border-radius: var(--nb-radius-control); padding: var(--nb-space-sm) 12px; }
+    .box .label { margin: 0 0 6px; }
+    .card .bio-box { flex: 1; min-height: 0; overflow: auto; }
+    .card .name { margin-top: var(--nb-space-sm); font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 32px; letter-spacing: -0.045em; line-height: 1; word-break: break-word; }
+    .card .city { color: var(--nb-purple-ink); font-weight: var(--nb-font-weight-strong); }
+    .card .bio { margin-top: var(--nb-space-sm); line-height: 1.45; }
+    .tag { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: var(--nb-radius-pill); border: var(--nb-border-width) solid var(--nb-line-strong); font-size: 13px; }
+    .tag.hit { background: var(--nb-lime); color: var(--nb-on); border-color: var(--nb-lime); }
+    .badge { align-self: flex-start; font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: .1em; text-transform: uppercase; background: var(--nb-purple); color: var(--nb-on); padding: 4px 10px; border-radius: var(--nb-radius-pill); }
+    .stamp { position: absolute; top: 24px; font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 28px; padding: 4px 12px; border-radius: 12px; border: 3px solid; opacity: 0; }
+    .stamp { top: 140px; }
+    .stamp.yes { left: 24px; color: var(--nb-lime); transform: rotate(-10deg); }
+    .stamp.no { right: 24px; color: var(--nb-red-ink); transform: rotate(10deg); }
+    .card .more { display: flex; gap: var(--nb-space-xs); }
+    .card .more button { min-height: 32px; font-size: 12px; padding: 0 10px; color: var(--nb-muted); }
+    .swipe-buttons { display: flex; justify-content: center; gap: var(--nb-space-lg); margin-top: var(--nb-space-md); }
+    .swipe-buttons button { width: 64px; height: 64px; min-height: 64px; padding: 0; font-size: 26px; }
+    .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--nb-space-sm); border: var(--nb-border-width) dashed var(--nb-line-strong); border-radius: var(--nb-radius-block); padding: var(--nb-space-lg); }
+
+    /* Matches */
+    .match { background: var(--nb-card); border: var(--nb-border-width) solid var(--nb-line); border-radius: var(--nb-radius-block); padding: var(--nb-space-md); margin-bottom: var(--nb-space-sm); }
+    .match h3 { font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: var(--nb-font-size-title); }
+    .contacts { display: flex; flex-direction: column; gap: 4px; margin-top: var(--nb-space-sm); }
+    .contacts a { color: var(--nb-ink); font-weight: var(--nb-font-weight-strong); word-break: break-all; }
+
+    dialog { margin: auto; max-width: 420px; width: calc(100% - 32px); background: var(--nb-card); color: var(--nb-ink); border: var(--nb-border-width) solid var(--nb-line-strong); border-radius: var(--nb-radius-block); padding: var(--nb-space-lg); }
+    dialog::backdrop { background: rgba(0,0,0,.6); }
+    dialog h2 { font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 32px; letter-spacing: -0.045em; margin-bottom: var(--nb-space-sm); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">Patch<small>Find your people</small></div>
+      <nav id="nav" class="hidden">
+        <button id="nav-deck" type="button">Find</button>
+        <button id="nav-shortlist" type="button">Shortlist</button>
+        <button id="nav-matches" type="button">Matches</button>
+        <button id="nav-profile" type="button" aria-label="Edit profile">Me</button>
+      </nav>
+    </header>
+
+    <p id="loading" class="muted">Loading…</p>
+
+    <!-- Profile -->
+    <section id="view-profile" class="hidden" aria-labelledby="profile-title">
+      <h1 id="profile-title" class="label" style="margin-top:0">Your Patch profile</h1>
+      <p class="muted">Say what you do and what you are looking for. We show you the people who fit.</p>
+      <form id="profile-form" novalidate>
+        <p class="label"><label for="f-name">Name</label></p>
+        <input id="f-name" maxlength="60" autocomplete="name" required />
+
+        <p class="label"><label for="f-city">City</label></p>
+        <select id="f-city" required></select>
+
+        <p class="label" id="does-label">I do <span class="muted">(up to 3)</span></p>
+        <div class="chips" id="f-does" role="group" aria-labelledby="does-label"></div>
+
+        <p class="label" id="seeks-label">I'm looking for <span class="muted">(up to 3)</span></p>
+        <div class="chips" id="f-seeks" role="group" aria-labelledby="seeks-label"></div>
+
+        <p class="label"><label for="f-pass">"Not interested" hides someone for</label></p>
+        <select id="f-pass">
+          <option value="week">1 week</option>
+          <option value="month" selected>1 month</option>
+          <option value="year">1 year</option>
+          <option value="forever">Forever</option>
+        </select>
+
+        <p class="label"><label for="f-show">Who sees my contacts</label></p>
+        <select id="f-show">
+          <option value="match" selected>Only my matches (we both want it)</option>
+          <option value="shortlist">Also people who put me on their shortlist</option>
+        </select>
+
+        <p class="label"><label for="f-bio">Short bio <span class="muted">(optional)</span></label></p>
+        <textarea id="f-bio" maxlength="140" placeholder="Punk drummer, 10 years on the road, free on weekends."></textarea>
+
+        <p class="label">Contacts <span class="muted">(optional)</span></p>
+        <div class="grid2">
+          <input id="f-email" type="email" placeholder="Email" maxlength="120" autocomplete="email" aria-label="Email" />
+          <input id="f-phone" type="tel" placeholder="Phone" maxlength="30" autocomplete="tel" aria-label="Phone" />
+          <input id="f-instagram" placeholder="Instagram @handle" maxlength="40" aria-label="Instagram" />
+          <input id="f-link" type="url" placeholder="Link (Bandcamp, site…)" maxlength="200" aria-label="Link" />
+        </div>
+
+        <label class="consent">
+          <input id="f-consent" type="checkbox" />
+          <span>Show my profile (name, city, roles and bio) to other Moshly members. My contacts are only shown as I choose above. I can delete my Patch profile at any time.</span>
+        </label>
+
+        <p id="profile-msg" class="msg" role="status"></p>
+        <div class="actions">
+          <button class="primary" type="submit" id="save-btn">Save and start</button>
+          <button type="button" id="delete-btn" class="hidden">Delete my Patch profile</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Deck -->
+    <section id="view-deck" class="hidden" aria-label="People for you">
+      <p class="muted" id="deck-hint">← Not interested · Maybe, to your shortlist →</p>
+      <div class="deck" id="deck"></div>
+      <div class="swipe-buttons" id="swipe-buttons">
+        <button type="button" id="btn-pass" aria-label="Not interested" title="Not interested">✕</button>
+        <button type="button" id="btn-like" class="primary" aria-label="Maybe: add to shortlist" title="Maybe">★</button>
+      </div>
+    </section>
+
+    <!-- Shortlist -->
+    <section id="view-shortlist" class="hidden" aria-labelledby="shortlist-title">
+      <h1 id="shortlist-title" class="label" style="margin-top:0">Might interest</h1>
+      <p class="muted">Only you see this list. Move people to Want it or Not interested when you are ready.</p>
+      <div id="shortlist-list" style="margin-top:var(--nb-space-md)"></div>
+    </section>
+
+    <!-- Matches -->
+    <section id="view-matches" class="hidden" aria-labelledby="matches-title">
+      <h1 id="matches-title" class="label" style="margin-top:0">Your matches</h1>
+      <div id="matches-list"></div>
+    </section>
+  </div>
+
+  <dialog id="match-dialog" aria-labelledby="match-title">
+    <h2 id="match-title">Patched!</h2>
+    <p id="match-text"></p>
+    <div class="contacts" id="match-contacts"></div>
+    <div class="actions"><button class="primary" type="button" id="match-close">Keep going</button></div>
+  </dialog>
+
+  <script src="/auth-client.js"></script>
+  <script>
+  (async () => {
+    // Keep in sync with ROLES / CITIES in functions/api/patch/_shared.js.
+    const ROLES = {
+      'vocalist': 'Vocalist', 'guitarist': 'Guitarist', 'bassist': 'Bassist', 'drummer': 'Drummer', 'keys': 'Keys',
+      'producer': 'Producer', 'dj': 'DJ', 'band': 'Band / artist', 'foh-engineer': 'Sound engineer (FOH)',
+      'monitor-engineer': 'Monitor engineer', 'lighting': 'Lighting', 'backline': 'Roadie / backline',
+      'tour-manager': 'Tour manager', 'booker': 'Booker / agent', 'manager': 'Manager', 'promoter': 'Promoter',
+      'venue': 'Venue', 'studio': 'Studio', 'photo-video': 'Photo / video', 'designer': 'Designer', 'label': 'Label',
+    };
+    // Can only be looked for; matches any of these (SEEK_GROUPS in _shared.js).
+    const SEEK_GROUPS = { 'musicians': { label: 'Any musician', roles: ['vocalist', 'guitarist', 'bassist', 'drummer', 'keys', 'band'] } };
+    const roleName = (r) => ROLES[r] || SEEK_GROUPS[r]?.label || r;
+    const CITIES = {
+      'lisbon-pt': 'Lisbon, Portugal', 'porto-pt': 'Porto, Portugal', 'coimbra-pt': 'Coimbra, Portugal',
+      'braga-pt': 'Braga, Portugal', 'faro-pt': 'Faro, Portugal', 'madrid-es': 'Madrid, Spain',
+      'barcelona-es': 'Barcelona, Spain', 'london-gb': 'London, UK', 'paris-fr': 'Paris, France',
+      'berlin-de': 'Berlin, Germany', 'amsterdam-nl': 'Amsterdam, Netherlands',
+    };
+    const MAX_ROLES = 3;
+    const $ = (id) => document.getElementById(id);
+    const api = (path, options) => window.MoshlyAuth.authFetch('/patch' + path, options);
+
+    const ok = await window.MoshlyAuth.requireSession('/login');
+    if (!ok) return;
+
+    let profile = null;
+    let cards = [];
+
+    // ── Views ─────────────────────────────────────────────
+    function show(view) {
+      for (const v of ['profile', 'deck', 'shortlist', 'matches']) $('view-' + v).classList.toggle('hidden', v !== view);
+      $('loading').classList.add('hidden');
+      $('nav').classList.toggle('hidden', !profile);
+      for (const v of ['deck', 'shortlist', 'matches', 'profile']) $('nav-' + v).classList.toggle('active', v === view);
+    }
+    $('nav-deck').onclick = () => openDeck();
+    $('nav-shortlist').onclick = () => openShortlist();
+    $('nav-matches').onclick = () => openMatches();
+    $('nav-profile').onclick = () => openProfile();
+
+    // ── Profile form ──────────────────────────────────────
+    const citySelect = $('f-city');
+    citySelect.append(new Option('Choose your city', ''));
+    for (const [id, label] of Object.entries(CITIES)) citySelect.append(new Option(label, id));
+
+    function buildChips(container, withGroups) {
+      const entries = Object.entries(ROLES);
+      if (withGroups) for (const [id, g] of Object.entries(SEEK_GROUPS)) entries.unshift([id, g.label]);
+      for (const [id, label] of entries) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'chip'; b.textContent = label; b.dataset.role = id;
+        b.setAttribute('aria-pressed', 'false');
+        b.onclick = () => {
+          const on = b.getAttribute('aria-pressed') === 'true';
+          if (!on && picked(container).length >= MAX_ROLES) { setMsg(`Choose up to ${MAX_ROLES}.`); return; }
+          b.setAttribute('aria-pressed', String(!on)); setMsg('');
+        };
+        container.append(b);
+      }
+    }
+    const picked = (container) => [...container.querySelectorAll('[aria-pressed="true"]')].map((b) => b.dataset.role);
+    const setPicked = (container, list) => container.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', String(list.includes(b.dataset.role))));
+    buildChips($('f-does')); buildChips($('f-seeks'), true);
+
+    function setMsg(text, good) { const m = $('profile-msg'); m.textContent = text || ''; m.classList.toggle('ok', !!good); }
+
+    function openProfile() {
+      const u = window.MoshlyAuth.getUser() || {};
+      const p = profile || {};
+      $('f-name').value = p.name || u.name || '';
+      citySelect.value = p.city || '';
+      setPicked($('f-does'), p.does || []);
+      setPicked($('f-seeks'), p.seeks || []);
+      $('f-bio').value = p.bio || '';
+      $('f-pass').value = p.passFor || 'month';
+      $('f-show').value = p.showContacts || 'match';
+      const c = p.contacts || {};
+      $('f-email').value = c.email || ''; $('f-phone').value = c.phone || '';
+      $('f-instagram').value = c.instagram || ''; $('f-link').value = c.link || '';
+      $('f-consent').checked = !!profile;
+      $('save-btn').textContent = profile ? 'Save' : 'Save and start';
+      $('delete-btn').classList.toggle('hidden', !profile);
+      setMsg('');
+      show('profile');
+    }
+
+    $('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        name: $('f-name').value.trim(), city: citySelect.value,
+        does: picked($('f-does')), seeks: picked($('f-seeks')), bio: $('f-bio').value.trim(), passFor: $('f-pass').value, showContacts: $('f-show').value,
+        contacts: { email: $('f-email').value.trim(), phone: $('f-phone').value.trim(), instagram: $('f-instagram').value.trim(), link: $('f-link').value.trim() },
+        consent: $('f-consent').checked,
+      };
+      if (!body.name) return setMsg('Add your name.');
+      if (!body.city) return setMsg('Choose your city.');
+      if (!body.does.length) return setMsg('Choose what you do.');
+      if (!body.seeks.length) return setMsg('Choose what you are looking for.');
+      if (!body.consent) return setMsg('Tick the box to show your profile.');
+      const btn = $('save-btn'); btn.disabled = true;
+      const res = await api('/profile', { method: 'PUT', body: JSON.stringify(body) });
+      btn.disabled = false;
+      if (!res.ok) return setMsg(res.data?.message || 'Could not save. Try again.');
+      const first = !profile;
+      profile = res.data.profile;
+      if (first) openDeck(); else setMsg('Saved.', true);
+    });
+
+    $('delete-btn').onclick = async () => {
+      if (!confirm('Delete your Patch profile, your swipes and your matches? This cannot be undone.')) return;
+      const res = await api('/profile', { method: 'DELETE' });
+      if (!res.ok) return setMsg(res.data?.message || 'Could not delete. Try again.');
+      profile = null; cards = [];
+      openProfile();
+      setMsg('Your Patch profile was deleted.', true);
+    };
+
+    // ── Deck ──────────────────────────────────────────────
+    const openSeeks = (list) => list.flatMap((r) => SEEK_GROUPS[r]?.roles || [r]);
+    const withGroups = (list) => [...list, ...Object.keys(SEEK_GROUPS).filter((g) => list.some((r) => SEEK_GROUPS[g].roles.includes(r)))];
+    function tags(list, hits) {
+      return list.map((r) => {
+        const t = document.createElement('span');
+        t.className = 'tag' + (hits.includes(r) ? ' hit' : '');
+        t.textContent = roleName(r);
+        return t;
+      });
+    }
+
+    function picEl(p) {
+      const el = document.createElement('div'); el.className = 'pic';
+      if (p.pic) { const img = document.createElement('img'); img.src = p.pic; img.alt = ''; img.referrerPolicy = 'no-referrer'; el.append(img); }
+      else el.textContent = (p.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+      return el;
+    }
+    const make = (tag, props) => Object.assign(document.createElement(tag), props);
+
+    function renderCard(c) {
+      const el = make('article', { className: 'card' });
+      el.setAttribute('aria-label', c.name);
+      // Swiping right = maybe (lime stamp), left = nope (red stamp).
+      el.append(make('span', { className: 'stamp yes', textContent: 'MAYBE' }), make('span', { className: 'stamp no', textContent: 'NOPE' }));
+
+      const looking = make('div', { className: 'box' });
+      const seeks = make('div', { className: 'chips' }); seeks.append(...tags(c.seeks, withGroups(profile.does)));
+      looking.append(make('p', { className: 'label', textContent: 'Looking for' }), seeks);
+      const top = make('div', { className: 'card-top' }); top.append(picEl(c), looking);
+      el.append(top);
+
+      el.append(make('div', { className: 'name', textContent: c.name }), make('div', { className: 'city', textContent: CITIES[c.city] || c.city }));
+      const does = make('div', { className: 'chips' }); does.append(...tags(c.does, openSeeks(profile.seeks)));
+      el.append(does);
+      if (c.mutual) el.append(make('span', { className: 'badge', textContent: 'Looking for you too' }));
+
+      const bio = make('div', { className: 'box bio-box' });
+      bio.append(make('p', { className: 'label', textContent: 'Bio' }), make('p', { className: c.bio ? '' : 'muted', textContent: c.bio || 'No bio yet.' }));
+      el.append(bio);
+
+      const more = make('div', { className: 'more' });
+      const block = make('button', { type: 'button', textContent: 'Block' });
+      const report = make('button', { type: 'button', textContent: 'Report' });
+      block.onclick = () => blockPerson(c);
+      report.onclick = () => reportPerson(c);
+      more.append(block, report);
+      el.append(more);
+      attachSwipe(el, c);
+      return el;
+    }
+
+    function renderDeck() {
+      const deck = $('deck');
+      deck.replaceChildren();
+      $('swipe-buttons').classList.toggle('hidden', !cards.length);
+      if (!cards.length) {
+        const e = document.createElement('div'); e.className = 'empty';
+        e.innerHTML = '<strong>No one new for now.</strong><span class="muted">Patch is starting city by city. Come back soon, or look for more roles in your profile.</span>';
+        deck.append(e);
+        return;
+      }
+      // Top card last so it sits above the next one.
+      cards.slice(0, 2).reverse().forEach((c, i, arr) => {
+        const el = renderCard(c);
+        if (i < arr.length - 1) { el.style.transform = 'scale(.96) translateY(10px)'; el.setAttribute('aria-hidden', 'true'); }
+        deck.append(el);
+      });
+    }
+
+    async function openDeck() {
+      show('deck');
+      $('deck').replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Looking for people…' }));
+      const res = await api('/feed');
+      if (res.status === 409) return openProfile();
+      cards = res.ok ? res.data.cards : [];
+      renderDeck();
+    }
+
+    let busy = false;
+    const FLY = { maybe: 'translateX(140%) rotate(20deg)', pass: 'translateX(-140%) rotate(-20deg)' };
+    async function decide(decision) {
+      if (busy || !cards.length) return;
+      busy = true;
+      const c = cards[0];
+      const top = $('deck').lastElementChild;
+      if (top) { top.style.transform = FLY[decision]; top.style.opacity = '0'; }
+      const res = await api('/swipe', { method: 'POST', body: JSON.stringify({ targetId: c.id, decision }) });
+      await new Promise((r) => setTimeout(r, 200));
+      cards.shift();
+      busy = false;
+      if (res.ok && res.data.match) showMatch(res.data.person);
+      if (cards.length < 2) {
+        const more = await api('/feed');
+        if (more.ok) {
+          const known = new Set(cards.map((x) => x.id)); known.add(c.id);
+          cards.push(...more.data.cards.filter((x) => !known.has(x.id)));
+        }
+      }
+      renderDeck();
+    }
+    $('btn-like').onclick = () => decide('maybe');
+    $('btn-pass').onclick = () => decide('pass');
+    document.addEventListener('keydown', (e) => {
+      if ($('view-deck').classList.contains('hidden') || $('match-dialog').open) return;
+      if (e.key === 'ArrowRight') decide('maybe');
+      if (e.key === 'ArrowLeft') decide('pass');
+    });
+
+    function attachSwipe(el, c) {
+      let startX = 0, startY = 0, dx = 0, dragging = false;
+      const yes = el.querySelector('.stamp.yes'), no = el.querySelector('.stamp.no');
+      el.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button') || cards[0] !== c) return;
+        dragging = true; startX = e.clientX; startY = e.clientY; dx = 0;
+        el.setPointerCapture(e.pointerId); el.classList.add('dragging');
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        dx = e.clientX - startX;
+        const dy = (e.clientY - startY) * 0.2;
+        el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
+        const clamp = (v) => String(Math.max(0, Math.min(1, v / 100)));
+        yes.style.opacity = clamp(dx);
+        no.style.opacity = clamp(-dx);
+      });
+      const end = () => {
+        if (!dragging) return;
+        dragging = false; el.classList.remove('dragging');
+        if (Math.abs(dx) > 100) decide(dx > 0 ? 'maybe' : 'pass');
+        else { el.style.transform = ''; yes.style.opacity = '0'; no.style.opacity = '0'; }
+      };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+    }
+
+    // ── Match dialog and contacts ─────────────────────────
+    function contactLinks(c) {
+      const out = [];
+      const add = (href, text) => { const a = document.createElement('a'); a.href = href; a.textContent = text; a.rel = 'noopener noreferrer'; if (/^https?:/.test(href)) a.target = '_blank'; out.push(a); };
+      if (c.email) add('mailto:' + c.email, c.email);
+      if (c.phone) add('tel:' + c.phone.replace(/[^\d+]/g, ''), c.phone);
+      if (c.instagram) add('https://instagram.com/' + encodeURIComponent(c.instagram), '@' + c.instagram);
+      if (c.link && /^https?:\/\//.test(c.link)) add(c.link, c.link.replace(/^https?:\/\//, ''));
+      if (!out.length) out.push(Object.assign(document.createElement('span'), { className: 'muted', textContent: 'No contacts shared yet.' }));
+      return out;
+    }
+
+    function showMatch(p) {
+      $('match-text').textContent = `You and ${p.name} want to work together. Get in touch:`;
+      $('match-contacts').replaceChildren(...contactLinks(p.contacts || {}));
+      $('match-dialog').showModal();
+    }
+    $('match-close').onclick = () => $('match-dialog').close();
+
+    async function openMatches() {
+      show('matches');
+      const list = $('matches-list');
+      list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Loading…' }));
+      const res = await api('/matches');
+      const matches = res.ok ? res.data.matches : [];
+      if (!matches.length) {
+        list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'No matches yet. When someone you want wants you too, they show up here with their contacts.' }));
+        return;
+      }
+      list.replaceChildren(...matches.map((m) => {
+        const el = document.createElement('article'); el.className = 'match';
+        const h = Object.assign(document.createElement('h3'), { textContent: m.name });
+        const sub = Object.assign(document.createElement('p'), { className: 'muted', textContent: `${CITIES[m.city] || m.city} · ${m.does.map(roleName).join(', ')}` });
+        const contacts = document.createElement('div'); contacts.className = 'contacts'; contacts.append(...contactLinks(m.contacts));
+        const more = document.createElement('div'); more.className = 'actions';
+        const block = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Block' });
+        const report = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Report' });
+        block.onclick = async () => { if (await blockPerson(m)) el.remove(); };
+        report.onclick = async () => { if (await reportPerson(m)) el.remove(); };
+        more.append(block, report);
+        el.append(h, sub, contacts, more);
+        return el;
+      }));
+    }
+
+    // ── Shortlist ("Might interest") ────────────────────────
+    async function openShortlist() {
+      show('shortlist');
+      const list = $('shortlist-list');
+      list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Loading…' }));
+      const res = await api('/shortlist');
+      const people = res.ok ? res.data.people : [];
+      if (!people.length) {
+        list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nobody here yet. Swipe right on someone who might interest you.' }));
+        return;
+      }
+      list.replaceChildren(...people.map((m) => {
+        const el = document.createElement('article'); el.className = 'match';
+        const h = Object.assign(document.createElement('h3'), { textContent: m.name });
+        const sub = Object.assign(document.createElement('p'), { className: 'muted', textContent: `${CITIES[m.city] || m.city} · ${m.does.map(roleName).join(', ')}` });
+        el.append(h, sub);
+        if (m.bio) el.append(Object.assign(document.createElement('p'), { textContent: m.bio, style: 'margin-top:8px' }));
+        if (m.contacts) { const ct = document.createElement('div'); ct.className = 'contacts'; ct.append(...contactLinks(m.contacts)); el.append(ct); }
+        const actions = document.createElement('div'); actions.className = 'actions';
+        const want = Object.assign(document.createElement('button'), { type: 'button', className: 'primary', textContent: 'Want it' });
+        const pass = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Not interested' });
+        const move = async (decision) => {
+          want.disabled = pass.disabled = true;
+          const r = await api('/swipe', { method: 'POST', body: JSON.stringify({ targetId: m.id, decision }) });
+          if (!r.ok) { want.disabled = pass.disabled = false; alert(r.data?.message || 'Could not save. Try again.'); return; }
+          el.remove();
+          if (r.data.match) showMatch(r.data.person);
+          if (!list.children.length) openShortlist();
+        };
+        want.onclick = () => move('want');
+        pass.onclick = () => move('pass');
+        actions.append(want, pass);
+        el.append(actions);
+        return el;
+      }));
+    }
+
+    // ── Safety ────────────────────────────────────────────
+    function dropCard(id) { cards = cards.filter((x) => x.id !== id); renderDeck(); }
+    async function blockPerson(p) {
+      if (!confirm(`Block ${p.name}? You will not see each other on Patch again.`)) return false;
+      const res = await api('/block', { method: 'POST', body: JSON.stringify({ targetId: p.id }) });
+      if (!res.ok) { alert(res.data?.message || 'Could not block. Try again.'); return false; }
+      dropCard(p.id); return true;
+    }
+    async function reportPerson(p) {
+      const reason = prompt(`Report ${p.name}: what is wrong? (They will also be blocked.)`);
+      if (reason === null) return false;
+      const res = await api('/report', { method: 'POST', body: JSON.stringify({ targetId: p.id, reason }) });
+      if (!res.ok) { alert(res.data?.message || 'Could not report. Try again.'); return false; }
+      dropCard(p.id); return true;
+    }
+
+    // ── Start: straight into "looking for" mode if there is a profile ──
+    const res = await api('/profile');
+    profile = res.ok ? res.data.profile : null;
+    if (profile) openDeck(); else openProfile();
+  })();
+  </script>
+</body>
+</html>

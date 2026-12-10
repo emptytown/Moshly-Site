@@ -19,6 +19,10 @@ const MAX_ATTEMPTS_PER_WINDOW = {
   'days-sync': 240,
   'days-push': 60,
   'ai-chat': 120,
+  'patch-profile': 30,
+  'patch-feed': 120,
+  'patch-swipe': 150,
+  'patch-report': 10,
 };
 
 /**
