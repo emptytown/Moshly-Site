@@ -1,7 +1,7 @@
 // Subscription limits per plan — sourced from pricing.html.
 // Update here whenever pricing changes.
 export const PLAN_LIMITS = {
-  free:       { pdfExportsLimit: 0,   aiCreditsLimit: 100,  projectsLimit: 1,  appsLimit: 0,  freeAppsLimit: 3 },
+  free:       { pdfExportsLimit: 0,   aiCreditsLimit: 50,   projectsLimit: 1,  appsLimit: 0,  freeAppsLimit: 3 },
   solo:       { pdfExportsLimit: 12,  aiCreditsLimit: 500,  projectsLimit: 1,  appsLimit: 3,  freeAppsLimit: 3 },
   collective: { pdfExportsLimit: 50,  aiCreditsLimit: 1250, projectsLimit: 3,  appsLimit: 6,  freeAppsLimit: 3 },
   business:   { pdfExportsLimit: 100, aiCreditsLimit: 2500, projectsLimit: 6,  appsLimit: 12, freeAppsLimit: 3 },

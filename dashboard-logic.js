@@ -806,7 +806,7 @@ function updateQuotasUI(sub) {
 
     // AI Credits
     const aiUsed = sub.aiCreditsUsed || 0;
-    const aiLimit = sub.aiCreditsLimit || 100;
+    const aiLimit = sub.aiCreditsLimit || 50;
     const aiPercent = (aiUsed / aiLimit) * 100;
 
     const aiNum = document.getElementById('db-ai-ring-num');
@@ -832,8 +832,8 @@ function updateSubscriptionUI(sub) {
     }
 
     if (planPriceEl) {
-        const prices = { 'free': '€0.00', 'solo': '€4.99', 'collective': '€9.99', 'business': '€24.99', 'major': '€79.99' };
-        planPriceEl.textContent = prices[sub?.plan?.toLowerCase()] || '€0.00';
+        const prices = { 'free': '€0', 'solo': '€5', 'collective': '€10', 'business': '€25', 'major': '€80' };
+        planPriceEl.textContent = prices[sub?.plan?.toLowerCase()] || '€0';
     }
 
     if (planRenewEl && sub?.expiresAt) {
@@ -1467,5 +1467,5 @@ function updateQuotasCardUI(sub) {
         appsEl.textContent = window.MoshlyApps.appSlotsFor(sub.plan);
     }
     if (pdfEl) pdfEl.textContent = sub.pdfExportsLimit || "1";
-    if (aiEl) aiEl.textContent = formatNumber(sub.aiCreditsLimit || 100);
+    if (aiEl) aiEl.textContent = formatNumber(sub.aiCreditsLimit || 50);
 }
