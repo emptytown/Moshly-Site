@@ -57,5 +57,5 @@
 ## Language (public site)
 - Moshly is a European product, so the site is clearly **non-US**: **British English** everywhere (`<html lang="en-GB">`).
 - Spelling: colour, organise, authorised, personalised, cancelled, centre, licence (noun), programme. Not color, organize, canceled, center.
-- Dates as `31 January 2026` (day month year), never `January 31, 2026` or `01/31/2026`. Prices in euros: `€9.99`.
+- Dates as `31 January 2026` (day month year), never `January 31, 2026` or `01/31/2026`. Prices in euros, as whole numbers: `€10`.
 - Words: "sound desk" / "lighting desk", "mobile" (not cell phone), "post code" (not zip code).

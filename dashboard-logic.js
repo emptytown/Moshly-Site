@@ -832,8 +832,8 @@ function updateSubscriptionUI(sub) {
     }
 
     if (planPriceEl) {
-        const prices = { 'free': '€0.00', 'solo': '€4.99', 'collective': '€9.99', 'business': '€24.99', 'major': '€79.99' };
-        planPriceEl.textContent = prices[sub?.plan?.toLowerCase()] || '€0.00';
+        const prices = { 'free': '€0', 'solo': '€5', 'collective': '€10', 'business': '€25', 'major': '€80' };
+        planPriceEl.textContent = prices[sub?.plan?.toLowerCase()] || '€0';
     }
 
     if (planRenewEl && sub?.expiresAt) {
