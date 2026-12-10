@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="240 240 774 774" width="774" height="774">
+  <title>Moshly</title>
+  <g transform="translate(4 -16)" stroke="#000" stroke-linejoin="round">
+    <rect x="253" y="273" width="740" height="740" rx="172" fill="#FDF8F1" stroke-width="31"/>
+    <path d="M468 449H777L693 574H800A30 30 0 0 1 830 604V789.5A45 45 0 0 1 785 834.5H468A45 45 0 0 1 423 789.5V494A45 45 0 0 1 468 449Z" fill="#8403E8" stroke-width="29" stroke-linejoin="miter" stroke-miterlimit="10"/>
+  </g>
+</svg>
