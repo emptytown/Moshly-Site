@@ -47,10 +47,10 @@ Dashboard: http://localhost:8788/dashboard
 | Plan | Price | App Slots | PDF Exports | AI Credits | Projects |
 |---|---|---|---|---|---|
 | Free | €0 | 0 | 0 | topable | 1 |
-| Solo | €4.99/mo | 2 | 12/mo | 500/mo | 1 |
-| Collective | €9.99/mo | 4 | 50/mo | 1,250/mo | 3 |
-| Business | €24.99/mo | 10 | 100/mo | 2,500/mo | 6 |
-| Major | €79.99/mo | 150 | 250/mo | 6,000/mo | 15 |
+| Solo | €5/mo | 2 | 12/mo | 500/mo | 1 |
+| Collective | €10/mo | 4 | 50/mo | 1,250/mo | 3 |
+| Business | €25/mo | 10 | 100/mo | 2,500/mo | 6 |
+| Major | €80/mo | 150 | 250/mo | 6,000/mo | 15 |
 
 ---
 

@@ -55,6 +55,29 @@ async function moveExpiredPlanToFree(db, subscription) {
 }
 
 /**
+ * A free subscription keeps the limits of the free plan as they are now in
+ * _plans.js: when the plan changes (e.g. 100 → 50 AI credits), existing free
+ * accounts follow on their next read, with no manual database update.
+ */
+async function applyFreePlanLimits(db, subscription) {
+  if (subscription.plan !== 'free') return subscription;
+  const free = PLAN_LIMITS.free;
+  if (subscription.aiCreditsLimit === free.aiCreditsLimit
+      && subscription.pdfExportsLimit === free.pdfExportsLimit) return subscription;
+
+  const update = { aiCreditsLimit: free.aiCreditsLimit, pdfExportsLimit: free.pdfExportsLimit };
+  await db
+    .update(schema.subscriptions)
+    .set(update)
+    .where(and(
+      eq(schema.subscriptions.workspaceId, subscription.workspaceId),
+      eq(schema.subscriptions.plan, 'free'),
+    ))
+    .run();
+  return { ...subscription, ...update };
+}
+
+/**
  * Starts a new usage period when the stored one is from an earlier month:
  * usage counters go back to zero. The UPDATE only applies if no other request
  * has reset this period already, and the row is read back afterwards, so
@@ -86,7 +109,8 @@ async function resetUsageIfNewPeriod(db, subscription, now) {
 /**
  * Brings a subscription up to date, lazily, every time it is read:
  * 1. an expired paid plan moves back to the free plan (usage counters kept);
- * 2. a new month starts a new usage period (usage counters back to zero).
+ * 2. a free plan takes the current free-plan limits from _plans.js;
+ * 3. a new month starts a new usage period (usage counters back to zero).
  * Call it wherever a subscription is read. Returns the subscription as it is
  * after the checks.
  */
@@ -94,5 +118,6 @@ export async function settleSubscription(db, subscription, now = new Date()) {
   if (!subscription || !subscription.workspaceId) return subscription;
   let current = subscription;
   if (isPlanExpired(current, now)) current = await moveExpiredPlanToFree(db, current);
+  current = await applyFreePlanLimits(db, current);
   return resetUsageIfNewPeriod(db, current, now);
 }
