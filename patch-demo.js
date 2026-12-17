@@ -30,10 +30,10 @@
   function feed() {
     const seeks = expand(me.seeks), does = withGroups(me.does);
     return people
-      .filter((p) => p.does.some((r) => seeks.includes(r)))
+      .filter((p) => p.does.some((r) => seeks.includes(r)) && p.seeks.some((r) => does.includes(r)))
       .filter((p) => { const d = decisions[p.id]; return !d || (d.decision === 'pass' && d.hideUntil && d.hideUntil < Date.now()); })
       .map((p) => ({ p, same: p.city === me.city, mutual: p.seeks.some((r) => does.includes(r)) }))
-      .sort((a, b) => (b.same - a.same) || (b.mutual - a.mutual))
+      .sort((a, b) => b.same - a.same)
       .map(({ p, mutual }) => ({ ...card(p), mutual }));
   }
 

@@ -435,7 +435,6 @@
       const hero = make('div', { className: 'hero' + (c.pic ? ' has-pic' : '') });
       if (c.pic) hero.append(make('img', { src: c.pic, alt: '', referrerPolicy: 'no-referrer' }));
       else hero.append(make('span', { className: 'initials', textContent: initialsOf(c.name), ariaHidden: 'true' }));
-      if (c.mutual) hero.append(make('span', { className: 'badge', textContent: 'Looking for you too' }));
       const who = make('div', { className: 'who' });
       who.append(make('div', { className: 'name', textContent: c.name }), make('div', { className: 'city', textContent: CITIES[c.city] || c.city }));
       hero.append(who);
@@ -477,7 +476,7 @@
       $('hint-pass').textContent = passText();
       if (!cards.length) {
         const e = document.createElement('div'); e.className = 'empty';
-        e.innerHTML = '<strong>No one new for now.</strong><span class="muted">Patch is starting city by city. Come back soon, or look for more roles in your profile.</span>';
+        e.innerHTML = '<strong>No one new for now.</strong><span class="muted">You only see people who do what you look for and look for what you do. Patch is starting city by city: come back soon, or add roles in your profile.</span>';
         deck.append(e);
         return;
       }
