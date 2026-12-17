@@ -10,8 +10,9 @@
   <meta name="apple-mobile-web-app-title" content="Moshly" />
   <title>Moshly</title>
   <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
+  <link rel="icon" type="image/svg+xml" href="/assets/moshly-mark.svg" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@700;800;900&display=swap" rel="stylesheet" />
@@ -144,6 +145,8 @@
       overflow-y: auto;
     }
     .drawer.open { transform: none; }
+    .drawer .home { display: flex; align-items: center; gap: 10px; margin: 2px 4px 14px; font-weight: 800; color: inherit; text-decoration: none; }
+    .drawer .home img { width: 28px; height: 28px; flex: none; display: block; }
     .drawer h2, .panel h2 {
       font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
       opacity: 0.65;
@@ -194,7 +197,7 @@
 <body>
   <header class="bar">
     <button class="app-btn" id="appBtn" type="button" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" aria-label="Switch app">
-      <img id="appIcon" alt="" />
+      <img id="appIcon" src="/assets/moshly-mark.svg" alt="" />
       <span class="name" id="appName">Moshly</span>
       <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
@@ -213,6 +216,7 @@
   <div class="scrim" id="scrim" aria-hidden="true"></div>
 
   <nav class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Moshly apps" inert>
+    <a class="home" href="/launcher"><img src="/assets/moshly-mark.svg" alt="" width="28" height="28" />Moshly</a>
     <h2>Your apps</h2>
     <input class="search" id="search" type="search" placeholder="Find an app" autocomplete="off" aria-label="Find an app" />
     <ul class="apps" id="appList"></ul>
