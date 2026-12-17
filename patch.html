@@ -38,11 +38,11 @@
     }
     .wrap { max-width: 480px; margin: 0 auto; padding: var(--nb-space-md); }
     header { display: flex; align-items: center; justify-content: space-between; gap: var(--nb-space-sm); margin-bottom: var(--nb-space-md); }
-    .brand { font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 28px; letter-spacing: -0.045em; }
-    .brand small { display: block; font-family: var(--nb-font-family-base); font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--nb-muted); }
+    .brand { font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: var(--nb-font-size-display); letter-spacing: calc(var(--nb-font-tracking-display) * 1em); }
+    .brand small { display: block; font-family: var(--nb-font-family-base); font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: calc(var(--nb-font-tracking-label) * 1em); text-transform: uppercase; color: var(--nb-muted); }
     header { flex-wrap: wrap; }
     nav { display: flex; gap: var(--nb-space-xs); width: 100%; }
-    nav button { flex: 1; padding: 0 8px; }
+    nav button { flex: 1; padding: 0 var(--nb-space-sm); }
     button, .btn {
       font: inherit; font-weight: var(--nb-font-weight-strong); cursor: pointer;
       min-height: var(--nb-size-target-touch); padding: 0 var(--nb-space-md);
@@ -51,24 +51,25 @@
     }
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--nb-focus); outline-offset: 2px; }
     button.primary { background: var(--nb-lime); color: var(--nb-on); border-color: var(--nb-lime); }
+    button.primary:hover { background: var(--nb-lime-hover); border-color: var(--nb-lime-hover); }
     button.danger { background: var(--nb-red); color: var(--nb-on); border-color: var(--nb-red); }
     button.active { border-color: var(--nb-ink); }
     button:disabled { opacity: .5; cursor: default; }
-    .label { font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--nb-muted); margin: var(--nb-space-lg) 0 var(--nb-space-sm); }
+    .label { font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: calc(var(--nb-font-tracking-label) * 1em); text-transform: uppercase; color: var(--nb-muted); margin: var(--nb-space-lg) 0 var(--nb-space-sm); }
     .muted { color: var(--nb-muted); }
     .hidden { display: none !important; }
-    .msg { min-height: 20px; margin-top: var(--nb-space-sm); color: var(--nb-red-ink); }
+    .msg { min-height: var(--nb-space-lg); margin-top: var(--nb-space-sm); color: var(--nb-red-ink); }
     .msg.ok { color: var(--nb-ink); }
 
     /* Form */
     input, select, textarea {
       width: 100%; font: inherit; color: var(--nb-ink); background: var(--nb-card);
       border: var(--nb-border-width) solid var(--nb-line-strong); border-radius: var(--nb-radius-control);
-      min-height: var(--nb-size-target-touch); padding: 10px 14px;
+      min-height: var(--nb-size-target-touch); padding: var(--nb-space-sm) var(--nb-space-md);
     }
     textarea { resize: vertical; min-height: 70px; }
     .chips { display: flex; flex-wrap: wrap; gap: var(--nb-space-xs); }
-    .chip { min-height: 36px; padding: 0 12px; font-weight: var(--nb-font-weight-body); }
+    .chip { min-height: var(--nb-size-target); padding: 0 var(--nb-space-md); font-weight: var(--nb-font-weight-body); }
     .chip[aria-pressed="true"] { background: var(--nb-lime); color: var(--nb-on); border-color: var(--nb-lime); }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nb-space-sm); }
     .consent { display: flex; gap: var(--nb-space-sm); align-items: flex-start; margin-top: var(--nb-space-lg); }
@@ -76,33 +77,34 @@
     .actions { display: flex; gap: var(--nb-space-sm); flex-wrap: wrap; margin-top: var(--nb-space-lg); }
 
     /* Deck */
-    .deck { position: relative; height: min(58vh, 520px); margin-top: var(--nb-space-sm); }
+    .deck { position: relative; height: min(64vh, 580px); margin-top: var(--nb-space-sm); }
     .card {
       position: absolute; inset: 0; background: var(--nb-card); border: var(--nb-border-width) solid var(--nb-line-strong);
-      border-radius: var(--nb-radius-block); padding: var(--nb-space-lg); display: flex; flex-direction: column; gap: var(--nb-space-sm);
+      border-radius: var(--nb-radius-block); padding: var(--nb-space-md); display: flex; flex-direction: column; gap: var(--nb-space-sm); overflow-y: auto;
       touch-action: none; user-select: none; will-change: transform; transition: transform .25s ease, opacity .25s ease;
     }
     .card.dragging { transition: none; }
     .card-top { display: grid; grid-template-columns: 104px 1fr; gap: var(--nb-space-sm); }
-    .pic { width: 104px; height: 104px; border-radius: var(--nb-radius-control); background: var(--nb-purple); color: var(--nb-on); display: flex; align-items: center; justify-content: center; font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 36px; overflow: hidden; }
+    .pic { width: 104px; height: 104px; border-radius: var(--nb-radius-control); background: var(--nb-purple); color: var(--nb-on); display: flex; align-items: center; justify-content: center; font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: var(--nb-font-size-display); overflow: hidden; }
     .pic img { width: 100%; height: 100%; object-fit: cover; }
-    .box { border: var(--nb-border-width) solid var(--nb-line-strong); border-radius: var(--nb-radius-control); padding: var(--nb-space-sm) 12px; }
-    .box .label { margin: 0 0 6px; }
-    .card .bio-box { flex: 1; min-height: 0; overflow: auto; }
-    .card .name { margin-top: var(--nb-space-sm); font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 32px; letter-spacing: -0.045em; line-height: 1; word-break: break-word; }
+    .box { border: var(--nb-border-width) solid var(--nb-line-strong); border-radius: var(--nb-radius-control); padding: var(--nb-space-sm) var(--nb-space-md); }
+    .box .label { margin: 0 0 var(--nb-space-xs); }
+    .card .bio-box { flex: none; }
+    .card .spacer { flex: 1; }
+    .card .name { margin-top: var(--nb-space-sm); font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: var(--nb-font-size-display); letter-spacing: calc(var(--nb-font-tracking-display) * 1em); line-height: 1; word-break: break-word; }
     .card .city { color: var(--nb-purple-ink); font-weight: var(--nb-font-weight-strong); }
     .card .bio { margin-top: var(--nb-space-sm); line-height: 1.45; }
-    .tag { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: var(--nb-radius-pill); border: var(--nb-border-width) solid var(--nb-line-strong); font-size: 13px; }
+    .tag { display: inline-flex; align-items: center; min-height: var(--nb-space-lg); padding: 0 var(--nb-space-sm); border-radius: var(--nb-radius-pill); border: var(--nb-border-width) solid var(--nb-line-strong); font-size: var(--nb-font-size-body); }
     .tag.hit { background: var(--nb-lime); color: var(--nb-on); border-color: var(--nb-lime); }
-    .badge { align-self: flex-start; font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: .1em; text-transform: uppercase; background: var(--nb-purple); color: var(--nb-on); padding: 4px 10px; border-radius: var(--nb-radius-pill); }
-    .stamp { position: absolute; top: 24px; font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 28px; padding: 4px 12px; border-radius: 12px; border: 3px solid; opacity: 0; }
+    .badge { align-self: flex-start; font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: calc(var(--nb-font-tracking-label) * 1em); text-transform: uppercase; background: var(--nb-purple); color: var(--nb-on); padding: var(--nb-space-xs) var(--nb-space-sm); border-radius: var(--nb-radius-pill); }
+    .stamp { position: absolute; top: var(--nb-space-lg); font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: var(--nb-font-size-value); padding: var(--nb-space-xs) var(--nb-space-sm); border-radius: var(--nb-radius-control); border: calc(var(--nb-border-width) * 2) solid; opacity: 0; }
     .stamp { top: 140px; }
-    .stamp.yes { left: 24px; color: var(--nb-lime); transform: rotate(-10deg); }
-    .stamp.no { right: 24px; color: var(--nb-red-ink); transform: rotate(10deg); }
+    .stamp.yes { left: var(--nb-space-lg); color: var(--nb-lime); transform: rotate(-10deg); }
+    .stamp.no { right: var(--nb-space-lg); color: var(--nb-red-ink); transform: rotate(10deg); }
     .card .more { display: flex; gap: var(--nb-space-xs); }
-    .card .more button { min-height: 32px; font-size: 12px; padding: 0 10px; color: var(--nb-muted); }
+    .card .more button { min-height: var(--nb-size-target); font-size: var(--nb-font-size-label); padding: 0 var(--nb-space-sm); color: var(--nb-muted); }
     .swipe-buttons { display: flex; justify-content: center; gap: var(--nb-space-lg); margin-top: var(--nb-space-md); }
-    .swipe-buttons button { width: 64px; height: 64px; min-height: 64px; padding: 0; font-size: 26px; }
+    .swipe-buttons button { width: 64px; height: 64px; min-height: 64px; padding: 0; font-size: var(--nb-font-size-value); }
     .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--nb-space-sm); border: var(--nb-border-width) dashed var(--nb-line-strong); border-radius: var(--nb-radius-block); padding: var(--nb-space-lg); }
 
     /* Matches */
@@ -112,8 +114,8 @@
     .contacts a { color: var(--nb-ink); font-weight: var(--nb-font-weight-strong); word-break: break-all; }
 
     dialog { margin: auto; max-width: 420px; width: calc(100% - 32px); background: var(--nb-card); color: var(--nb-ink); border: var(--nb-border-width) solid var(--nb-line-strong); border-radius: var(--nb-radius-block); padding: var(--nb-space-lg); }
-    dialog::backdrop { background: rgba(0,0,0,.6); }
-    dialog h2 { font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: 32px; letter-spacing: -0.045em; margin-bottom: var(--nb-space-sm); }
+    dialog::backdrop { background: color-mix(in srgb, var(--nb-paper-2) 80%, transparent); }
+    dialog h2 { font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: var(--nb-font-size-display); letter-spacing: calc(var(--nb-font-tracking-display) * 1em); margin-bottom: var(--nb-space-sm); }
   </style>
 </head>
 <body>
@@ -238,10 +240,18 @@
     };
     const MAX_ROLES = 3;
     const $ = (id) => document.getElementById(id);
-    const api = (path, options) => window.MoshlyAuth.authFetch('/patch' + path, options);
+    // /patch?demo=1: fake people in this tab only (patch-demo.js), no sign-in, nothing saved.
+    const DEMO = new URLSearchParams(location.search).get('demo') === '1';
+    if (DEMO) {
+      await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = '/patch-demo.js'; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
+      document.querySelector('.brand small').textContent = 'Demo · fake people, nothing saved';
+    }
+    const api = DEMO ? window.PatchDemo.api : (path, options) => window.MoshlyAuth.authFetch('/patch' + path, options);
 
-    const ok = await window.MoshlyAuth.requireSession('/login');
-    if (!ok) return;
+    if (!DEMO) {
+      const ok = await window.MoshlyAuth.requireSession('/login');
+      if (!ok) return;
+    }
 
     let profile = null;
     let cards = [];
@@ -285,7 +295,7 @@
     function setMsg(text, good) { const m = $('profile-msg'); m.textContent = text || ''; m.classList.toggle('ok', !!good); }
 
     function openProfile() {
-      const u = window.MoshlyAuth.getUser() || {};
+      const u = (DEMO ? null : window.MoshlyAuth.getUser()) || {};
       const p = profile || {};
       $('f-name').value = p.name || u.name || '';
       citySelect.value = p.city || '';
@@ -364,17 +374,17 @@
       const looking = make('div', { className: 'box' });
       const seeks = make('div', { className: 'chips' }); seeks.append(...tags(c.seeks, withGroups(profile.does)));
       looking.append(make('p', { className: 'label', textContent: 'Looking for' }), seeks);
+      if (c.mutual) looking.append(make('span', { className: 'badge', textContent: 'Looking for you too', style: 'margin-top: var(--nb-space-sm); display: inline-block' }));
       const top = make('div', { className: 'card-top' }); top.append(picEl(c), looking);
       el.append(top);
 
       el.append(make('div', { className: 'name', textContent: c.name }), make('div', { className: 'city', textContent: CITIES[c.city] || c.city }));
       const does = make('div', { className: 'chips' }); does.append(...tags(c.does, openSeeks(profile.seeks)));
       el.append(does);
-      if (c.mutual) el.append(make('span', { className: 'badge', textContent: 'Looking for you too' }));
 
       const bio = make('div', { className: 'box bio-box' });
       bio.append(make('p', { className: 'label', textContent: 'Bio' }), make('p', { className: c.bio ? '' : 'muted', textContent: c.bio || 'No bio yet.' }));
-      el.append(bio);
+      el.append(bio, make('div', { className: 'spacer' }));
 
       const more = make('div', { className: 'more' });
       const block = make('button', { type: 'button', textContent: 'Block' });
