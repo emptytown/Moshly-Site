@@ -165,3 +165,37 @@ html.skin-legacy.theme-light .pending-alert { background: rgba(107,92,255,.08); 
 html.skin-legacy.theme-light .dock { background: rgba(255,255,255,.88); border-top-color: #E2E4EF; }
 html.skin-legacy.theme-light .dock-btn { background: #6B5CFF; border-color: #6B5CFF; color: #fff; }
 html.skin-legacy.theme-light .dock-btn:hover { background: #5B4DFF; }
+
+/* ════════════════════════════════════════════════════════════════
+   LOOK SWITCHES — Neo Brut / Legacy and Day / Night, under the topbar.
+   Same segmented control as the dashboard's skin setting.
+   ════════════════════════════════════════════════════════════════ */
+.look-bar { display: flex; justify-content: space-between; gap: 8px; padding-top: 14px; }
+.look-switch {
+  display: inline-flex; gap: 2px; padding: 3px;
+  border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: rgba(255,255,255,.05);
+}
+.look-switch button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 38px; padding: 0 12px; border: 0; border-radius: 999px;
+  background: transparent; color: rgba(255,255,255,.7); cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap;
+  -webkit-tap-highlight-color: transparent; transition: background .15s, color .15s;
+}
+.look-switch button[aria-pressed="true"] { background: #6B5CFF; color: #fff; }
+.look-switch button:focus-visible { outline: 2px solid #8B7FFF; outline-offset: 2px; }
+html.skin-legacy.theme-light .look-switch { background: #fff; border-color: #E2E4EF; }
+html.skin-legacy.theme-light .look-switch button { color: #4A4D5E; }
+html.skin-legacy.theme-light .look-switch button[aria-pressed="true"] { color: #fff; }
+
+html.skin-brutal .look-switch { background: #1E1E1E; border-color: var(--nb-line); }
+html.skin-brutal .look-switch button { color: var(--nb-ink); font-weight: 700; }
+html.skin-brutal .look-switch button[aria-pressed="true"] { background: var(--nb-violet); color: var(--nb-on); }
+html.skin-brutal .look-switch button:focus-visible { outline-color: var(--nb-lime); }
+html.skin-brutal.theme-light .look-switch {
+  background: var(--nb-card); border: 2.5px solid var(--nb-line); border-radius: 8px; box-shadow: 3px 3px 0 0 var(--nb-line);
+}
+html.skin-brutal.theme-light .look-switch button { border-radius: 4px; }
+html.skin-brutal.theme-light .look-switch button[aria-pressed="true"] { background: var(--nb-on); color: #D8FF54; }
+html.skin-brutal.theme-light .look-switch button:focus-visible { outline-color: var(--nb-violet); }
+@media (max-width: 359px) { .look-switch button { padding: 0 9px; } .look-switch svg { display: none; } }
