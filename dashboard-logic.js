@@ -1101,38 +1101,36 @@ function updateAppConnectorUI(user) {
         return matchesType && matchesCategory;
     });
 
+    // One compact row per app: icon, name + description, quiet tags, switch.
+    // The switch saves at once (see _scheduleSaveApps), so there is no Save button.
+    const rowHtml = (app, isConnected, canConnect) => {
+        const name = escapeHtml(app.name);
+        const off = !isConnected && !canConnect;
+        const status = app.status && app.status !== 'live'
+            ? `<span class="db-app-connector-status">${escapeHtml(app.status)}</span>` : '';
+        return `
+            <div class="db-app-connector-row ${isConnected ? 'db-app-connector-row--connected' : ''}">
+                <div class="db-app-connector-icon">${appIconImgs(app)}</div>
+                <div class="db-app-connector-main">
+                    <strong>${name}${status}</strong>
+                    <span class="db-app-connector-desc">${escapeHtml(app.description)}</span>
+                    <span class="db-app-connector-categories">${app.categories.map(escapeHtml).join(' · ')}</span>
+                </div>
+                <button type="button" role="switch" class="db-app-switch"
+                    aria-checked="${isConnected}" aria-label="${isConnected ? 'Disconnect' : 'Connect'} ${name}"
+                    ${off ? 'disabled title="No free slots: upgrade your plan to connect more apps"' : ''}
+                    onclick="toggleAppConnection('${app.slug}', ${!isConnected})"></button>
+            </div>
+        `;
+    };
+
     // 1. Moshly Apps (Plan apps & Premium)
     const moshlyApps = filteredCatalog.filter(a => a.type !== 'Free');
 
     moshlyList.innerHTML = moshlyApps.map(app => {
         const slug = app.slug;
         const isConnected = activeAppSlugs.some(s => s === slug || (slug === 'fifthsense' && s === 'fifth sense'));
-        const canConnect = remainingSlots > 0;
-        
-        let buttonHtml = '';
-        if (isConnected) {
-            buttonHtml = `<button class="db-app-action-btn db-app-action-btn--disconnect" onclick="toggleAppConnection('${slug}', false)">Disconnect</button>`;
-        } else {
-            buttonHtml = `<button class="db-app-action-btn db-app-action-btn--connect" ${canConnect ? '' : 'disabled'} onclick="toggleAppConnection('${slug}', true)">Connect Now</button>`;
-        }
-
-        return `
-            <div class="db-app-connector-row ${isConnected ? 'db-app-connector-row--connected' : ''}">
-                <div class="db-app-connector-main">
-                    <strong>${app.name}</strong>
-                    <span>${app.description}</span>
-                    <div class="db-app-connector-categories">
-                        ${app.categories.map(c => `<span class="db-category-tag">${c}</span>`).join('')}
-                    </div>
-                </div>
-                <div class="db-app-connector-side">
-                    <span class="db-status-tag">${app.status}</span>
-                    <div class="db-app-connector-actions">
-                        ${buttonHtml}
-                    </div>
-                </div>
-            </div>
-        `;
+        return rowHtml(app, isConnected, remainingSlots > 0);
     }).join('');
 
     if (moshlyApps.length === 0) {
@@ -1145,31 +1143,7 @@ function updateAppConnectorUI(user) {
     freeList.innerHTML = freeApps.map(app => {
         const slug = app.slug;
         const isConnected = activeAppSlugs.some(s => s === slug || (slug === 'fifth sense' && s === 'fifthsense'));
-        
-        let buttonHtml = '';
-        if (isConnected) {
-            buttonHtml = `<button class="db-app-action-btn db-app-action-btn--disconnect" onclick="toggleAppConnection('${slug}', false)">Disconnect</button>`;
-        } else {
-            buttonHtml = `<button class="db-app-action-btn db-app-action-btn--connect" onclick="toggleAppConnection('${slug}', true)">Connect Now</button>`;
-        }
-
-        return `
-            <div class="db-app-connector-row ${isConnected ? 'db-app-connector-row--connected' : ''}">
-                <div class="db-app-connector-main">
-                    <strong>${app.name}</strong>
-                    <span>${app.description}</span>
-                    <div class="db-app-connector-categories">
-                        ${app.categories.map(c => `<span class="db-category-tag">${c}</span>`).join('')}
-                    </div>
-                </div>
-                <div class="db-app-connector-side">
-                    <span class="db-status-tag" style="color: var(--color-success); border-color: var(--color-success);">Free</span>
-                    <div class="db-app-connector-actions">
-                        ${buttonHtml}
-                    </div>
-                </div>
-            </div>
-        `;
+        return rowHtml(app, isConnected, true);
     }).join('');
 
     if (freeApps.length === 0) {
@@ -1186,20 +1160,40 @@ function applyAppFilters() {
 }
 
 let _saveAppsTimer = null;
+let _savedApps = null;
 
 function _scheduleSaveApps() {
     clearTimeout(_saveAppsTimer);
     _saveAppsTimer = setTimeout(async () => {
         const user = window._currentUser;
         if (!user || !Array.isArray(user.apps)) return;
+        let message = 'Could not save your apps. Please try again.';
         try {
-            await window.MoshlyAuth.authFetch('/me', {
+            // authFetch answers { ok, status, data }, not a Response.
+            const { ok, data } = await window.MoshlyAuth.authFetch('/me', {
                 method: 'PATCH',
                 body: JSON.stringify({ connectedApps: user.apps })
             });
+            if (ok) {
+                _savedApps = [...user.apps];
+                return;
+            }
+            if (data?.message) message = data.message;
         } catch (err) {
             console.error('Failed to auto-save app choices:', err);
         }
+        // Refused: put the switches back as they were saved and say why.
+        if (_savedApps) {
+            user.apps = [..._savedApps];
+            const lsUser = window.MoshlyAuth.getUser();
+            if (lsUser) {
+                lsUser.apps = user.apps;
+                localStorage.setItem('moshly_user', JSON.stringify(lsUser));
+            }
+            updateAppsUI(user);
+            updateAppConnectorUI(user);
+        }
+        _showLaunchError(message);
     }, 600);
 }
 
@@ -1209,6 +1203,8 @@ function toggleAppConnection(appSlug, isChecked) {
     if (!Array.isArray(window._currentUser.apps)) {
         window._currentUser.apps = [];
     }
+    // Last list the server accepted, to undo a refused change.
+    if (!_savedApps) _savedApps = [...window._currentUser.apps];
 
     const normalizedSlug = appSlug.toLowerCase().trim();
 

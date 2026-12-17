@@ -132,7 +132,7 @@ html.skin-brutal ::selection { background: var(--nb-yellow); color: var(--nb-on)
 html.skin-brutal :is(
   .db-card, .db-stat, .db-app-tile, .db-app-slot, .db-proj-bar, .db-proj-item,
   .db-proj-row, .db-proj-mgr-card, .db-proj-team-card, .db-invite-card,
-  .db-connector-info-card, .db-app-connector-row, .db-collab-row, .db-collab-app-row,
+  .db-connector-info-card, .db-app-connector-list, .db-collab-row, .db-collab-app-row,
   .db-manager-row, .db-audit-row, .db-ctx-field-cell, .db-ctx-member-row, .db-tip
 ) {
   background: var(--nb-card);
@@ -655,7 +655,7 @@ html.skin-brutal:not(.theme-light) {
 
 /* Surfaces: big radius, hairline border, lift on hover (no offset shadow) */
 html.skin-brutal:not(.theme-light) :is(.db-card, .db-stat, .db-app-tile, .db-app-slot, .db-proj-bar, .db-proj-row,
-  .db-proj-mgr-card, .db-connector-info-card, .db-app-connector-row, .db-collab-row, .db-manager-row, .db-audit-row, .db-tip) {
+  .db-proj-mgr-card, .db-connector-info-card, .db-app-connector-list, .db-collab-row, .db-manager-row, .db-audit-row, .db-tip) {
   border-radius: var(--nb-block); box-shadow: none;
 }
 html.skin-brutal:not(.theme-light) :is(.db-card, .db-stat, .db-app-tile, .db-app-slot, .db-proj-row, .db-proj-mgr-card):hover {
@@ -974,3 +974,28 @@ html.skin-brutal:not(.theme-light) .db-app-slot-btn:disabled {
   box-shadow: none; cursor: not-allowed; transform: none;
 }
 html.skin-brutal:not(.theme-light) .db-app-slot-btn:disabled { border-color: #3A3A3A; }
+
+/* ══ APP CONNECTOR (compact rows + switch) ═══════════════════════
+   One bordered card for the list, hairlines between rows, quiet tags,
+   lime switch for "on". Light: hard ink outline; dark: flat. */
+html.skin-brutal .db-app-connector-row + .db-app-connector-row { border-top: var(--nb-bw) solid var(--nb-line); }
+html.skin-brutal .db-app-connector-main strong { color: var(--nb-ink); font-family: var(--nb-font); font-weight: 800; }
+html.skin-brutal .db-app-connector-desc { color: var(--nb-muted); font-weight: 500; }
+html.skin-brutal .db-app-connector-categories,
+html.skin-brutal .db-app-connector-status { color: var(--nb-muted); }
+html.skin-brutal .db-app-connector-icon img { border-radius: 8px; }
+html.skin-brutal .db-app-switch {
+  background: var(--nb-paper-2); border: var(--nb-bw) solid var(--nb-line);
+}
+html.skin-brutal .db-app-switch::after {
+  top: 2px; left: 2px; width: 20px; height: 20px;
+  background: var(--nb-card); border: var(--nb-bw) solid var(--nb-line); box-shadow: none;
+  box-sizing: border-box;
+}
+html.skin-brutal .db-app-switch[aria-checked="true"] { background: var(--nb-lime); border-color: var(--nb-line); }
+html.skin-brutal .db-app-switch[aria-checked="true"]::after { background: var(--nb-on); border-color: var(--nb-on); }
+html.skin-brutal .db-app-switch:focus-visible { outline: 3px solid var(--nb-pink); outline-offset: 2px; }
+html.skin-brutal:not(.theme-light) .db-app-switch { background: #2A2A2A; border-color: #3A3A3A; }
+html.skin-brutal:not(.theme-light) .db-app-switch::after { background: var(--nb-muted); border-color: var(--nb-muted); }
+html.skin-brutal:not(.theme-light) .db-app-switch[aria-checked="true"] { background: var(--nb-lime); border-color: var(--nb-lime); }
+html.skin-brutal:not(.theme-light) .db-app-switch[aria-checked="true"]::after { background: var(--nb-on); border-color: var(--nb-on); }
