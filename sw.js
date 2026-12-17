@@ -1,5 +1,5 @@
 // Bump CACHE_VERSION on every deploy to force cache refresh.
-const CACHE_VERSION = 'v31';
+const CACHE_VERSION = 'v32';
 const CACHE_NAME = `moshly-shell-${CACHE_VERSION}`;
 
 // Hub shell only — spoke pages (quote, fifthsense) are NOT pre-cached here
@@ -17,6 +17,8 @@ const SHELL_ASSETS = [
   '/moshly-ui.js',
   '/modal-manager.js',
   '/dashboard-logic.js',
+  '/dashboard-tour.js',
+  '/dashboard-tour.css',
   '/moshly-apps.js',
   '/moshly-prefs.js',
   '/launcher-brutal.css',
