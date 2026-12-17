@@ -31,6 +31,7 @@
     <link href="/style.css" rel="stylesheet"/>
     <link href="/dashboard.css" rel="stylesheet"/>
     <link href="/dashboard-brutal.css" rel="stylesheet"/>
+    <link href="/dashboard-tour.css" rel="stylesheet"/>
 </head>
 <body>
 
@@ -480,6 +481,15 @@
                             </div>
                             <button class="db-btn-secondary db-btn-secondary-sm" onclick="openProjectContextModal()">
                                 Open Settings
+                            </button>
+                        </div>
+                        <div class="db-visibility-toggle">
+                            <div class="db-toggle-label">
+                                <strong>Dashboard tour</strong>
+                                A quick look at where everything lives
+                            </div>
+                            <button class="db-btn-secondary db-btn-secondary-sm" onclick="window.MoshlyTour &amp;&amp; MoshlyTour.start()" type="button">
+                                Show tour
                             </button>
                         </div>
                         <div class="db-visibility-toggle">
@@ -1083,6 +1093,7 @@
 <script src="/moshly-apps.js"></script>
 <script src="/moshly-prefs.js"></script>
 <script src="dashboard-logic.js"></script>
+<script src="/dashboard-tour.js"></script>
 <script>
   // When returning from an external spoke app, honour the hub screen the user launched from.
   // When navigating here directly (from within the site or a bookmark), claim dashboard.

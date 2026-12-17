@@ -224,6 +224,9 @@ async function initDashboard() {
 
     // 4. Fetch Projects
     fetchProjects();
+
+    // 5. First-visit tour (dashboard-tour.js) waits for this.
+    window.dispatchEvent(new CustomEvent('moshly:dashboard-ready', { detail: { user } }));
 }
 
 async function fetchProjects() {
