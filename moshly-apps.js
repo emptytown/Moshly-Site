@@ -51,7 +51,8 @@
         {
             slug: 'time', name: 'Time', description: 'Fullscreen clock, timer, stopwatch and countdowns',
             status: 'live', iconAsset: '/assets/moshly-time-logo-svg.svg', iconBrutal: '/assets/neo-brut-icons/time.png', url: 'https://time.moshly.io',
-            shell: true,
+            // Signs in with MoshlyGate (browser-side SSO verify): every app needs a Moshly login, free apps included.
+            shell: true, entry: '/',
             type: 'Free', categories: ['Productivity', 'Tour']
         },
         {
@@ -62,6 +63,14 @@
             // `permissions`: extra iframe features; the Record button needs the microphone.
             shell: true, entry: '/auth/callback', permissions: ['microphone'],
             type: 'Free', categories: ['Music', 'Learning']
+        },
+        {
+            slug: 'hz', name: 'Hz', description: 'Chromatic and string tuner',
+            // No icon of its own yet: the Moshly one until there is.
+            status: 'live', iconAsset: '/assets/neo-brut-icons/moshly.png', iconBrutal: '/assets/neo-brut-icons/moshly.png', url: 'https://hz.moshly.io',
+            // Signs in with MoshlyGate (browser-side SSO verify at /). The tuner needs the microphone.
+            shell: true, entry: '/', permissions: ['microphone'],
+            type: 'Free', categories: ['Music', 'Tour']
         }
     ]);
 
