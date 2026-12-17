@@ -1,5 +1,5 @@
 // Bump CACHE_VERSION on every deploy to force cache refresh.
-const CACHE_VERSION = 'v33';
+const CACHE_VERSION = 'v34';
 const CACHE_NAME = `moshly-shell-${CACHE_VERSION}`;
 
 // Hub shell only — spoke pages (quote, fifthsense) are NOT pre-cached here
@@ -21,7 +21,7 @@ const SHELL_ASSETS = [
   '/dashboard-tour.css',
   '/moshly-apps.js',
   '/moshly-prefs.js',
-  '/launcher-brutal.css',
+  '/launcher-brutal.css?v=34', // same URL as in launcher.html
   '/assets/Moshly-Main-Logo-1.svg',
   '/assets/favicon.ico',
   '/assets/moshly-mark.svg',
@@ -128,7 +128,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for shell assets (CSS, JS, images); fetch + update cache in background.
+  // Network-first for CSS and JS: the HTML is always fresh, so its styles and scripts must
+  // come from the same deploy. The cache is only the offline fallback.
+  if (request.destination === 'style' || request.destination === 'script') {
+    event.respondWith(
+      fetch(request, { cache: 'no-cache' })
+        .then((response) => {
+          storeInCache(request, response);
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || new Response('', { status: 408 })))
+    );
+    return;
+  }
+
+  // Cache-first for the other shell assets (images, icons); fetch + update cache in background.
   // The background fetch revalidates with the server (cache: 'no-cache') instead of
   // re-reading the browser's HTTP cache, so the next load always gets the latest deploy.
   event.respondWith(
