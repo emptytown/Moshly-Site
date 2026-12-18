@@ -232,6 +232,27 @@
     <p>No notifications yet.</p>
   </section>
 
+  <script>
+    // Installed iOS PWA (black-translucent status bar): the page is drawn from the very top of
+    // the screen, but iOS reports a viewport shorter than the screen by about the status bar.
+    // position: fixed; inset: 0 alone still stops short, leaving a band under every app
+    // (Days' bottom nav, Run's forms). Stretch the frame by the missing height.
+    (function () {
+      if (navigator.standalone !== true) return; // iOS home-screen app only
+      var body = document.body;
+      function fit() {
+        body.style.bottom = '';
+        var portrait = window.matchMedia('(orientation: portrait)').matches;
+        var full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+        var gap = full - window.innerHeight;
+        // Only a status-bar-sized shortfall; anything larger is the keyboard or a split view.
+        if (gap > 0 && gap <= 80) body.style.bottom = (-gap) + 'px';
+      }
+      fit();
+      window.addEventListener('resize', fit);
+      window.addEventListener('orientationchange', function () { setTimeout(fit, 250); });
+    })();
+  </script>
   <script src="/auth-client.js"></script>
   <script src="/moshly-apps.js"></script>
   <script>
