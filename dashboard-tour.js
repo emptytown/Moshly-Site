@@ -41,9 +41,50 @@
             targets: ['#projects-section'],
             title: 'Projects',
             body: 'A project is the band, artist, venue or festival you work for. Apps such as Quote share this list, so you set it up once.'
+        },
+        {
+            // Last step, only when Moshly is not already running as an installed app.
+            id: 'install',
+            when: () => !isStandalone(),
+            title: 'Install Moshly',
+            body: () => installHint()
         }
     ];
 
+    // Chrome, Edge and Android fire this when the site can be installed; kept so
+    // the tour's last step can offer a real "Install" button.
+    let installPrompt = null;
+    global.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
+    global.addEventListener('appinstalled', () => { installPrompt = null; });
+
+    function isStandalone() {
+        return global.matchMedia('(display-mode: standalone)').matches || global.navigator.standalone === true;
+    }
+
+    function isIOS() {
+        const ua = navigator.userAgent;
+        // iPadOS reports itself as a Mac; touch tells them apart.
+        return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    }
+
+    function installHint() {
+        const why = 'It opens full screen from its own icon, like any other app.';
+        if (installPrompt) return `Add Moshly to your home screen or desktop. ${why}`;
+        if (isIOS()) {
+            return /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)
+                ? `In Safari, open moshly.io, tap Share (the square with the arrow), then \u201cAdd to Home Screen\u201d. ${why}`
+                : `Tap Share (the square with the arrow) at the bottom of Safari, then \u201cAdd to Home Screen\u201d. ${why}`;
+        }
+        if (/Android/.test(navigator.userAgent)) {
+            return `In Chrome, open the \u22ee menu and choose \u201cInstall app\u201d or \u201cAdd to Home screen\u201d. ${why}`;
+        }
+        if (/Safari/.test(navigator.userAgent) && !/Chrome|Chromium|Edg/.test(navigator.userAgent)) {
+            return `In Safari, open the File menu and choose \u201cAdd to Dock\u201d. ${why}`;
+        }
+        return `In Chrome or Edge, click the install icon at the right of the address bar, or open the \u22ee menu and choose \u201cInstall Moshly\u201d. ${why}`;
+    }
+
+    let steps = STEPS; // the steps that apply on this device, chosen when the tour starts
     let i = 0, root, spot, card, lastFocus, raf = 0;
 
     function lsGet() { try { return localStorage.getItem(LS_KEY); } catch (_) { return null; } }
@@ -83,23 +124,25 @@
                     '<div class="mtour-dots" aria-hidden="true"></div>' +
                     '<div class="mtour-actions">' +
                         '<button type="button" class="mtour-back">Back</button>' +
+                        '<button type="button" class="mtour-install" hidden>Install</button>' +
                         '<button type="button" class="mtour-next">Next</button>' +
                     '</div>' +
                 '</div>' +
             '</div>';
         spot = root.querySelector('.mtour-spot');
         card = root.querySelector('.mtour-card');
-        root.querySelector('.mtour-dots').innerHTML = STEPS.map(() => '<span></span>').join('');
+        root.querySelector('.mtour-dots').innerHTML = steps.map(() => '<span></span>').join('');
         root.querySelector('.mtour-skip').addEventListener('click', () => end());
         root.querySelector('.mtour-back').addEventListener('click', () => go(i - 1));
-        root.querySelector('.mtour-next').addEventListener('click', () => (i < STEPS.length - 1 ? go(i + 1) : end()));
+        root.querySelector('.mtour-install').addEventListener('click', install);
+        root.querySelector('.mtour-next').addEventListener('click', () => (i < steps.length - 1 ? go(i + 1) : end()));
         document.body.appendChild(root);
     }
 
     function place() {
         raf = 0;
         if (!root) return;
-        const step = STEPS[i];
+        const step = steps[i];
         const el = targetFor(step);
         const vw = window.innerWidth, vh = window.innerHeight, pad = 8, gap = 14;
         const mobile = vw <= 640;
@@ -135,18 +178,18 @@
     function schedule() { if (!raf) raf = requestAnimationFrame(place); }
 
     function go(n) {
-        i = Math.max(0, Math.min(n, STEPS.length - 1));
-        const step = STEPS[i];
+        i = Math.max(0, Math.min(n, steps.length - 1));
+        const step = steps[i];
         const el = targetFor(step);
         const isMenu = el && el.id === 'dbMobMenuBtn';
-        root.querySelector('.mtour-count').textContent = `${i + 1} of ${STEPS.length}`;
+        root.querySelector('.mtour-count').textContent = `${i + 1} of ${steps.length}`;
         root.querySelector('.mtour-title').textContent = isMenu && step.mobileTitle ? step.mobileTitle : step.title;
-        root.querySelector('.mtour-body').textContent = isMenu
-            ? step.body + ' Open it from the menu button.'
-            : step.body;
+        const body = typeof step.body === 'function' ? step.body() : step.body;
+        root.querySelector('.mtour-body').textContent = isMenu ? body + ' Open it from the menu button.' : body;
         root.querySelectorAll('.mtour-dots span').forEach((d, k) => d.classList.toggle('on', k === i));
         root.querySelector('.mtour-back').hidden = i === 0;
-        root.querySelector('.mtour-next').textContent = i === 0 ? 'Show me' : (i === STEPS.length - 1 ? 'Got it' : 'Next');
+        root.querySelector('.mtour-next').textContent = i === 0 ? 'Show me' : (i === steps.length - 1 ? 'Got it' : 'Next');
+        root.querySelector('.mtour-install').hidden = !(step.id === 'install' && installPrompt);
         place(); // lays out the card first, so its height is known below
         if (el) {
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -183,8 +226,18 @@
         }
     }
 
+    async function install() {
+        const p = installPrompt;
+        if (!p) return;
+        installPrompt = null; // a prompt can be shown only once
+        try { p.prompt(); await p.userChoice; } catch (_) {}
+        end();
+    }
+
     function start() {
         if (root) return;
+        steps = STEPS.filter((s) => !s.when || s.when());
+        i = 0;
         lastFocus = document.activeElement;
         build();
         window.addEventListener('resize', schedule);
