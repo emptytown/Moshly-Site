@@ -75,8 +75,8 @@ Browser → Cloudflare Pages (static site)
 | `MOSHLY_INTERNAL_SECRET` | Shared secret for server-to-server calls from other Moshly apps (per-app secrets in KV are preferred) |
 | `AUTH_KV` | KV namespace binding — SSO tokens, refresh tokens, rate limits, per-app secrets (`appsecret:*`) |
 | `MOSHLY_DB` | D1 database binding |
-| `AI_API_KEY` | AI provider key (secret). The only AI key in Moshly |
-| `AI_API_URL` / `AI_MODEL` | Optional: OpenAI-compatible endpoint (default Gemini) and model (default `gemini-2.5-flash`) |
+| `AI_API_KEY` | AI provider key (secret): an Anthropic key by default. The only AI key in Moshly |
+| `AI_API_URL` / `AI_MODEL` | Optional: provider endpoint (default Anthropic Messages API, `https://api.anthropic.com/v1/messages`; any OpenAI-compatible chat-completions URL also works) and model (default `claude-haiku-5-5`) |
 | `SMTP_*` | Email sending (verification, password reset) |
 
 ## Homepage News

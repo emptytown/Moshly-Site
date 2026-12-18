@@ -8,13 +8,17 @@
 //   App server → POST /api/internal/ai/chat  (app secret)        → runAI()
 //   iOS / web  → POST /api/ai/chat           (user access token) → runAI()
 //
-// Provider: any OpenAI-compatible chat-completions endpoint. Defaults to
-// Google Gemini; switching provider or model is configuration only:
-//   AI_API_KEY (secret)  AI_API_URL (optional)  AI_MODEL (optional)
+// Provider: Anthropic Claude (Haiku) through the native Messages API by default.
+// Any OpenAI-compatible chat-completions endpoint (e.g. Gemini) still works by
+// configuration only:
+//   AI_API_KEY (secret: an Anthropic key by default)  AI_API_URL (optional)  AI_MODEL (optional)
+// The API is chosen from AI_API_URL: one ending in /v1/messages speaks Anthropic's
+// Messages API; anything else is treated as OpenAI-compatible.
 import { consumeQuota, refundQuota } from './_quota';
 
-const DEFAULT_API_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_API_URL = 'https://api.anthropic.com/v1/messages';
+const DEFAULT_MODEL = 'claude-haiku-5-5';
+const ANTHROPIC_VERSION = '2023-06-01';
 
 /**
  * Feature registry: what each AI action costs in credits, and its answer size
@@ -42,7 +46,7 @@ const ROLES = new Set(['system', 'user', 'assistant']);
 const MAX_MESSAGES = 60;
 const MAX_INPUT_CHARS = 200_000;
 const PROVIDER_TIMEOUT_MS = 90_000;
-const RETRYABLE = new Set([429, 500, 503]);
+const RETRYABLE = new Set([429, 500, 503, 529]); // 529: Anthropic overloaded
 const MAX_ATTEMPTS = 3;
 
 function badRequest(error, extra = {}) {
@@ -71,21 +75,76 @@ function validate({ feature, messages, responseFormat }) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function callProvider(env, config, { messages, responseFormat, maxTokens }) {
-  const payload = {
-    model: config.model || env.AI_MODEL || DEFAULT_MODEL,
-    messages: messages.map(({ role, content }) => ({ role, content })),
-    max_tokens: Math.min(maxTokens || config.maxTokens, config.maxTokens),
+const isMessagesApi = (url) => /\/v1\/messages\/?$/.test(url);
+
+/**
+ * Builds the provider request. Callers always speak the OpenAI shape (role/content messages,
+ * responseFormat); for Anthropic's Messages API the system messages move to the top-level
+ * `system`, and a JSON answer is asked for in words (that API has no json_object switch;
+ * callers already parse and check what comes back).
+ */
+function buildRequest(env, config, { messages, responseFormat, maxTokens }) {
+  const url = env.AI_API_URL || DEFAULT_API_URL;
+  const model = config.model || env.AI_MODEL || DEFAULT_MODEL;
+  const max_tokens = Math.min(maxTokens || config.maxTokens, config.maxTokens);
+
+  if (!isMessagesApi(url)) {
+    const payload = { model, messages: messages.map(({ role, content }) => ({ role, content })), max_tokens };
+    if (responseFormat) payload.response_format = responseFormat;
+    return {
+      url, model, payload,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.AI_API_KEY}` },
+      read: (data) => ({
+        content: data?.choices?.[0]?.message?.content,
+        usage: data?.usage ?? null,
+        model: data?.model,
+      }),
+    };
+  }
+
+  const system = messages.filter((m) => m.role === 'system').map((m) => m.content);
+  if (responseFormat?.type === 'json_object' || responseFormat?.type === 'json_schema') {
+    const schema = responseFormat.json_schema?.schema;
+    system.push('Answer with a single JSON object only: no prose, no code fences.'
+      + (schema ? ` It must match this JSON schema: ${JSON.stringify(schema)}` : ''));
+  }
+  // The Messages API wants user/assistant turns alternating and starting with the user.
+  const turns = [];
+  for (const { role, content } of messages) {
+    if (role === 'system') continue;
+    const last = turns[turns.length - 1];
+    if (last && last.role === role) last.content += `\n\n${content}`;
+    else turns.push({ role, content });
+  }
+  if (turns.length === 0 || turns[0].role !== 'user') turns.unshift({ role: 'user', content: '(start)' });
+
+  const payload = { model, max_tokens, messages: turns };
+  if (system.length) payload.system = system.join('\n\n');
+  return {
+    url, model, payload,
+    headers: { 'Content-Type': 'application/json', 'x-api-key': env.AI_API_KEY, 'anthropic-version': ANTHROPIC_VERSION },
+    read: (data) => {
+      const content = Array.isArray(data?.content)
+        ? data.content.filter((b) => b.type === 'text').map((b) => b.text).join('')
+        : undefined;
+      const u = data?.usage;
+      // Same usage shape as OpenAI, so logs and callers do not care which provider answered.
+      const usage = u ? { prompt_tokens: u.input_tokens, completion_tokens: u.output_tokens, total_tokens: (u.input_tokens || 0) + (u.output_tokens || 0) } : null;
+      return { content, usage, model: data?.model };
+    },
   };
-  if (responseFormat) payload.response_format = responseFormat;
+}
+
+async function callProvider(env, config, args) {
+  const { url, model, payload, headers, read } = buildRequest(env, config, args);
 
   let lastError = 'no_attempt';
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     let res;
     try {
-      res = await fetch(env.AI_API_URL || DEFAULT_API_URL, {
+      res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.AI_API_KEY}` },
+        headers,
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       });
@@ -96,9 +155,9 @@ async function callProvider(env, config, { messages, responseFormat, maxTokens }
     }
     if (res.ok) {
       const data = await res.json().catch(() => null);
-      const content = data?.choices?.[0]?.message?.content;
+      const { content, usage, model: answeredBy } = read(data);
       if (typeof content !== 'string' || !content.trim()) return { ok: false, detail: 'empty answer' };
-      return { ok: true, content, usage: data.usage ?? null, model: data.model ?? payload.model };
+      return { ok: true, content, usage, model: answeredBy ?? model };
     }
     const body = (await res.text().catch(() => '')).slice(0, 300);
     lastError = `${res.status} ${body}`;
