@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="tonicGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF9F5A"/>
+      <stop offset="1" stop-color="#E2456B"/>
+    </linearGradient>
+  </defs>
+  <rect x="75" y="75" width="874" height="874" rx="190" fill="url(#tonicGrad)"/>
+  <!-- beamed eighth notes -->
+  <g fill="#fff">
+    <path d="M392 300 L732 236 L732 336 L392 400 Z"/>
+    <rect x="392" y="320" width="52" height="350"/>
+    <rect x="680" y="256" width="52" height="350"/>
+    <ellipse cx="350" cy="680" rx="98" ry="76" transform="rotate(-20 350 680)"/>
+    <ellipse cx="638" cy="616" rx="98" ry="76" transform="rotate(-20 638 616)"/>
+  </g>
+</svg>
