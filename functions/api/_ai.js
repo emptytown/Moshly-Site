@@ -30,6 +30,7 @@ export const AI_FEATURES = {
   'rank.serp_analyze':        { credits: 3,  maxTokens: 8192 },
   'rank.competitors_compare': { credits: 8,  maxTokens: 8192 },
   'rank.assistant_chat':      { credits: 2,  maxTokens: 4096 },
+  'run.thread_extract':       { credits: 3,  maxTokens: 8192 },
 };
 
 /** { feature: credits } — for apps to show "uses N credits" without hard-coding it. */
