@@ -281,49 +281,12 @@
       line-height: 1.2;
     }
 
-    /* ── Fixed bottom dock ───────────────────────────────── */
-    .dock {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      display: flex;
-      justify-content: center;
-      padding: 10px 24px calc(10px + env(safe-area-inset-bottom, 12px));
-      background: rgba(7,10,20,0.82);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border-top: 1px solid rgba(255,255,255,0.07);
-      z-index: 10;
-    }
-
-    .dock-btn {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 11px 28px;
-      border-radius: 999px;
-      background: rgba(107,92,255,0.18);
-      border: 1px solid rgba(107,92,255,0.32);
-      color: #c4b8ff;
-      font-size: 13px;
-      font-weight: 700;
-      text-decoration: none;
-      transition: background 0.15s, border-color 0.15s;
-      letter-spacing: -0.01em;
-    }
-
-    .dock-btn:hover {
-      background: rgba(107,92,255,0.3);
-      border-color: rgba(107,92,255,0.5);
-    }
-
-    .dock-btn svg {
-      opacity: 0.75;
-      flex-shrink: 0;
-    }
+    /* Account: round button bottom right (kit .m-fab), where the Radial Dial sits in the apps */
+    .account-fab { text-decoration: none; }
   </style>
-  <link href="/launcher-brutal.css?v=34" rel="stylesheet" />
+  <link href="/tokens/moshly.css?v=1" rel="stylesheet" />
+  <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet" />
+  <link href="/launcher-brutal.css?v=36" rel="stylesheet" />
 </head>
 <body>
   <div class="wrap">
@@ -334,7 +297,7 @@
         <img class="nb-icon--brutal" src="assets/neo-brut-icons/moshly.png" alt="Moshly" loading="lazy" />
         Moshly
       </a>
-      <a class="dashboard-link" href="/dashboard" id="launcherBackToDashboardTop">Dashboard →</a>
+      <a class="dashboard-link" href="/dashboard" id="launcherBackToDashboardTop">Account →</a>
     </header>
 
     <!-- Look: same skin + theme as the dashboard and every Moshly app -->
@@ -383,16 +346,15 @@
 
   </div>
 
-  <!-- Bottom dock: return to dashboard -->
-  <nav class="dock">
-    <a class="dock-btn" href="/dashboard" id="launcherBackToDashboardBottom">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-        <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
-      </svg>
-      Full Dashboard
-    </a>
-  </nav>
+  <!-- Account: round button where the Radial Dial sits in the apps -->
+  <a class="m-fab account-fab" href="/dashboard" id="launcherBackToDashboardBottom" aria-label="Account" title="Account">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
+    </svg>
+  </a>
+
+  <!-- Blurred band under the iPhone status bar: icons scroll under it instead of mixing with the clock -->
+  <div class="m-statusbar" aria-hidden="true"></div>
 
   <script src="/auth-client.js"></script>
   <script src="/moshly-ui.js"></script>

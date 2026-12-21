@@ -1,5 +1,5 @@
 // Bump CACHE_VERSION on every deploy to force cache refresh.
-const CACHE_VERSION = 'v34';
+const CACHE_VERSION = 'v36';
 const CACHE_NAME = `moshly-shell-${CACHE_VERSION}`;
 
 // Hub shell only — spoke pages (quote, fifthsense) are NOT pre-cached here
@@ -11,17 +11,19 @@ const SHELL_ASSETS = [
   '/style.css',
   '/site.css',
   '/tokens/neo-brut.css',
+  '/tokens/moshly.css?v=1',
+  '/tokens/moshly-kit.css?v=1',
   '/dashboard.css',
-  '/dashboard-brutal.css',
+  '/dashboard-brutal.css?v=36',
   '/auth-client.js',
   '/moshly-ui.js',
   '/modal-manager.js',
   '/dashboard-logic.js',
   '/dashboard-tour.js',
-  '/dashboard-tour.css',
+  '/dashboard-tour.css?v=36',
   '/moshly-apps.js',
   '/moshly-prefs.js',
-  '/launcher-brutal.css?v=34', // same URL as in launcher.html
+  '/launcher-brutal.css?v=36', // same URL as in launcher.html
   '/assets/Moshly-Main-Logo-1.svg',
   '/assets/favicon.ico',
   '/assets/moshly-mark.svg',

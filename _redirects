@@ -8,6 +8,9 @@
 /fifthsense         /apps/fifthsense.html    200
 /quote              /apps/quote.html         200
 
+# The dashboard is called Account now; the page stays at /dashboard.
+/account            /dashboard               302
+
 # Removed in the 2026 site rebuild — keep old links and search results working.
 /faq            /apps    301
 /faq.html       /apps    301
