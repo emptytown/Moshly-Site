@@ -20,7 +20,7 @@ html.skin-brutal :is(.brand, .app-icon-shape):has(.nb-icon--brutal) .nb-icon--le
 html.skin-brutal {
   --nb-ink: #FFFFFF;
   --nb-muted: #A6A6A6;
-  --nb-line: #000000;
+  --nb-line: #EDEDED;
   --nb-paper: #181818;
   --nb-grid: rgba(255,255,255,.05);
   --nb-card: #232323;
