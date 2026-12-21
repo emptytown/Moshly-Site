@@ -60,7 +60,7 @@ html.skin-brutal.theme-light {
 /* ── Tokens: dark — brand board: #181818 · #C575F8 · #D8FF54 · #FFFFFF ── */
 html.skin-brutal {
   --nb-ink: #FFFFFF;          /* text */
-  --nb-line: #000000;         /* same black outline as day */
+  --nb-line: #5A5A5A;         /* mid grey outline: reads on the dark paper */
   --nb-paper: #181818;        /* page */
   --nb-paper-2: #111111;      /* sidebar / recessed */
   --nb-card: #232323;         /* raised cards */
