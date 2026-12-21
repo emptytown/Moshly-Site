@@ -1,4 +1,4 @@
-/* Vendored from emptytown/moshly-design-tokens@c643af9 — dist/neo-brut.css.
+/* Vendored from emptytown/moshly-design-tokens — dist/neo-brut.css.
    Do not edit here: change the tokens/kit in that repo, rebuild, copy the file over this one. */
 /* ============================================================
    MOSHLY NEO BRUT — design tokens (CSS custom properties)
@@ -12,7 +12,7 @@
    ============================================================ */
 
 .skin-brutal,
-[data-skin="neo"] {
+html[data-skin="neo"] {
   color-scheme: dark;
   /* ── Shared ── */
   --nb-lime: #D8FF54; /* Primary actions and 'you are here' only (60-30-10). */
@@ -66,7 +66,7 @@
 }
 
 .skin-brutal.theme-light,
-[data-skin="neo"][data-mode="light"] {
+html[data-skin="neo"][data-mode="light"] {
   color-scheme: light;
   --nb-paper: #FFF3DD; /* Page background (cream). */
   --nb-paper-2: #FFE9C2; /* Recessed areas. */

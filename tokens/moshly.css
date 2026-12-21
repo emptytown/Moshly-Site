@@ -1,4 +1,4 @@
-/* Vendored from emptytown/moshly-design-tokens@c643af9 — dist/moshly.css.
+/* Vendored from emptytown/moshly-design-tokens — dist/moshly.css.
    Do not edit here: change the tokens/kit in that repo, rebuild, copy the file over this one. */
 /* ============================================================
    MOSHLY — both skins (Neo Brut + Legacy Purple), dark and light
@@ -16,7 +16,7 @@
    ============================================================ */
 
 .skin-brutal,
-[data-skin="neo"] {
+html[data-skin="neo"] {
   color-scheme: dark;
   /* ── Shared ── */
   --nb-lime: #D8FF54; /* Primary actions and 'you are here' only (60-30-10). */
@@ -70,7 +70,7 @@
 }
 
 .skin-brutal.theme-light,
-[data-skin="neo"][data-mode="light"] {
+html[data-skin="neo"][data-mode="light"] {
   color-scheme: light;
   --nb-paper: #FFF3DD; /* Page background (cream). */
   --nb-paper-2: #FFE9C2; /* Recessed areas. */
@@ -94,7 +94,7 @@
 }
 
 .skin-legacy,
-[data-skin="legacy"] {
+html[data-skin="legacy"] {
   color-scheme: dark;
   /* ── Shared ── */
   --nb-lime: #6B5CFF; /* Primary actions and 'you are here' (Legacy: electric violet; the token keeps its Neo Brut name). */
@@ -148,7 +148,7 @@
 }
 
 .skin-legacy.theme-light,
-[data-skin="legacy"][data-mode="light"] {
+html[data-skin="legacy"][data-mode="light"] {
   color-scheme: light;
   --nb-paper: #F5F6FA; /* Page background. */
   --nb-paper-2: #ECEEF5; /* Recessed areas. */
