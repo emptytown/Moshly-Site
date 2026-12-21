@@ -60,12 +60,12 @@ html.skin-brutal.theme-light {
 /* ── Tokens: dark — brand board: #181818 · #C575F8 · #D8FF54 · #FFFFFF ── */
 html.skin-brutal {
   --nb-ink: #FFFFFF;          /* text */
-  --nb-line: #EDEDED;         /* light outline: reads on the dark paper */
+  --nb-line: #5A5A5A;         /* mid grey outline: reads on the dark paper */
   --nb-paper: #181818;        /* page */
   --nb-paper-2: #111111;      /* sidebar / recessed */
   --nb-card: #232323;         /* raised cards */
   --nb-muted: #A6A6A6;
-  --nb-shadow-c: #EDEDED;     /* same hard shadow as day, light */
+  --nb-shadow-c: #000000;     /* same hard shadow as day */
   --nb-grid: rgba(255,255,255,.05);
   --nb-bw: 2.5px;
   --nb-radius: 6px;
