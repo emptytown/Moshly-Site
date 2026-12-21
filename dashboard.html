@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width,initial-scale=1" name="viewport"/>
-    <title>Moshly — Dashboard</title>
+    <title>Moshly — Account</title>
     <link href="/assets/favicon.ico" rel="icon" type="image/x-icon"/>
     <link href="/assets/moshly-mark.svg" rel="icon" type="image/svg+xml"/>
     <link rel="manifest" href="/manifest.json"/>
@@ -32,8 +32,13 @@
     <link href="/dashboard.css" rel="stylesheet"/>
     <link href="/dashboard-brutal.css" rel="stylesheet"/>
     <link href="/dashboard-tour.css" rel="stylesheet"/>
+    <link href="/tokens/moshly.css?v=1" rel="stylesheet"/>
+    <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet"/>
 </head>
 <body>
+  <!-- Blurred band under the iPhone status bar (kit .m-statusbar) -->
+  <div class="m-statusbar" aria-hidden="true"></div>
+
 
 
 <div class="db-shell">
@@ -494,7 +499,7 @@
                         </div>
                         <div class="db-visibility-toggle">
                             <div class="db-toggle-label">
-                                <strong>Dashboard Skin</strong>
+                                <strong>Skin</strong>
                                 Neo Brut or the classic Legacy Purple look
                             </div>
                             <div aria-label="Dashboard skin" class="db-skin-switch" role="radiogroup">

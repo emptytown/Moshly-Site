@@ -16,13 +16,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link href="/tokens/neo-brut.css" rel="stylesheet" />
+  <link href="/tokens/moshly.css?v=1" rel="stylesheet" />
+  <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet" />
   <script>
-    // Same skin + theme as the dashboard and launcher, applied before paint.
+    // Same skin + theme as the launcher and Account, applied before paint. The Shell owns the
+    // look: it paints its bar in it and sends it to the app inside (moshly:style).
     (function () {
       var root = document.documentElement;
-      root.classList.add('skin-brutal');
-      try { if ((function(){var m=document.cookie.match(/(?:^|;\s*)moshly_theme=(light|dark)/);return m?m[1]==='light':localStorage.getItem('moshly-theme')==='light'})()) root.classList.add('theme-light'); } catch (_) {}
+      try {
+        root.classList.add('skin-' + ((function(){var m=document.cookie.match(/(?:^|;\s*)moshly_skin=(neo|legacy)/);return m?m[1]==='legacy':localStorage.getItem('moshly-skin')==='legacy'})() ? 'legacy' : 'brutal'));
+        if ((function(){var m=document.cookie.match(/(?:^|;\s*)moshly_theme=(light|dark)/);return m?m[1]==='light':localStorage.getItem('moshly-theme')==='light'})()) root.classList.add('theme-light');
+      } catch (_) { root.classList.add('skin-brutal'); }
     })();
   </script>
   <!--
@@ -33,7 +37,8 @@
     The bar is drawn here, once, for every app: the active app's icon (the app menu) and name,
     the user's AI credits and notifications.
     Apps talk to this page only through postMessage (see moshly-modules/modules/MoshlyShell):
-      moshly:home · moshly:switcher · moshly:reauth · moshly:quota-changed · moshly:theme
+      app → Shell: moshly:home · moshly:switcher · moshly:reauth · moshly:quota-changed · moshly:style-request
+      Shell → app: moshly:style { skin: neo|legacy, mode: light|dark } — the look is the Shell's
   -->
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -45,7 +50,7 @@
       position: fixed;
       inset: 0;
       height: auto;
-      background: var(--bar-bg, var(--nb-paper, #181818));
+      background: var(--nb-paper, #181818);
       color: var(--nb-ink, #fff);
       font-family: var(--nb-font-family-base, Inter, system-ui, sans-serif);
       font-weight: 500;
@@ -65,9 +70,9 @@
       align-items: center;
       gap: 8px;
       padding: calc(env(safe-area-inset-top) + 6px) 10px 6px;
-      background: var(--bar-bg, var(--nb-paper-2, #111));
-      color: var(--bar-ink, var(--nb-ink, #fff));
-      border-bottom: var(--nb-border-width, 1.5px) solid var(--bar-line, var(--nb-line, #2E2E2E));
+      background: var(--nb-paper-2, #111);
+      color: var(--nb-ink, #fff);
+      border-bottom: var(--nb-border-width, 1.5px) solid var(--nb-line, #2E2E2E);
       position: relative;
       z-index: 20;
       transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
@@ -90,13 +95,13 @@
       flex: none;
       display: flex; align-items: center; gap: 5px;
       height: 32px; padding: 0 11px;
-      border: var(--nb-border-width, 1.5px) solid var(--bar-line, var(--nb-line-strong, #3A3A3A));
+      border: var(--nb-border-width, 1.5px) solid var(--nb-line-strong, #3A3A3A);
       border-radius: 999px;
       font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
       font-variant-numeric: tabular-nums;
     }
     .chip[hidden] { display: none; }
-    .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--bar-accent, var(--nb-lime, #D8FF54)); }
+    .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--nb-lime, #D8FF54); }
     .icon-btn {
       flex: none;
       width: 36px; height: 36px;
@@ -137,9 +142,9 @@
       width: min(320px, 86vw);
       display: flex; flex-direction: column;
       padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px);
-      background: var(--bar-bg, var(--nb-paper-2, #111));
-      color: var(--bar-ink, var(--nb-ink, #fff));
-      border-right: var(--nb-border-width, 1.5px) solid var(--bar-line, var(--nb-line, #2E2E2E));
+      background: var(--nb-paper-2, #111);
+      color: var(--nb-ink, #fff);
+      border-right: var(--nb-border-width, 1.5px) solid var(--nb-line, #2E2E2E);
       transform: translateX(-102%);
       transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
       overflow-y: auto;
@@ -155,7 +160,7 @@
     .search {
       width: 100%; height: 44px; padding: 0 14px; margin-bottom: 12px;
       border-radius: var(--nb-radius-control, 16px);
-      border: var(--nb-border-width, 1.5px) solid var(--bar-line, var(--nb-line-strong, #3A3A3A));
+      border: var(--nb-border-width, 1.5px) solid var(--nb-line-strong, #3A3A3A);
       background: color-mix(in srgb, currentColor 6%, transparent); color: inherit;
       font: inherit; font-size: 16px; /* 16px: no zoom on iOS */
     }
@@ -174,7 +179,7 @@
     .apps .empty { padding: 12px 8px; font-size: 13px; color: var(--nb-muted, #A6A6A6); }
     .links {
       margin-top: auto; padding-top: 14px;
-      border-top: var(--nb-border-width, 1.5px) solid var(--bar-line, var(--nb-line, #2E2E2E));
+      border-top: var(--nb-border-width, 1.5px) solid var(--nb-line, #2E2E2E);
       display: grid; gap: 2px;
       font-weight: 700; font-size: 14px;
     }
@@ -183,14 +188,18 @@
       top: calc(env(safe-area-inset-top) + 54px); right: 10px;
       width: min(300px, calc(100vw - 20px));
       padding: 12px;
-      background: var(--bar-bg, var(--nb-card, #232323));
-      color: var(--bar-ink, var(--nb-ink, #fff));
-      border: var(--nb-border-width, 1.5px) solid var(--bar-line, var(--nb-line, #2E2E2E));
+      background: var(--nb-card, #232323);
+      color: var(--nb-ink, #fff);
+      border: var(--nb-border-width, 1.5px) solid var(--nb-line, #2E2E2E);
       border-radius: var(--nb-radius-control, 16px);
       box-shadow: var(--nb-shadow-elevate, 0 14px 30px rgba(0,0,0,.35));
     }
     .panel[hidden] { display: none; }
     .panel p { font-size: 13px; opacity: 0.7; padding: 4px 4px 8px; }
+    .looks { display: grid; gap: 10px; margin: 4px 0 18px; }
+    .looks .m-seg { display: flex; box-shadow: var(--nb-shadow-sm); }
+    .looks .m-seg > button { flex: 1; min-height: 38px; font-size: 14px; }
+    .bar .app-btn img { box-shadow: none; }
     @media (prefers-reduced-motion: reduce) { .drawer, .scrim { transition: none; } }
   </style>
 </head>
@@ -217,12 +226,23 @@
 
   <nav class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Moshly apps" inert>
     <a class="home" href="/launcher"><img src="/assets/moshly-mark.svg" alt="" width="28" height="28" />Moshly</a>
+    <h2>Look</h2>
+    <div class="looks">
+      <div class="m-seg" role="group" aria-label="Style">
+        <button type="button" data-skin="brutal" aria-pressed="false">Neo Brut</button>
+        <button type="button" data-skin="legacy" aria-pressed="false">Legacy</button>
+      </div>
+      <div class="m-seg" role="group" aria-label="Day or night">
+        <button type="button" data-theme="light" aria-pressed="false">Day</button>
+        <button type="button" data-theme="dark" aria-pressed="false">Night</button>
+      </div>
+    </div>
     <h2>Your apps</h2>
     <input class="search" id="search" type="search" placeholder="Find an app" autocomplete="off" aria-label="Find an app" />
     <ul class="apps" id="appList"></ul>
     <div class="links">
       <a href="/launcher">Launcher</a>
-      <a href="/dashboard">Dashboard</a>
+      <a href="/dashboard">Account</a>
       <a href="/contact">Help</a>
     </div>
   </nav>
@@ -234,6 +254,7 @@
 
   <script src="/auth-client.js"></script>
   <script src="/moshly-apps.js"></script>
+  <script src="/moshly-prefs.js"></script>
   <script>
     (function () {
       'use strict';
@@ -303,6 +324,7 @@
           iframe.allow = ['clipboard-read', 'clipboard-write', 'fullscreen', ...M.framePermissions(app)].join('; ');
           stage.append(iframe);
           entry = { app, origin, iframe };
+          iframe.addEventListener('load', () => sendStyle(entry));
           load(entry);
         }
         live.set(slug, entry);
@@ -316,8 +338,6 @@
 
         current = entry;
         for (const e of live.values()) e.iframe.hidden = e !== entry;
-        if (!entry.theme) entry.theme = rememberedTheme(slug);
-        applyTheme(entry.theme);
         statusEl.hidden = true;
 
         $('appIcon').src = iconOf(app);
@@ -426,46 +446,54 @@
         }
       }
 
-      // ── Bar colours follow the active app's skin ─────────────────────────
-      const THEME_KEY = (slug) => `browshly-theme:${slug}`;
+      // ── The look: the Shell's, sent to every live app ───────────────────
+      // Neo Brut / Legacy and Day / Night are picked here (app menu), in the launcher or in
+      // Account. MoshlyPrefs keeps them on the account and in the shared cookies.
+      let shellUser = null;
       const themeColor = document.querySelector('meta[name="theme-color"]');
-      const DEFAULT_THEME_COLOR = themeColor.content;
-      const okColor = (v) => typeof v === 'string' && v.length < 64 && CSS.supports('color', v);
+      const lookButtons = document.querySelectorAll('.looks button');
 
-      function cleanTheme(t) {
-        if (!t || typeof t !== 'object' || !okColor(t.background) || !okColor(t.text)) return null;
+      function currentStyle() {
+        const root = document.documentElement;
         return {
-          background: t.background,
-          text: t.text,
-          border: okColor(t.border) ? t.border : null,
-          accent: okColor(t.accent) ? t.accent : null,
-          scheme: t.scheme === 'light' ? 'light' : t.scheme === 'dark' ? 'dark' : null,
+          skin: root.classList.contains('skin-legacy') ? 'legacy' : 'neo',
+          mode: root.classList.contains('theme-light') ? 'light' : 'dark',
         };
       }
-
-      function applyTheme(theme) {
-        const root = document.documentElement.style;
-        const set = (name, v) => (v ? root.setProperty(name, v) : root.removeProperty(name));
-        set('--bar-bg', theme && theme.background);
-        set('--bar-ink', theme && theme.text);
-        set('--bar-line', theme && theme.border);
-        set('--bar-accent', theme && theme.accent);
-        if (theme && theme.scheme) document.documentElement.style.colorScheme = theme.scheme;
-        else document.documentElement.style.removeProperty('color-scheme');
-        themeColor.content = (theme && theme.background) || DEFAULT_THEME_COLOR;
+      function sendStyle(entry) {
+        try { entry.iframe.contentWindow.postMessage({ type: 'moshly:style', style: currentStyle() }, entry.origin); } catch (_) {}
       }
-
-      function rememberedTheme(slug) {
-        try { return cleanTheme(JSON.parse(localStorage.getItem(THEME_KEY(slug)) || 'null')); } catch (_) { return null; }
+      function paintLook() {
+        const root = document.documentElement;
+        lookButtons.forEach((b) => {
+          const on = b.dataset.skin
+            ? root.classList.contains('skin-' + b.dataset.skin)
+            : root.classList.contains('theme-light') === (b.dataset.theme === 'light');
+          b.setAttribute('aria-pressed', String(on));
+        });
+        themeColor.content = getComputedStyle(document.querySelector('.bar')).backgroundColor || themeColor.content;
+        for (const e of live.values()) sendStyle(e);
       }
-
-      function setAppTheme(entry, raw) {
-        const theme = cleanTheme(raw);
-        if (!theme) return;
-        entry.theme = theme;
-        try { localStorage.setItem(THEME_KEY(entry.app.slug), JSON.stringify(theme)); } catch (_) {}
-        if (current === entry) applyTheme(theme);
-      }
+      // MoshlyPrefs.apply() calls these after it changes the page.
+      window.updateDashboardSkinUI = paintLook;
+      window.updateDashboardThemeUI = paintLook;
+      lookButtons.forEach((b) => b.addEventListener('click', () => {
+        if (b.getAttribute('aria-pressed') === 'true') return;
+        const choice = b.dataset.skin ? { skin: b.dataset.skin } : { theme: b.dataset.theme };
+        window.MoshlyPrefs.apply(choice);
+        window.MoshlyPrefs.save(shellUser, choice);
+        paintLook();
+      }));
+      // A choice made elsewhere (another tab, the launcher) shows up when the user comes back.
+      const recheckLook = () => {
+        if (document.visibilityState === 'hidden') return;
+        const before = JSON.stringify(currentStyle());
+        const here = window.MoshlyPrefs.local();
+        window.MoshlyPrefs.apply({ skin: here.skin, theme: here.theme });
+        if (JSON.stringify(currentStyle()) !== before) paintLook();
+      };
+      window.addEventListener('focus', recheckLook);
+      document.addEventListener('visibilitychange', recheckLook);
 
       // ── Messages from the apps ───────────────────────────────────────────
       window.addEventListener('message', (event) => {
@@ -476,7 +504,8 @@
         else if (type === 'moshly:switcher') openMenu();
         else if (type === 'moshly:reauth') load(entry);
         else if (type === 'moshly:quota-changed') refreshCredits();
-        else if (type === 'moshly:theme') setAppTheme(entry, event.data.theme);
+        else if (type === 'moshly:style-request') sendStyle(entry);
+        // moshly:theme (an app painting the bar) is ignored: the look is the Shell's.
       });
 
       // ── Start ────────────────────────────────────────────────────────────
@@ -485,11 +514,14 @@
         if (!ok) return;
 
         const params = new URLSearchParams(location.search);
+        paintLook();
         show(params.get('app') || '');
 
         try {
           const { ok: meOk, data } = await window.MoshlyAuth.authFetch('/me');
           if (meOk && data.user) {
+            shellUser = data.user;
+            window.MoshlyPrefs.syncFromServer(data.user);
             const layout = M.layout(data.user);
             myApps = [...layout.mainApps, ...layout.freeApps].filter((a) => !layout.blacklisted.includes(a.slug));
             renderMenu();
