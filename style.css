@@ -1755,6 +1755,19 @@ body::before {
   opacity: 0.8;
 }
 
+/* A button that reads as a link inside auth text */
+.auth-link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-accent-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.auth-link-btn:disabled { opacity: .5; cursor: default; }
+
 /* Forgot password panel */
 .auth-forgot-header {
   margin-bottom: 20px;
