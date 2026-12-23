@@ -46,6 +46,7 @@
     .label { font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: calc(var(--nb-font-tracking-label) * 1em); text-transform: uppercase; color: var(--nb-muted); }
 
     /* Header: heavy word + hand-written accent */
+    .back { display: inline-block; margin-bottom: var(--nb-space-xs); color: var(--nb-muted); font-weight: var(--nb-font-weight-strong); text-decoration: none; min-height: var(--nb-size-target); line-height: var(--nb-size-target); }
     header { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--nb-space-sm); margin-bottom: var(--nb-space-md); }
     .brand { font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: var(--nb-font-size-display); letter-spacing: calc(var(--nb-font-tracking-display) * 1em); line-height: .9; }
     .brand .script { display: inline-block; font-family: var(--nb-font-family-script); font-weight: 400; letter-spacing: 0; color: var(--nb-purple-ink); font-size: .55em; transform: rotate(-4deg) translateY(-.2em); margin-left: var(--nb-space-xs); }
@@ -121,7 +122,9 @@
     .does { color: var(--nb-muted); font-weight: var(--nb-font-weight-strong); }
     .does b { color: var(--nb-ink); }
     .bio { line-height: 1.5; font-size: calc(var(--nb-font-size-body) * 1.1); }
-    .stamp { position: absolute; top: var(--nb-space-xl); z-index: 3; font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: var(--nb-font-size-value); padding: var(--nb-space-xs) var(--nb-space-md); border-radius: var(--nb-radius-control); opacity: 0; color: var(--nb-on); box-shadow: var(--nb-shadow-sm); }
+    .stamp { position: absolute; top: 15%; z-index: 3; display: flex; flex-direction: column; font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: var(--nb-font-size-value); line-height: 1; padding: var(--nb-space-sm) var(--nb-space-md); border: var(--nb-border-width) solid var(--nb-line); border-radius: var(--nb-radius-control); opacity: 0; color: var(--nb-on); box-shadow: var(--nb-shadow-sm); pointer-events: none; transition: opacity .12s ease; }
+    .stamp small { margin-top: var(--nb-space-xs); font-family: inherit; font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: calc(var(--nb-font-tracking-label) * 1em); text-transform: uppercase; }
+    .stamp.armed { outline: var(--nb-border-width) solid var(--nb-on); }
     .stamp.yes { left: var(--nb-space-md); background: var(--nb-lime); transform: rotate(-8deg); }
     .stamp.no { right: var(--nb-space-md); background: var(--nb-red); transform: rotate(8deg); }
 
@@ -129,6 +132,9 @@
     .swipe-buttons .act { display: flex; flex-direction: column; align-items: center; gap: var(--nb-space-xs); }
     .swipe-buttons button { width: 68px; height: 68px; min-height: 68px; padding: 0; font-size: var(--nb-font-size-value); background: var(--nb-card); box-shadow: var(--nb-shadow-md); }
     .swipe-buttons button.primary { background: var(--nb-lime); }
+    .swipe-hint { display: flex; justify-content: space-between; gap: var(--nb-space-md); margin: 0 0 var(--nb-space-md); font-size: var(--nb-font-size-label); color: var(--nb-muted); }
+    .swipe-hint > span:last-child { text-align: right; }
+    .swipe-hint b { color: var(--nb-ink); }
     .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--nb-space-sm); border: var(--nb-border-width) dashed var(--nb-line-strong); border-radius: var(--nb-radius-block); padding: var(--nb-space-lg); }
     .empty strong { font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: var(--nb-font-size-value); }
 
@@ -166,6 +172,7 @@
   <div class="wrap">
     <header>
       <div>
+        <a class="back" href="/launcher" id="back-link">← Moshly</a>
         <div class="brand">Patch<span class="script">find your people</span></div>
         <span class="label demo-tag hidden" id="demo-tag">Demo · fake people, nothing saved</span>
       </div>
@@ -240,9 +247,11 @@
 
     <!-- Deck -->
     <section id="view-deck" class="hidden" aria-label="People for you">
+      <p class="swipe-hint" id="swipe-hint"><span><b>← Not interested</b><br>hidden <span id="hint-pass">for a month</span></span><span><b>Maybe →</b><br>to your private shortlist</span></p>
+
       <div class="deck" id="deck"></div>
       <div class="swipe-buttons" id="swipe-buttons">
-        <div class="act"><button type="button" id="btn-pass" aria-label="Not interested">✕</button><span class="label">Nope</span></div>
+        <div class="act"><button type="button" id="btn-pass" aria-label="Not interested">✕</button><span class="label">Not interested</span></div>
         <div class="act"><button type="button" id="btn-like" class="primary" aria-label="Maybe: add to shortlist">★</button><span class="label">Maybe</span></div>
       </div>
     </section>
@@ -422,13 +431,16 @@
       const el = make('article', { className: 'card' });
       el.setAttribute('aria-label', c.name);
       // Swiping right = maybe (lime stamp), left = nope (red stamp).
-      el.append(make('span', { className: 'stamp yes', textContent: 'MAYBE' }), make('span', { className: 'stamp no', textContent: 'NOPE' }));
+      const yesStamp = make('span', { className: 'stamp yes', textContent: 'MAYBE ★' });
+      yesStamp.append(make('small', { textContent: 'to your shortlist' }));
+      const noStamp = make('span', { className: 'stamp no', textContent: 'NOT FOR ME' });
+      noStamp.append(make('small', { textContent: 'hidden ' + passText() }));
+      el.append(yesStamp, noStamp);
 
       // Poster top: picture or giant initials on purple, name and city on it.
       const hero = make('div', { className: 'hero' + (c.pic ? ' has-pic' : '') });
       if (c.pic) hero.append(make('img', { src: c.pic, alt: '', referrerPolicy: 'no-referrer' }));
       else hero.append(make('span', { className: 'initials', textContent: initialsOf(c.name), ariaHidden: 'true' }));
-      if (c.mutual) hero.append(make('span', { className: 'badge', textContent: 'Looking for you too' }));
       const who = make('div', { className: 'who' });
       who.append(make('div', { className: 'name', textContent: c.name }), make('div', { className: 'city', textContent: CITIES[c.city] || c.city }));
       hero.append(who);
@@ -458,13 +470,19 @@
       return el;
     }
 
+    function passText() {
+      return { week: 'for a week', month: 'for a month', year: 'for a year', forever: 'for good' }[profile && profile.passFor] || 'for a month';
+    }
+
     function renderDeck() {
       const deck = $('deck');
       deck.replaceChildren();
       $('swipe-buttons').classList.toggle('hidden', !cards.length);
+      $('swipe-hint').classList.toggle('hidden', !cards.length);
+      $('hint-pass').textContent = passText();
       if (!cards.length) {
         const e = document.createElement('div'); e.className = 'empty';
-        e.innerHTML = '<strong>No one new for now.</strong><span class="muted">Patch is starting city by city. Come back soon, or look for more roles in your profile.</span>';
+        e.innerHTML = '<strong>No one new for now.</strong><span class="muted">You only see people who do what you look for and look for what you do. Patch is starting city by city: come back soon, or add roles in your profile.</span>';
         deck.append(e);
         return;
       }
@@ -515,31 +533,44 @@
       if (e.key === 'ArrowLeft') decide('pass');
     });
 
+    // Swipe: nothing moves until the finger has gone 14px sideways (so taps and
+    // scrolls never count); the card follows at 70% of the finger, and only a
+    // drag past 40% of the card width (at least 150px) decides. The stamp shows
+    // what will happen and gets an outline once letting go would decide it.
     function attachSwipe(el, c) {
-      let startX = 0, startY = 0, dx = 0, dragging = false;
+      const DEAD = 14;
+      let startX = 0, startY = 0, dx = 0, dragging = false, moving = false;
       const yes = el.querySelector('.stamp.yes'), no = el.querySelector('.stamp.no');
+      const limit = () => Math.max(150, el.offsetWidth * 0.4);
+      const reset = () => { el.style.transform = ''; for (const s of [yes, no]) { s.style.opacity = '0'; s.classList.remove('armed'); } };
       el.addEventListener('pointerdown', (e) => {
         if (e.target.closest('button') || cards[0] !== c) return;
-        dragging = true; startX = e.clientX; startY = e.clientY; dx = 0;
-        el.setPointerCapture(e.pointerId); el.classList.add('dragging');
+        dragging = true; moving = false; startX = e.clientX; startY = e.clientY; dx = 0;
+        el.setPointerCapture(e.pointerId);
       });
       el.addEventListener('pointermove', (e) => {
         if (!dragging) return;
-        dx = e.clientX - startX;
-        const dy = (e.clientY - startY) * 0.2;
-        el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
-        const clamp = (v) => String(Math.max(0, Math.min(1, v / 100)));
-        yes.style.opacity = clamp(dx);
-        no.style.opacity = clamp(-dx);
+        const rawX = e.clientX - startX, rawY = e.clientY - startY;
+        if (!moving) {
+          if (Math.abs(rawX) < DEAD) return;
+          if (Math.abs(rawY) > Math.abs(rawX)) { dragging = false; return; }
+          moving = true; el.classList.add('dragging');
+        }
+        dx = (rawX - Math.sign(rawX) * DEAD) * 0.7;
+        el.style.transform = `translate(${dx}px, ${rawY * 0.1}px) rotate(${dx / 24}deg)`;
+        const lim = limit() * 0.7;
+        const paint = (s, v) => { s.style.opacity = String(Math.max(0, Math.min(1, v / lim)) * 0.85 + (v >= lim ? 0.15 : 0)); s.classList.toggle('armed', v >= lim); };
+        paint(yes, dx); paint(no, -dx);
       });
       const end = () => {
         if (!dragging) return;
         dragging = false; el.classList.remove('dragging');
-        if (Math.abs(dx) > 100) decide(dx > 0 ? 'maybe' : 'pass');
-        else { el.style.transform = ''; yes.style.opacity = '0'; no.style.opacity = '0'; }
+        if (moving && Math.abs(dx) >= limit() * 0.7) decide(dx > 0 ? 'maybe' : 'pass');
+        else reset();
+        moving = false; dx = 0;
       };
       el.addEventListener('pointerup', end);
-      el.addEventListener('pointercancel', end);
+      el.addEventListener('pointercancel', () => { dragging = false; moving = false; el.classList.remove('dragging'); reset(); });
     }
 
     // ── Match dialog and contacts ─────────────────────────
@@ -610,7 +641,7 @@
         const el = personRow(m);
         if (m.contacts) { const ct = make('div', { className: 'contacts' }); ct.append(...contactLinks(m.contacts)); el.append(ct); }
         const actions = make('div', { className: 'actions' });
-        const pass = make('button', { type: 'button', textContent: 'Nope' });
+        const pass = make('button', { type: 'button', textContent: 'Not interested' });
         const want = make('button', { type: 'button', className: 'primary', textContent: 'Want it' });
         const move = async (decision) => {
           want.disabled = pass.disabled = true;
