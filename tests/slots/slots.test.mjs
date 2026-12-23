@@ -52,7 +52,7 @@ const access = (now, over = {}) => S.getAppAccess(env, { userId: 'u', role: 'use
 const peek = async (app, now, connected = []) =>
   S.startPeek(env, { userId: 'u', app, connected, access: await access(now, { connected }) }, now);
 
-test('a removed app stays locked and keeps its slot until the cycle ends', async () => {
+test('a removed app frees its slot at once and is locked until the cycle ends', async () => {
   const current = ['quote', 'run', 'rank', 'tonic'];
   const removed = S.planAppChange({ current, wanted: ['run', 'rank', 'tonic'], slots: 3, locks: [] });
   assert.deepEqual(removed.toLock, ['quote']);
@@ -60,17 +60,20 @@ test('a removed app stays locked and keeps its slot until the cycle ends', async
 
   const { locks, open } = await access(DEC_10, { connected: removed.list });
   assert.deepEqual(open, ['run', 'rank']);
-  const change = (wanted) => S.planAppChange({ current: removed.list, wanted: [...removed.list, wanted], slots: 3, locks });
-  assert.equal(change('quote').error.error, 'app_locked');
-  assert.equal(change('days').error.error, 'app_slots_exceeded');
-  assert.ok(change('hz').list); // free apps have no rules
+  const change = (from, app) => S.planAppChange({ current: from, wanted: [...from, app], slots: 3, locks });
+  assert.equal(change(removed.list, 'quote').error.error, 'app_locked');
+  const swapped = change(removed.list, 'days');
+  assert.deepEqual((await access(DEC_10, { connected: swapped.list })).open, ['run', 'rank', 'days']);
+  assert.equal(change(swapped.list, 'merchpad').error.error, 'app_slots_exceeded');
+  assert.ok(change(swapped.list, 'hz').list); // free apps have no rules
 
   assert.deepEqual((await access(JAN_1, { connected: removed.list })).locks, []);
 });
 
-test('swapping two apps in one change is refused', () => {
+test('swapping two apps in one change locks the one that leaves', () => {
   const r = S.planAppChange({ current: ['quote', 'run', 'rank'], wanted: ['quote', 'run', 'days'], slots: 3, locks: [] });
-  assert.equal(r.error.error, 'app_slots_exceeded');
+  assert.deepEqual(r.list, ['quote', 'run', 'days']);
+  assert.deepEqual(r.toLock, ['rank']);
 });
 
 test('after a downgrade only the oldest apps open, and removing an extra one locks nothing', async () => {

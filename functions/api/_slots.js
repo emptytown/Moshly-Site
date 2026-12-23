@@ -1,8 +1,8 @@
 // Slot rules for paid apps. The only place they live; the dashboard only shows them.
 //
-// 1. A paid app connected to a slot holds it until the end of the billing cycle.
-//    Taken out before that, the app is locked and the slot stays taken until then.
-//    Its data is kept.
+// 1. A paid app taken out of its slot frees the slot at once, for any other app. The
+//    app itself is locked until the billing cycle ends: it cannot go into any slot,
+//    Peek included. Its data is kept.
 // 2. The Peek slot: one paid app at a time, 24 hours, on any plan. When it ends (time
 //    or removed) that app cannot be peeked again until the cycle ends, and what was
 //    created during the peek is wiped. Connecting the app to a paid slot is always
@@ -31,8 +31,8 @@ export function parseAppList(json) {
 }
 
 // Paid apps that open, oldest first: after a downgrade the extra ones stay closed.
-function openPaidApps(connected, slots, locks) {
-  return connected.filter(isPaid).slice(0, Math.max(0, slots - locks.length));
+function openPaidApps(connected, slots) {
+  return connected.filter(isPaid).slice(0, slots);
 }
 
 /**
@@ -59,11 +59,9 @@ export function planAppChange({ current, wanted, slots, locks, unlimited = false
   }
 
   // Extra apps after a downgrade were closed already: removing them locks nothing.
-  const open = openPaidApps(current, slots, locks);
+  const open = openPaidApps(current, slots);
   const toLock = open.filter((slug) => !wanted.includes(slug));
-  const used = list.filter(isPaid).length + locks.length + toLock.length;
-  if (added.some(isPaid) && used > slots) {
-    const plural = slots === 1 ? '' : 's';
+  if (added.some(isPaid) && list.filter(isPaid).length > slots) {
     return {
       status: 403,
       error: {
@@ -71,9 +69,7 @@ export function planAppChange({ current, wanted, slots, locks, unlimited = false
         slots,
         message: slots === 0
           ? 'Your plan has no slots for paid apps. Upgrade your plan to connect them.'
-          : locks.length + toLock.length > 0
-            ? `Your plan has ${slots} slot${plural} for paid apps. The slot of an app you removed is free again in the next billing cycle.`
-            : `Your plan has ${slots} slot${plural} for paid apps.`,
+          : `Your plan has ${slots} slot${slots === 1 ? '' : 's'} for paid apps.`,
       },
     };
   }
@@ -101,7 +97,7 @@ export async function getAppAccess(env, { userId, role, plan, connected }, now =
   const active = peeks.find((p) => p.ended_at === null);
   return {
     cycleEndsAt: cycleEnd(now),
-    open: role === 'god' ? connected.filter(isPaid) : openPaidApps(connected, paidAppSlots(plan, role), locks),
+    open: role === 'god' ? connected.filter(isPaid) : openPaidApps(connected, paidAppSlots(plan, role)),
     locks,
     peek: active ? { app: active.app, endsAt: active.ends_at } : null,
     peeked: peeks

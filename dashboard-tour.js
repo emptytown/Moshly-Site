@@ -30,7 +30,7 @@
             targets: ['.db-sidebar .db-nav-btn[onclick^="openAppConnectorModal"]', '#dbMobMenuBtn'],
             mobileTitle: 'App Connector (in the menu)',
             title: 'App Connector',
-            body: 'Choose which apps fill your slots. Switch an app on to add it, off to free the slot for another.'
+            body: 'Choose which apps fill your slots. Switch an app on to add it, off to free the slot for another. A paid app you switch off stays locked until the next month.'
         },
         {
             targets: ['#pdfs'],

@@ -1,6 +1,6 @@
 -- Slot rules for paid apps (functions/api/_slots.js). Apply before deploying the code that reads them.
 
--- A paid app taken out of its slot: the slot stays taken and the app stays locked until the cycle ends.
+-- A paid app taken out of its slot: the slot is free at once, the app stays locked until the cycle ends.
 CREATE TABLE IF NOT EXISTS app_locks (
   user_id TEXT NOT NULL,
   app TEXT NOT NULL,

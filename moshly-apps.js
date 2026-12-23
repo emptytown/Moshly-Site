@@ -119,7 +119,7 @@
     }
 
     // Slot rules come from the server (user.appAccess in GET /api/me, see functions/api/_slots.js).
-    // Locked: taken out of its slot in this billing cycle; the slot stays taken until it ends.
+    // Locked: taken out of its slot in this billing cycle, and unusable until it ends.
     function lockedApps(user) {
         return Array.isArray(user?.appAccess?.locks) ? user.appAccess.locks : [];
     }
@@ -143,8 +143,7 @@
      */
     function layout(user) {
         const slugs = activeSlugs(user);
-        const locked = lockedApps(user).map(l => l.app).filter(slug => !slugs.includes(slug));
-        const active = CATALOG.filter(a => slugs.includes(a.slug) || locked.includes(a.slug));
+        const active = CATALOG.filter(a => slugs.includes(a.slug));
         const mainApps = active.filter(a => a.type !== 'Free');
         const freeApps = active.filter(a => a.type === 'Free');
         const plan = planOf(user);
@@ -165,7 +164,7 @@
             plan, totalSlots, mainApps, freeApps, emptyMain, emptyFree,
             peekApp: findApp(user?.peek_app),
             peekEndsAt: user?.appAccess?.peek?.endsAt ?? null,
-            blacklisted: locked, overPlan: overPlanSlugs(user)
+            overPlan: overPlanSlugs(user)
         };
     }
 

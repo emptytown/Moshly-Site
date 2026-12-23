@@ -492,7 +492,7 @@
           if (meOk && data.user) {
             const layout = M.layout(data.user);
             myApps = [...layout.mainApps, ...layout.freeApps, ...(layout.peekApp ? [layout.peekApp] : [])]
-              .filter((a) => !layout.blacklisted.includes(a.slug) && !layout.overPlan.includes(a.slug));
+              .filter((a) => !layout.overPlan.includes(a.slug));
             renderMenu();
           }
         } catch (err) {

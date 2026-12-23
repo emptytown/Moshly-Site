@@ -4,8 +4,8 @@
  */
 
 // --- App slots: connect, disconnect and the Peek slot ---
-// The rules are on the server (functions/api/_slots.js). A paid app holds its slot until the
-// billing cycle ends, so connecting, disconnecting and peeking ask for confirmation first.
+// The rules are on the server (functions/api/_slots.js). A paid app taken out of
+// its slot is locked until the billing cycle ends, so these changes ask for confirmation first.
 
 function formatCycleDate(ms) {
     return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -56,7 +56,7 @@ window.openAppDisconnectModal = function(appSlug) {
         title: `Disconnect ${app.name}?`,
         text: overPlan
             ? 'This app is over your plan\'s slots. Your data is kept.'
-            : `You can connect it again on ${cycleEndText()}, and its slot stays taken until then. Your data is kept.`,
+            : `Its slot is free for another app now. You can use ${app.name} again on ${cycleEndText()}. Your data is kept.`,
         confirmLabel: 'Disconnect App',
         danger: true,
         onConfirm: () => toggleAppConnection(appSlug, false),
@@ -70,7 +70,7 @@ window.requestAppToggle = function(appSlug, connect) {
     if (!connect) return openAppDisconnectModal(appSlug);
     openAppActionModal({
         title: `Connect ${app.name}?`,
-        text: `It takes one of your slots until ${cycleEndText()}.`,
+        text: `It takes one of your slots. If you disconnect it, you can't use it again until ${cycleEndText()}.`,
         confirmLabel: 'Connect App',
         onConfirm: () => toggleAppConnection(appSlug, true),
     });
@@ -894,14 +894,11 @@ function updateAppsUI(user) {
     const appLayout = window.MoshlyApps.layout(user);
     const activeMainApps = appLayout.mainApps;
     const activeFreeApps = appLayout.freeApps;
-    const blacklistedApps = appLayout.blacklisted;
 
     let appsHtml = activeMainApps.map(app => {
         const isNew = window._newApps && window._newApps.includes(app.slug);
-        const isBlacklisted = blacklistedApps.includes(app.slug);
         const isOverPlan = appLayout.overPlan.includes(app.slug);
-        const isClosed = isBlacklisted || isOverPlan;
-        const slotClass = isClosed
+        const slotClass = isOverPlan
             ? 'db-app-slot db-app-slot--blacklisted'
             : isNew ? 'db-app-slot db-app-slot--new' : 'db-app-slot';
         const linkAttr = window.MoshlyApps.shellUrlFor?.(app.url)
@@ -910,7 +907,7 @@ function updateAppsUI(user) {
             ? `href="javascript:void(0)" onclick="window.launchApp('${app.url}')"`
             : `href="${app.url}"`;
 
-        const disconnectBtn = isBlacklisted ? '' : `
+        const disconnectBtn = `
             <button class="db-app-disconnect-btn" onclick="event.preventDefault(); event.stopPropagation(); openAppDisconnectModal('${app.slug}')" title="Disconnect app">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -919,10 +916,10 @@ function updateAppsUI(user) {
             </button>
         `;
 
-        const statusText = isBlacklisted ? `Locked until ${cycleEndText()}` : isOverPlan ? 'Over your plan' : 'Live';
+        const statusText = isOverPlan ? 'Over your plan' : 'Live';
 
         return `
-            <a ${isBlacklisted ? 'href="javascript:void(0)"' : isOverPlan ? 'href="/pricing"' : linkAttr} class="${slotClass}">
+            <a ${isOverPlan ? 'href="/pricing"' : linkAttr} class="${slotClass}">
                 ${disconnectBtn}
                 <div class="db-app-slot-top">
                     <div class="db-app-slot-icon">
@@ -935,8 +932,8 @@ function updateAppsUI(user) {
                 </div>
                 <div class="db-app-slot-desc">${app.description}</div>
                 <div class="db-app-slot-action">
-                    <button class="db-app-slot-btn" type="button" ${isBlacklisted ? 'disabled' : ''}>
-                        ${isBlacklisted ? 'Locked' : isOverPlan ? 'Upgrade' : 'Use App'}
+                    <button class="db-app-slot-btn" type="button">
+                        ${isOverPlan ? 'Upgrade' : 'Use App'}
                     </button>
                 </div>
             </a>
@@ -1075,18 +1072,17 @@ function updateAppConnectorUI(user) {
     
     const usedSlots = uniqueUsageSlugs.filter(slug => !normalizedFreeSlugs.includes(slug)).length;
     const locks = window.MoshlyApps.lockedApps(user);
-    const takenSlots = usedSlots + locks.length; // a removed app keeps its slot until the cycle ends
-    const remainingSlots = Math.max(0, totalSlots - takenSlots);
+    const remainingSlots = Math.max(0, totalSlots - usedSlots);
 
     if (infoEl) {
         infoEl.innerHTML = `
             <div class="db-connector-info-card">
                 <div class="db-connector-info-header">
                     <span class="db-connector-info-plan-tag">${plan.toUpperCase()} PLAN</span>
-                    <span class="db-connector-info-usage">${takenSlots} / ${totalSlots} Slots used</span>
+                    <span class="db-connector-info-usage">${usedSlots} / ${totalSlots} Slots used</span>
                 </div>
                 <div class="db-connector-info-bar">
-                    <div class="db-connector-info-fill" style="width: ${totalSlots > 0 ? Math.min(100, (takenSlots / totalSlots) * 100) : 0}%"></div>
+                    <div class="db-connector-info-fill" style="width: ${totalSlots > 0 ? Math.min(100, (usedSlots / totalSlots) * 100) : 0}%"></div>
                 </div>
                 <div class="db-connector-info-footer">
                     ${remainingSlots > 0 

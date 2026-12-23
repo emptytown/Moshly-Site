@@ -500,8 +500,8 @@
           </div>
           <span class="app-icon-label">${app.name}</span>`;
 
-        if (isSoon || badge === 'Locked') {
-          return `<div class="app-icon-item app-icon-item--soon" title="${badge === 'Locked' ? 'Locked until next cycle' : 'Coming soon'}">${iconInner}</div>`;
+        if (isSoon) {
+          return `<div class="app-icon-item app-icon-item--soon" title="Coming soon">${iconInner}</div>`;
         }
         if (badge === 'Upgrade') {
           return `<a class="app-icon-item app-icon-item--soon" href="/pricing" title="Over your plan's slots">${iconInner}</a>`;
@@ -542,7 +542,7 @@
 
         // 1. Plan apps (+ empty plan slots)
         let appsHtml = layout.mainApps
-          .map((a) => buildIconHTML(a, layout.blacklisted.includes(a.slug) ? 'Locked' : layout.overPlan.includes(a.slug) ? 'Upgrade' : null))
+          .map((a) => buildIconHTML(a, layout.overPlan.includes(a.slug) ? 'Upgrade' : null))
           .join('');
         for (let i = 0; i < layout.emptyMain; i++) appsHtml += buildEmptySlotHTML('Connect App');
         appsGrid.innerHTML = appsHtml;
