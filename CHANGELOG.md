@@ -5,7 +5,7 @@
 - **Logged out for a passing error**: a rate limit (429), server error or 409 while refreshing no longer logs the person out; only a 401 does.
 - **Confirmation email that fails to send**: sign-up, login, refresh and verify said the email was sent even when it was not. They now say it could not be sent (`emailSent: false` from `/api/register`), and the next login sends a new link at once instead of after an hour.
 - **500 answers**: non-text email, password or token, and a double sign-up submit, now answer 400 or 409. "Forgot password" answers the same for known and unknown addresses when the email provider is unreachable.
-- Tests: `node --test tests/auth-client.test.mjs`. `CACHE_VERSION` `v38`.
+- Tests: `node --test tests/auth-client.test.mjs`. `CACHE_VERSION` `v40`.
 
 ## 2026-12-09 (Tonic)
 - **New free app: Tonic**: key, scale, chords, BPM and loudness in the browser. Catalog entry in `moshly-apps.js` (`Free`, `https://tonic.moshly.io`, `shell: true`, `entry: '/auth/callback'`), signing in like Days: the browser verifies the SSO token (`/api/auth/sso/verify`, `https://tonic.moshly.io` added to `_cors.js`) and reads `user.plan`. Tonic always sits in a free slot; on a paid plan that free slot gets the Complicated look as a bonus (no paid slot used), on free it shows Simplified. New icons `assets/neo-brut-icons/tonic.png` and `assets/moshly-tonic-logo-svg.svg`. Added to `/apps`, the homepage app strip (now 8 columns, 4 on phones), the launcher colours and the news. `CACHE_VERSION` `v31`. `APP_TIERS` in `_plans.js`: `tonic: 'free'`, so `sso/token` signs anyone in to it.
