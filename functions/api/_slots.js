@@ -53,7 +53,7 @@ export function planAppChange({ current, wanted, slots, locks, unlimited = false
         error: 'app_locked',
         app: lock.app,
         until: lock.until,
-        message: 'You removed this app in this billing cycle. You can connect it again when the next one starts.',
+        message: 'You removed this tool in this billing cycle. You can connect it again when the next one starts.',
       },
     };
   }
@@ -68,8 +68,8 @@ export function planAppChange({ current, wanted, slots, locks, unlimited = false
         error: 'app_slots_exceeded',
         slots,
         message: slots === 0
-          ? 'This app is not in the Free plan. Upgrade your plan to connect it.'
-          : `Your plan includes ${slots} apps. Take one out or upgrade to connect another.`,
+          ? 'This tool is not in the Free plan. Upgrade your plan to connect it.'
+          : `Your plan includes ${slots} tools. Take one out or upgrade to connect another.`,
       },
     };
   }
@@ -111,14 +111,14 @@ export async function getAppAccess(env, { userId, role, plan, connected }, now =
 /** Puts an app in the Peek slot. Returns { peek } or { error, message, status }. */
 export async function startPeek(env, { userId, app, connected, access }, now = Date.now()) {
   const refuse = (status, error, message) => ({ status, error, message });
-  if (!isPaid(app)) return refuse(400, 'not_a_paid_app', 'This app is free: connect it and use it as long as you like.');
-  if (connected.includes(app)) return refuse(409, 'already_connected', 'This app is already connected.');
-  if (access.peek) return refuse(409, 'peek_in_use', 'You are already trying an app. Take it out of the Peek slot first.');
+  if (!isPaid(app)) return refuse(400, 'not_a_paid_app', 'This tool is free: connect it and use it as long as you like.');
+  if (connected.includes(app)) return refuse(409, 'already_connected', 'This tool is already connected.');
+  if (access.peek) return refuse(409, 'peek_in_use', 'You are already trying a tool. Take it out of Peek first.');
   if (access.locks.some((l) => l.app === app)) {
-    return refuse(423, 'app_locked', 'You removed this app in this billing cycle. You can use it again when the next one starts.');
+    return refuse(423, 'app_locked', 'You removed this tool in this billing cycle. You can use it again when the next one starts.');
   }
   if (access.peeked.some((p) => p.app === app)) {
-    return refuse(423, 'already_peeked', 'You already tried this app in this billing cycle. Add it to your plan to keep using it.');
+    return refuse(423, 'already_peeked', 'You already tried this tool in this billing cycle. Add it to your plan to keep using it.');
   }
 
   const db = env.MOSHLY_DB;
@@ -137,7 +137,7 @@ export async function startPeek(env, { userId, app, connected, access }, now = D
     ]);
   } catch (err) {
     // The unique index allows one active peek: another request got there first.
-    if (/UNIQUE/i.test(String(err?.message))) return refuse(409, 'peek_in_use', 'You are already trying an app.');
+    if (/UNIQUE/i.test(String(err?.message))) return refuse(409, 'peek_in_use', 'You are already trying a tool.');
     throw err;
   }
   return { peek };

@@ -37,10 +37,10 @@
   ],
   "shortcuts": [
     {
-      "name": "My Apps",
-      "short_name": "Apps",
+      "name": "My Tools",
+      "short_name": "Tools",
       "url": "/launcher",
-      "description": "Launch your connected Moshly apps",
+      "description": "Launch your connected Moshly tools",
       "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }]
     },
     {

@@ -322,13 +322,13 @@
 
     <a class="pending-alert" id="launcherPendingAlert" href="/dashboard?open_connector=1" hidden aria-live="polite">
       <span>🕐</span>
-      <span id="launcherPendingAlertText">App change pending…</span>
+      <span id="launcherPendingAlertText">Tool change pending…</span>
       <span class="pending-alert-cta">Manage →</span>
     </a>
 
     <!-- Plan Apps -->
     <div class="icon-section" id="mainAppsSection">
-      <div class="section-label">My Apps</div>
+      <div class="section-label">My Tools</div>
       <div class="icon-grid" id="dbAppsGrid"></div>
     </div>
 
@@ -504,7 +504,7 @@
           return `<div class="app-icon-item app-icon-item--soon" title="Coming soon">${iconInner}</div>`;
         }
         if (badge === 'Upgrade') {
-          return `<a class="app-icon-item app-icon-item--soon" href="/pricing" title="Your plan has no room for this app">${iconInner}</a>`;
+          return `<a class="app-icon-item app-icon-item--soon" href="/pricing" title="Your plan has no room for this tool">${iconInner}</a>`;
         }
         // Browshly: apps that run inside the Moshly frame stay on moshly.io.
         const shellUrl = window.MoshlyApps.shellUrlFor?.(app.url);
@@ -544,13 +544,13 @@
         let appsHtml = layout.mainApps
           .map((a) => buildIconHTML(a, layout.overPlan.includes(a.slug) ? 'Upgrade' : null))
           .join('');
-        for (let i = 0; i < layout.emptyMain; i++) appsHtml += buildEmptySlotHTML('Connect App');
+        for (let i = 0; i < layout.emptyMain; i++) appsHtml += buildEmptySlotHTML('Connect Tool');
         appsGrid.innerHTML = appsHtml;
 
         // 2. Free apps — always visible, like the dashboard
         if (freeGrid && freeSection) {
           let freeHtml = layout.freeApps.map((a) => buildIconHTML(a, null)).join('');
-          for (let i = 0; i < layout.emptyFree; i++) freeHtml += buildEmptySlotHTML('Connect App');
+          for (let i = 0; i < layout.emptyFree; i++) freeHtml += buildEmptySlotHTML('Connect Tool');
           freeGrid.innerHTML = freeHtml;
           freeSection.hidden = false;
         }
@@ -559,7 +559,7 @@
         if (peekGrid && peekSection) {
           peekGrid.innerHTML = layout.peekApp
             ? buildIconHTML(layout.peekApp, 'Peek')
-            : buildEmptySlotHTML('Try an App');
+            : buildEmptySlotHTML('Try a Tool');
           peekSection.hidden = false;
         }
       }
@@ -602,7 +602,7 @@
             grid.innerHTML = '';
             const msg = document.createElement('p');
             msg.className = 'launcher-error';
-            msg.textContent = `Could not show your apps (${err && err.message ? err.message : err}). Open the Dashboard or try again.`;
+            msg.textContent = `Could not show your tools (${err && err.message ? err.message : err}). Open the Dashboard or try again.`;
             grid.appendChild(msg);
           }
         }
@@ -650,13 +650,13 @@
 
           const label = formatTimeLeft(pending.effective_at);
           if (!label) return;
-          textEl.textContent = `App change in ${label}`;
+          textEl.textContent = `Tool change in ${label}`;
           alertEl.hidden = false;
 
           setInterval(() => {
             const l = formatTimeLeft(pending.effective_at);
             if (!l) { alertEl.hidden = true; return; }
-            textEl.textContent = `App change in ${l}`;
+            textEl.textContent = `Tool change in ${l}`;
           }, 30000);
         } catch (_) {}
       })();

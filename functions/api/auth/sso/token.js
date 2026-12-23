@@ -17,10 +17,10 @@ async function requestedApp(request) {
     try { body = JSON.parse(text); } catch { return { error: 'invalid_body', message: 'Invalid request body' }; }
   }
   if (body?.app === undefined || body?.app === null || body.app === '') {
-    return { error: 'missing_app', message: 'Say which app the sign-in is for' };
+    return { error: 'missing_app', message: 'Say which tool the sign-in is for' };
   }
   const app = normalizeAppSlug(body.app);
-  return APP_TIERS[app] ? { app } : { error: 'unknown_app', message: 'Unknown app' };
+  return APP_TIERS[app] ? { app } : { error: 'unknown_app', message: 'Unknown tool' };
 }
 
 // A paid app needs a paid plan with that app connected (a slot), or to be in the
@@ -86,11 +86,11 @@ export async function onRequestPost({ request, env }) {
         error: access.error,
         app,
         message: access.error === 'plan_required'
-          ? 'This app is part of the paid plans. Upgrade your plan to open it.'
+          ? 'This tool is part of the paid plans. Upgrade your plan to open it.'
           : access.error === 'app_not_connected'
-            ? 'Connect this app in your dashboard to open it.'
+            ? 'Connect this tool in your dashboard to open it.'
           : access.error === 'over_plan_slots'
-            ? 'You have more apps connected than your plan includes. Upgrade your plan to open this one.'
+            ? 'You have more tools connected than your plan includes. Upgrade your plan to open this one.'
             : 'Unauthorized'
       }), {
         status: access.error === 'unauthorized' ? 401 : 403,

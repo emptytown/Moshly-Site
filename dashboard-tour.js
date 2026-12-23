@@ -19,28 +19,28 @@
     const STEPS = [
         {
             title: 'Welcome to your dashboard',
-            body: 'One Moshly account opens every app. Here is a 30-second look at where things live.'
+            body: 'One Moshly account opens every tool. Here is a 30-second look at where things live.'
         },
         {
             targets: ['#apps'],
-            title: 'Your apps',
-            body: 'Your plan\u2019s apps and the free ones are all here. Tap an app to open it \u2014 you are already signed in.'
+            title: 'Your tools',
+            body: 'Your plan\u2019s tools and the free ones are all here. Tap a tool to open it \u2014 you are already signed in.'
         },
         {
             targets: ['.db-sidebar .db-nav-btn[onclick^="openAppConnectorModal"]', '#dbMobMenuBtn'],
-            mobileTitle: 'App Connector (in the menu)',
-            title: 'App Connector',
-            body: 'Choose the apps in your plan. Switch one on to add it, or off to make room for another. An app you take out of your plan stays locked until the next month.'
+            mobileTitle: 'Tool Connector (in the menu)',
+            title: 'Tool Connector',
+            body: 'Choose the tools in your plan. Switch one on to add it, or off to make room for another. A tool you take out of your plan stays locked until the next month.'
         },
         {
             targets: ['#pdfs'],
             title: 'AI credits and PDF exports',
-            body: 'Every app draws from this one balance. It resets at the start of each month.'
+            body: 'Every tool draws from this one balance. It resets at the start of each month.'
         },
         {
             targets: ['#projects-section'],
             title: 'Projects',
-            body: 'A project is the band, artist, venue or festival you work for. Apps such as Quote share this list, so you set it up once.'
+            body: 'A project is the band, artist, venue or festival you work for. Tools such as Quote share this list, so you set it up once.'
         }
     ];
 

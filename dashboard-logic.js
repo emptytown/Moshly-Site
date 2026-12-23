@@ -55,9 +55,9 @@ window.openAppDisconnectModal = function(appSlug) {
     openAppActionModal({
         title: `Disconnect ${app.name}?`,
         text: overPlan
-            ? 'Your plan has no room for this app. Your data is kept.'
-            : `This makes room for another app now. You can use ${app.name} again on ${cycleEndText()}. Your data is kept.`,
-        confirmLabel: 'Disconnect App',
+            ? 'Your plan has no room for this tool. Your data is kept.'
+            : `This makes room for another tool now. You can use ${app.name} again on ${cycleEndText()}. Your data is kept.`,
+        confirmLabel: 'Disconnect Tool',
         danger: true,
         onConfirm: () => toggleAppConnection(appSlug, false),
     });
@@ -71,8 +71,8 @@ window.requestAppToggle = function(appSlug, connect) {
     const peeking = window._currentUser?.peek_app === appSlug;
     openAppActionModal({
         title: peeking ? `Add ${app.name} to your plan?` : `Connect ${app.name}?`,
-        text: `${peeking ? 'Your 24-hour trial ends now and you keep everything you made. ' : ''}It counts as one of the ${window.MoshlyApps.appSlotsFor(window.MoshlyApps.planOf(window._currentUser))} apps in your plan. If you disconnect it, you can't use it again until ${cycleEndText()}.`,
-        confirmLabel: peeking ? 'Add to my plan' : 'Connect App',
+        text: `${peeking ? 'Your 24-hour trial ends now and you keep everything you made. ' : ''}It counts as one of the ${window.MoshlyApps.appSlotsFor(window.MoshlyApps.planOf(window._currentUser))} tools in your plan. If you disconnect it, you can't use it again until ${cycleEndText()}.`,
+        confirmLabel: peeking ? 'Add to my plan' : 'Connect Tool',
         onConfirm: () => toggleAppConnection(appSlug, true),
     });
 };
@@ -81,7 +81,7 @@ window.requestPeek = function(appSlug) {
     const app = window.MoshlyApps.findApp(appSlug);
     openAppActionModal({
         title: `Try ${app.name} for 24 hours?`,
-        text: 'The 24 hours start now. When they end, what you made in the app is deleted, unless you add it to your plan first. You can try each app once per billing cycle.',
+        text: 'The 24 hours start now. When they end, what you made in it is deleted, unless you add it to your plan first. You can try each tool once per billing cycle.',
         confirmLabel: 'Start 24 hours',
         onConfirm: () => savePeek('POST', { app: appSlug }),
     });
@@ -92,7 +92,7 @@ window.requestPeekEnd = function() {
     if (!app) return;
     openAppActionModal({
         title: `Stop trying ${app.name}?`,
-        text: `What you made in the app is deleted, and you can try it again on ${cycleEndText()}.`,
+        text: `What you made in it is deleted, and you can try it again on ${cycleEndText()}.`,
         confirmLabel: 'Stop and delete',
         danger: true,
         onConfirm: () => savePeek('DELETE'),
@@ -165,7 +165,7 @@ window.launchApp = async function(appUrl) {
         window.location.href = `${appUrl}/auth/callback?token=${encodeURIComponent(res.data.token)}`;
     } catch (e) {
         console.error('SSO launch failed:', e.message);
-        _showLaunchError(e.userMessage || 'Could not launch app — please try again or refresh the page.');
+        _showLaunchError(e.userMessage || 'Could not launch the tool — please try again or refresh the page.');
     }
 };
 
@@ -909,7 +909,7 @@ function updateAppsUI(user) {
             : `href="${app.url}"`;
 
         const disconnectBtn = `
-            <button class="db-app-disconnect-btn" onclick="event.preventDefault(); event.stopPropagation(); openAppDisconnectModal('${app.slug}')" title="Disconnect app">
+            <button class="db-app-disconnect-btn" onclick="event.preventDefault(); event.stopPropagation(); openAppDisconnectModal('${app.slug}')" title="Disconnect tool">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -934,7 +934,7 @@ function updateAppsUI(user) {
                 <div class="db-app-slot-desc">${app.description}</div>
                 <div class="db-app-slot-action">
                     <button class="db-app-slot-btn" type="button">
-                        ${isOverPlan ? 'Upgrade' : 'Use App'}
+                        ${isOverPlan ? 'Upgrade' : 'Use Tool'}
                     </button>
                 </div>
             </a>
@@ -954,7 +954,7 @@ function updateAppsUI(user) {
             <a href="javascript:void(0)" class="db-app-slot db-app-slot--empty" onclick="window.openAppConnectorModal ? window.openAppConnectorModal() : null">
                 <div class="db-app-slot-empty-content">
                     <div class="db-app-slot-plus-circle">+</div>
-                    <span class="db-app-slot-label">Connect App</span>
+                    <span class="db-app-slot-label">Connect Tool</span>
                 </div>
             </a>
         `;
@@ -978,7 +978,7 @@ function updateAppsUI(user) {
                 : `href="${peekApp.url}"`;
             peekGrid.innerHTML = `
                 <a ${peekLinkAttr} class="db-app-slot db-app-slot--peek">
-                    <button class="db-app-disconnect-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); requestPeekEnd()" title="Stop trying this app" aria-label="Stop trying this app">
+                    <button class="db-app-disconnect-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); requestPeekEnd()" title="Stop trying this tool" aria-label="Stop trying this tool">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <line x1="18" y1="6" x2="6" y2="18"></line>
                             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -995,7 +995,7 @@ function updateAppsUI(user) {
                     </div>
                     <div class="db-app-slot-desc">${peekApp.description}</div>
                     <div class="db-app-slot-action">
-                        <button class="db-app-slot-btn" type="button">Use App</button>
+                        <button class="db-app-slot-btn" type="button">Use Tool</button>
                     </div>
                 </a>
             `;
@@ -1004,7 +1004,7 @@ function updateAppsUI(user) {
                 <a href="javascript:void(0)" class="db-app-slot db-app-slot--empty" onclick="window.openAppConnectorModal ? window.openAppConnectorModal() : null">
                     <div class="db-app-slot-empty-content">
                         <div class="db-app-slot-plus-circle">+</div>
-                        <span class="db-app-slot-label">Try any App (24h)</span>
+                        <span class="db-app-slot-label">Try any tool (24h)</span>
                     </div>
                 </a>
             `;
@@ -1026,7 +1026,7 @@ function updateAppsUI(user) {
                     <div class="db-app-slot-desc">${app.description}</div>
                     <div class="db-app-slot-status">Free</div>
                     <div class="db-app-slot-action">
-                        <button class="db-app-slot-btn" type="button">Use App</button>
+                        <button class="db-app-slot-btn" type="button">Use Tool</button>
                     </div>
                 </div>
             </a>
@@ -1038,7 +1038,7 @@ function updateAppsUI(user) {
                 <a href="javascript:void(0)" class="db-app-slot db-app-slot--empty" onclick="window.openAppConnectorModal ? window.openAppConnectorModal() : null">
                     <div class="db-app-slot-empty-content">
                         <div class="db-app-slot-plus-circle">+</div>
-                        <span class="db-app-slot-label">Connect App</span>
+                        <span class="db-app-slot-label">Connect Tool</span>
                     </div>
                 </a>
             `;
@@ -1080,15 +1080,15 @@ function updateAppConnectorUI(user) {
             <div class="db-connector-info-card">
                 <div class="db-connector-info-header">
                     <span class="db-connector-info-plan-tag">${plan.toUpperCase()} PLAN</span>
-                    <span class="db-connector-info-usage">${usedSlots} / ${totalSlots} Slots used</span>
+                    <span class="db-connector-info-usage">${usedSlots} / ${totalSlots} tools used</span>
                 </div>
                 <div class="db-connector-info-bar">
                     <div class="db-connector-info-fill" style="width: ${totalSlots > 0 ? Math.min(100, (usedSlots / totalSlots) * 100) : 0}%"></div>
                 </div>
                 <div class="db-connector-info-footer">
                     ${remainingSlots > 0 
-                        ? `<span class="db-connector-info-status">You have <strong>${remainingSlots}</strong> slot${remainingSlots === 1 ? '' : 's'} available to connect apps.</span>`
-                        : `<span class="db-connector-info-status">Capacity reached. Upgrade your plan for more slots.</span>`
+                        ? `<span class="db-connector-info-status">You can add <strong>${remainingSlots}</strong> more tool${remainingSlots === 1 ? '' : 's'}.</span>`
+                        : `<span class="db-connector-info-status">${totalSlots ? 'Your plan is full. Upgrade it' : 'Upgrade your plan'} to add more tools.</span>`
                     }
                 </div>
             </div>
@@ -1115,7 +1115,7 @@ function updateAppConnectorUI(user) {
         const isPeeking = user.peek_app === app.slug;
         const canPeek = app.type !== 'Free' && !isConnected && !lock && !user.peek_app
             && !(user.appAccess?.peeked || []).some(p => p.app === app.slug);
-        const note = lock ? `Locked until ${formatCycleDate(lock.until)}` : isPeeking ? 'In your Peek slot' : '';
+        const note = lock ? `Locked until ${formatCycleDate(lock.until)}` : isPeeking ? 'In Peek now' : '';
         const peekBtn = canPeek
             ? `<button type="button" class="db-app-peek-btn" onclick="requestPeek('${app.slug}')" aria-label="Try ${name} for 24 hours">Try 24h</button>` : '';
         const status = app.status && app.status !== 'live'
@@ -1131,7 +1131,7 @@ function updateAppConnectorUI(user) {
                 ${peekBtn}
                 <button type="button" role="switch" class="db-app-switch"
                     aria-checked="${isConnected}" aria-label="${isConnected ? 'Disconnect' : 'Connect'} ${name}"
-                    ${off ? `disabled title="${lock ? note : 'Your plan is full: upgrade it to connect more apps'}"` : ''}
+                    ${off ? `disabled title="${lock ? note : 'Your plan is full: upgrade it to connect more tools'}"` : ''}
                     onclick="requestAppToggle('${app.slug}', ${!isConnected})"></button>
             </div>
         `;
@@ -1147,7 +1147,7 @@ function updateAppConnectorUI(user) {
     }).join('');
 
     if (moshlyApps.length === 0) {
-        moshlyList.innerHTML = '<div class="db-connector-empty">No apps match the selected filters.</div>';
+        moshlyList.innerHTML = '<div class="db-connector-empty">No tools match the selected filters.</div>';
     }
 
     // 2. Free Moshly Apps
@@ -1160,7 +1160,7 @@ function updateAppConnectorUI(user) {
     }).join('');
 
     if (freeApps.length === 0) {
-        freeList.innerHTML = '<div class="db-connector-empty">No free apps match the selected filters.</div>';
+        freeList.innerHTML = '<div class="db-connector-empty">No free tools match the selected filters.</div>';
     }
 }
 
@@ -1188,7 +1188,7 @@ async function toggleAppConnection(appSlug, connected) {
         method: 'PATCH',
         body: JSON.stringify({ appChange: { app: slug, connected } })
     });
-    if (!ok) _showLaunchError(data?.message || 'Could not save your apps. Please try again.');
+    if (!ok) _showLaunchError(data?.message || 'Could not save your tools. Please try again.');
     await refreshAppAccess();
 }
 
@@ -1212,7 +1212,7 @@ async function handleDangerAction(action) {
     }
 
     const messages = {
-        disconnect: "This will disconnect all connected apps and integrations. Continue?",
+        disconnect: "This will disconnect all connected tools and integrations. Continue?",
         erase: "This will clear your local browser cache and sign you out. Continue?",
     };
 
@@ -1237,7 +1237,7 @@ async function handleDangerAction(action) {
 
             case 'disconnect':
                 const discRes = await window.MoshlyAuth.authFetch('/me/disconnect', { method: 'POST' });
-                if (discRes.ok) alert('All apps disconnected.');
+                if (discRes.ok) alert('All tools disconnected.');
                 break;
 
         }

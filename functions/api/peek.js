@@ -28,7 +28,7 @@ export async function onRequestPost({ request, env }) {
 
   let app;
   try { app = normalizeAppSlug((await request.json())?.app); } catch { /* refused below */ }
-  if (!APP_TIERS[app]) return json({ error: 'unknown_app', message: 'Unknown app' }, 400);
+  if (!APP_TIERS[app]) return json({ error: 'unknown_app', message: 'Unknown tool' }, 400);
 
   try {
     const row = await env.MOSHLY_DB
@@ -54,7 +54,7 @@ export async function onRequestDelete({ request, env }) {
     return json({ success: true });
   } catch (error) {
     console.error('End peek error:', { error: error.message, userId });
-    return json({ error: 'server_error', message: 'Could not remove the app. Please try again.' }, 500);
+    return json({ error: 'server_error', message: 'Could not remove the tool. Please try again.' }, 500);
   }
 }
 
