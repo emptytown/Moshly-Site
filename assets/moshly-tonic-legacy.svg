@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Moshly Tonic app icon, Legacy skin (1024x1024 canvas like the other Moshly app icons) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="62" y1="62" x2="962" y2="962" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF9CC8"/>
+      <stop offset="0.5" stop-color="#F0508E"/>
+      <stop offset="1" stop-color="#B0185A"/>
+    </linearGradient>
+  </defs>
+  <rect x="62" y="62" width="900" height="900" rx="190" fill="url(#bg)"/>
+  <!-- spectrum bars -->
+  <g fill="#FFFFFF" fill-opacity="0.22">
+    <rect x="176" y="690" width="56" height="120" rx="20"/>
+    <rect x="262" y="640" width="56" height="170" rx="20"/>
+    <rect x="706" y="610" width="56" height="200" rx="20"/>
+    <rect x="792" y="670" width="56" height="140" rx="20"/>
+  </g>
+  <!-- beamed notes -->
+  <g fill="#FFFFFF">
+    <path d="M378 300 L700 240 L700 330 L378 390 Z"/>
+    <rect x="372" y="300" width="40" height="370" rx="10"/>
+    <rect x="666" y="240" width="40" height="370" rx="10"/>
+    <ellipse cx="320" cy="680" rx="96" ry="74" transform="rotate(-20 320 680)"/>
+    <ellipse cx="614" cy="620" rx="96" ry="74" transform="rotate(-20 614 620)"/>
+  </g>
+</svg>
