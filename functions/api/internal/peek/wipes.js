@@ -1,5 +1,5 @@
 // Data an app must wipe because its 24 hours in the Peek slot ended (see _slots.js).
-// GET  /api/internal/peek/wipes        → { wipes: [{ id, userId, dataSince }] } for the calling app
+// GET  /api/internal/peek/wipes        → { wipes: [{ id, userId, email, dataSince }] } for the calling app
 // POST /api/internal/peek/wipes { id } → the app wiped it
 // The app deletes only what this user created from `dataSince` (ms) on, never projects or
 // events shared with other apps, and confirms each one after deleting.

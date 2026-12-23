@@ -174,7 +174,8 @@ export async function endExpiredPeeks(env, now = Date.now(), userId = null) {
 
 export async function pendingWipes(env, app, userId = null) {
   const { results } = await env.MOSHLY_DB
-    .prepare(`SELECT id, user_id AS userId, data_since AS dataSince FROM app_peeks
+    .prepare(`SELECT id, user_id AS userId, data_since AS dataSince,
+                (SELECT email FROM users WHERE users.id = app_peeks.user_id) AS email FROM app_peeks
               WHERE app = ?1 AND ended_at IS NOT NULL AND keep_data = 0 AND wiped_at IS NULL AND (?2 IS NULL OR user_id = ?2)
               ORDER BY ended_at LIMIT 100`)
     .bind(app, userId).all();

@@ -42,7 +42,7 @@ const HOUR = 3600_000;
 let env, sqlite;
 beforeEach(() => {
   sqlite = new DatabaseSync(':memory:');
-  sqlite.exec("CREATE TABLE users (id TEXT PRIMARY KEY); INSERT INTO users VALUES ('u'), ('v');");
+  sqlite.exec("CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT); INSERT INTO users VALUES ('u', 'u@example.com'), ('v', 'v@example.com');");
   sqlite.exec(readFileSync(`${root}drizzle/migrations/0009_app_slots.sql`, 'utf8'));
   sqlite.exec('CREATE TABLE days_sync (user_id TEXT PRIMARY KEY, data TEXT, version INTEGER, updated_at INTEGER)');
   env = { MOSHLY_DB: d1(sqlite) };
@@ -113,6 +113,7 @@ test('an ended peek is wiped once, by its own app only', async () => {
   await S.endExpiredPeeks(env, DEC_10 + 24 * HOUR);
   const [wipe] = await S.pendingWipes(env, 'quote');
   assert.equal(wipe.userId, 'u');
+  assert.equal(wipe.email, 'u@example.com');
   assert.equal(wipe.dataSince, DEC_10);
   assert.deepEqual(await S.pendingWipes(env, 'run'), []);
   assert.equal(await S.confirmWipe(env, 'run', wipe.id), false);
