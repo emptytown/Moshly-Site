@@ -30,8 +30,8 @@
     </script>
     <link href="/style.css" rel="stylesheet"/>
     <link href="/dashboard.css" rel="stylesheet"/>
-    <link href="/dashboard-brutal.css?v=37" rel="stylesheet"/>
-    <link href="/dashboard-tour.css?v=37" rel="stylesheet"/>
+    <link href="/dashboard-brutal.css?v=38" rel="stylesheet"/>
+    <link href="/dashboard-tour.css?v=38" rel="stylesheet"/>
     <link href="/tokens/moshly.css?v=1" rel="stylesheet"/>
     <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet"/>
 </head>
@@ -80,7 +80,7 @@
                     <path d="M2 17l10 5 10-5"/>
                     <path d="M2 12l10 5 10-5"/>
                 </svg>
-                APP Connector
+                Tool Connector
             </button>
             <button class="db-mob-drawer-link db-mob-drawer-btn" onclick="closeMobDrawer(); openProjectsManagerModal();"
                     type="button">
@@ -179,7 +179,7 @@
                     <path d="M2 17l10 5 10-5"/>
                     <path d="M2 12l10 5 10-5"/>
                 </svg>
-                <span>APP Connector</span>
+                <span>Tool Connector</span>
             </button>
             <button class="db-nav-btn" onclick="openAuditLogModal()" type="button">
                 <svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -196,7 +196,7 @@
                      viewBox="0 0 24 24" width="16">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                 </svg>
-                <span>App Control Center</span>
+                <span>Tool Control Center</span>
             </button>
             <a class="db-nav-btn" href="/admin" id="db-admin-link" hidden>
                 <svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -284,7 +284,7 @@
                         <rect height="7" width="7" x="3" y="14"/>
                         <rect height="7" width="7" x="14" y="14"/>
                     </svg>
-                    <span class="db-topbar-apps-label">Apps</span>
+                    <span class="db-topbar-apps-label">Tools</span>
                 </a>
                 <a class="btn-ghost db-topbar-back db-topbar-back-link" href="/?explicit=true">Back to site</a>
             </div>
@@ -353,7 +353,7 @@
                             <strong id="db-billing-renewal-val">—</strong>
                         </div>
                         <div class="db-profile-metric">
-                            <div class="db-profile-metric-label">Apps Included</div>
+                            <div class="db-profile-metric-label">Tools Included</div>
                             <strong id="db-billing-apps-val">—</strong>
                         </div>
 
@@ -376,16 +376,16 @@
                 <div class="db-card">
                     <!-- APP SLOTS SECTION -->
                     <div class="db-section-header">
-                        <h2 class="db-section-title">My Apps Slots</h2>
-                        <p class="db-section-subtitle">Permanent apps available in your plan.</p>
+                        <h2 class="db-section-title">My Tools</h2>
+                        <p class="db-section-subtitle">The tools in your plan.</p>
                     </div>
                     <div class="db-apps-grid" id="dbAppsGrid"></div>
 
                     <!-- Free Apps Section -->
                     <div class="db-free-apps-section" id="dbFreeSection">
                         <div class="db-section-header">
-                            <h2 class="db-section-title">Free Apps</h2>
-                            <p class="db-section-subtitle">Apps available for everyone.</p>
+                            <h2 class="db-section-title">Free Tools</h2>
+                            <p class="db-section-subtitle">Tools available for everyone.</p>
                         </div>
                         <div class="db-apps-grid" id="dbFreeAppsGrid"></div>
                     </div>
@@ -393,8 +393,8 @@
                     <!-- PEEK SLOT SECTION -->
                     <div class="db-peek-section db-hidden" id="dbPeekSection">
                         <div class="db-section-header">
-                            <h2 class="db-section-title">Peek Slot</h2>
-                            <p class="db-section-subtitle">Temporary 24h access to any app.</p>
+                            <h2 class="db-section-title">Peek</h2>
+                            <p class="db-section-subtitle">Try any paid tool for 24 hours, one at a time.</p>
                         </div>
                         <div class="db-peek-grid" id="dbPeekGrid"></div>
                     </div>
@@ -528,10 +528,10 @@
                         <div class="db-visibility-toggle">
                             <div class="db-toggle-label">
                                 <strong>Fifth Sense</strong>
-                                Sensory experience and Spoke app
+                                Sensory experience and Spoke tool
                             </div>
                             <button class="db-btn-secondary db-btn-secondary-sm" onclick="window.location.href='/fifthsense'">
-                                Open App
+                                Open Tool
                             </button>
                         </div>
                     </div>
@@ -611,7 +611,7 @@
                         day-to-day settings.</p>
                     <div class="db-deadly-actions">
                         <button class="db-danger-btn" onclick="handleDangerAction('disconnect')" type="button">
-                            Disconnect all apps
+                            Disconnect all tools
                         </button>
                         <button class="db-danger-btn" onclick="handleDangerAction('erase')" type="button">Erase local
                             cache
@@ -812,8 +812,8 @@
                               rows="2"></textarea>
                 </div>
                 <div class="db-proj-field">
-                    <label id="dbProjPatchLabel">Patch Feed App Targets</label>
-                    <div class="db-proj-patchfeed-note">Select active app pads that should receive this project's
+                    <label id="dbProjPatchLabel">Patch Feed Tool Targets</label>
+                    <div class="db-proj-patchfeed-note">Select active tool pads that should receive this project's
                         default config (team, roles, fee model and mapped fields).
                     </div>
                     <div aria-labelledby="dbProjPatchLabel" class="db-proj-patch-pads" id="dbProjPatchPads"></div>
@@ -907,11 +907,11 @@
 
     <!-- ─── APP CONNECTOR MODAL ────────────────── -->
     <div class="db-manager-modal-overlay" id="dbAppConnectorOverlay">
-        <div class="db-manager-modal-backdrop" onclick="saveAppChoices()"></div>
+        <div class="db-manager-modal-backdrop" onclick="closeAppChoices()"></div>
             <div class="db-manager-modal">
                     <div class="db-manager-modal-header">
-                        <h3 class="db-manager-modal-title">APP Connector</h3>
-                        <button aria-label="Close" class="db-proj-modal-close" onclick="saveAppChoices()" type="button">
+                        <h3 class="db-manager-modal-title">Tool Connector</h3>
+                        <button aria-label="Close" class="db-proj-modal-close" onclick="closeAppChoices()" type="button">
                             ×
                         </button>
                     </div>
@@ -924,11 +924,11 @@
                         <!-- App Filters -->
                         <div class="db-connector-filters">
                             <div class="db-filter-group">
-                                <label for="dbAppTypeFilter" class="db-filter-label">App Type</label>
+                                <label for="dbAppTypeFilter" class="db-filter-label">Tool Type</label>
                                 <select id="dbAppTypeFilter" class="db-connector-select" onchange="applyAppFilters()">
                                     <option value="all">All Types</option>
                                     <option value="Free">Free</option>
-                                    <option value="Plan app">Plan app</option>
+                                    <option value="Plan app">Plan tool</option>
                                     <option value="Premium">Premium</option>
                                 </select>
                             </div>
@@ -950,11 +950,11 @@
                             </div>
                         </div>
                         
-                        <p class="db-manager-modal-copy">Choose which apps appear in your "Your Apps" block, whether currently active or not.</p>
+                        <p class="db-manager-modal-copy">Choose which tools appear in your "Your Tools" block, whether currently active or not.</p>
                         
                         <!-- Moshly Apps Section -->
                         <div class="db-connector-section">
-                            <h4 class="db-connector-section-title">Moshly Apps</h4>
+                            <h4 class="db-connector-section-title">Moshly Tools</h4>
                             <div class="db-app-connector-list" id="dbMoshlyAppsList">
                                 <!-- 3 Placeholder Slots will be injected here -->
                             </div>
@@ -962,14 +962,14 @@
 
                         <!-- Free Moshly Apps Section -->
                         <div class="db-connector-section">
-                            <h4 class="db-connector-section-title">Free Moshly Apps</h4>
+                            <h4 class="db-connector-section-title">Free Moshly Tools</h4>
                             <div class="db-app-connector-list" id="dbFreeMoshlyAppsList">
                                 <!-- 3 Free Apps including Fifth Sense will be injected here -->
                             </div>
                         </div>
                     </div>
                     <div class="db-manager-modal-footer">
-                        <button class="db-proj-cancel db-connector-close" onclick="saveAppChoices()" type="button">Close</button>
+                        <button class="db-proj-cancel db-connector-close" onclick="closeAppChoices()" type="button">Close</button>
                     </div>
             </div>
     </div>
@@ -984,12 +984,12 @@
                 </button>
             </div>
             <div class="db-manager-modal-body">
-                <p class="db-manager-modal-copy">Workspace-wide activity timeline with filters by app and
+                <p class="db-manager-modal-copy">Workspace-wide activity timeline with filters by tool and
                     user/collab.</p>
                 <div class="db-audit-toolbar">
-                    <select aria-label="Filter by app" class="db-audit-select" id="dbAuditFilterApp"
-                            onchange="renderAuditLog()" title="Filter by app">
-                        <option value="all">All apps</option>
+                    <select aria-label="Filter by tool" class="db-audit-select" id="dbAuditFilterApp"
+                            onchange="renderAuditLog()" title="Filter by tool">
+                        <option value="all">All tools</option>
 
                         <option value="quote">Quote</option>
                         <option value="merchpad">MerchPad</option>
@@ -1027,19 +1027,19 @@
             </div>
             <div class="db-ctx-body">
                 <div class="db-ctx-section">
-                    <div class="db-ctx-section-label">App Grid Preferences</div>
+                    <div class="db-ctx-section-label">Tool Grid Preferences</div>
                     <div class="db-backup-row">
                         <div class="db-backup-info">
-                            <div class="db-backup-title">Empty slots to show</div>
-                            <div class="db-backup-sub">Choose how many empty slots you want to see in your main app grid (initial view).</div>
+                            <div class="db-backup-title">Empty spaces to show</div>
+                            <div class="db-backup-sub">Choose how many empty spaces you want to see in your main tool grid (initial view).</div>
                         </div>
-                        <select aria-label="Empty slots count" class="db-backup-select" id="dbSettingEmptySlots">
-                            <option value="3">3 Slots</option>
-                            <option value="6">6 Slots</option>
-                            <option value="9">9 Slots</option>
-                            <option value="12" selected>12 Slots (Default)</option>
-                            <option value="15">15 Slots</option>
-                            <option value="18">18 Slots</option>
+                        <select aria-label="Empty spaces to show" class="db-backup-select" id="dbSettingEmptySlots">
+                            <option value="3">3</option>
+                            <option value="6">6</option>
+                            <option value="9">9</option>
+                            <option value="12" selected>12 (default)</option>
+                            <option value="15">15</option>
+                            <option value="18">18</option>
                         </select>
                     </div>
                 </div>
@@ -1056,20 +1056,19 @@
         </div>
     </div>
 
-    <!-- ─── APP DISCONNECT MODAL ───────────────── -->
-    <div class="db-modal-overlay db-modal--confirm" id="dbAppDisconnectOverlay">
-        <div class="db-modal-backdrop" onclick="closeAppDisconnectModal()"></div>
+    <!-- ─── CONNECT / DISCONNECT / PEEK CONFIRMATION ───────────────── -->
+    <div class="db-modal-overlay db-modal--confirm" id="dbAppActionOverlay" role="dialog" aria-modal="true" aria-labelledby="dbAppActionTitle">
+        <div class="db-modal-backdrop" onclick="closeAppActionModal()"></div>
         <div class="db-modal-content">
             <div class="db-modal-header">
-                <h3 class="db-modal-title">Disconnect App?</h3>
+                <h3 class="db-modal-title" id="dbAppActionTitle"></h3>
             </div>
             <div class="db-modal-body">
-                <p id="dbDisconnectWarning">This slot will be unusable until the end of the next billing cycle.</p>
-                <div class="db-disconnect-timer" id="dbDisconnectTimer"></div>
+                <p id="dbAppActionText"></p>
             </div>
             <div class="db-modal-footer">
-                <button class="db-btn-secondary" onclick="closeAppDisconnectModal()">Keep App</button>
-                <button class="db-btn-danger" id="dbDisconnectConfirmBtn" onclick="confirmAppDisconnect()">Disconnect App</button>
+                <button class="db-btn-secondary" onclick="closeAppActionModal()" type="button">Cancel</button>
+                <button class="db-btn-danger" id="dbAppActionConfirmBtn" onclick="confirmAppAction()" type="button"></button>
             </div>
         </div>
     </div>

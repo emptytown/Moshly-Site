@@ -6,7 +6,8 @@ import { isDaysOrigin } from '../../days/_auth';
 // SSO it also gets a sync token: RS256, scoped to that endpoint only, 30 days.
 // Only for a token the hub issued for Days, redeemed from the Days page itself
 // (the browser sets Origin; localhost only when the hub runs locally).
-async function mintDaysSyncToken(env, userId) {
+// In the Peek slot it ends with the 24 hours.
+async function mintDaysSyncToken(env, userId, peekEndsAt) {
   if (!env.JWT_PRIVATE_KEY || !userId) return undefined;
   try {
     const key = await importPKCS8(env.JWT_PRIVATE_KEY, 'RS256');
@@ -16,7 +17,7 @@ async function mintDaysSyncToken(env, userId) {
       .setAudience('moshly-days-sync')
       .setSubject(String(userId))
       .setIssuedAt()
-      .setExpirationTime('30d')
+      .setExpirationTime(peekEndsAt ? Math.floor(peekEndsAt / 1000) : '30d')
       .sign(key);
   } catch (err) {
     console.error('Days sync token error:', err.message);
@@ -70,7 +71,7 @@ export async function onRequestPost({ request, env }) {
 
     // 4. Days only: a token for its data sync endpoint
     const syncToken = ssoData.app === 'days' && isDaysOrigin(request)
-      ? await mintDaysSyncToken(env, ssoData.userId)
+      ? await mintDaysSyncToken(env, ssoData.userId, ssoData.peekEndsAt)
       : undefined;
 
     return new Response(JSON.stringify({
@@ -83,6 +84,8 @@ export async function onRequestPost({ request, env }) {
         plan: ssoData.plan
       },
       app: ssoData.app ?? null,
+      // Opened from the Peek slot: the app must end its session at this time (ms).
+      ...(ssoData.peekEndsAt ? { peekEndsAt: ssoData.peekEndsAt } : {}),
       ...(syncToken ? { syncToken } : {})
     }), {
       status: 200,
