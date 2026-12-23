@@ -83,7 +83,7 @@ Browser → Cloudflare Pages (static site)
 
 The rules live in `functions/api/_slots.js` and are enforced by the server; the dashboard and launcher only show them (`user.appAccess` in `GET /api/me`).
 
-- A paid app taken out of its slot frees the slot at once, but is locked (`app_locks`) until the billing cycle ends (calendar month UTC until payments exist, `cycleEnd()`): it cannot go into any slot, Peek included. Its data is kept. Clients connect or disconnect one app with `PATCH /api/me { appChange: { app, connected } }`.
+- A paid app taken out of its slot frees the slot at once, but is locked (`app_locks`) until the billing cycle ends (calendar month UTC until payments exist, `cycleEnd()`): it cannot go into any slot, Peek included. Its data is kept. Clients connect or disconnect one app with `PATCH /api/me { appChange: { app, connected } }`, after telling the user the app will be locked; the older whole-list form (`connectedApps`) is refused (409) when it would lock one.
 - After a downgrade, only the oldest connected apps that fit in the plan open. The others stay connected but closed.
 - Peek slot (`POST` / `DELETE /api/peek`, table `app_peeks`): one paid app at a time for 24 hours, on any plan, once per app and cycle. The plan's own quotas still apply. `sso/verify` returns `peekEndsAt` (ms): the app must end its session then.
 - When a peek ends, what was made in it is wiped, unless the app was connected to a paid slot first. Days is wiped by the hub; other apps read `GET /api/internal/peek/wipes`, delete what that user created from `dataSince` on (never projects or events shared between apps) and confirm with `POST { id }`.

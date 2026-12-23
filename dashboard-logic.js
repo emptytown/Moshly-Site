@@ -56,8 +56,8 @@ window.openAppDisconnectModal = function(appSlug) {
         title: `Disconnect ${app.name}?`,
         text: overPlan
             ? 'Your plan has no room for this tool. Your data is kept.'
-            : `This makes room for another tool now. You can use ${app.name} again on ${cycleEndText()}. Your data is kept.`,
-        confirmLabel: 'Disconnect Tool',
+            : `${app.name} will be locked until ${cycleEndText()}. Until then you can't use it, add it back or try it for 24 hours. Your data is kept, and its place in your plan is free for another tool.`,
+        confirmLabel: overPlan ? 'Disconnect Tool' : `Lock until ${cycleEndText()}`,
         danger: true,
         onConfirm: () => toggleAppConnection(appSlug, false),
     });
