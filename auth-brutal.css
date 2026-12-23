@@ -69,6 +69,7 @@ html.skin-brutal .auth-pw-toggle { color: var(--nb-muted); }
 /* Links */
 html.skin-brutal .auth-forgot,
 html.skin-brutal .auth-switch a,
+html.skin-brutal .auth-link-btn,
 html.skin-brutal .auth-back {
   color: var(--nb-purple-ink);
   font-weight: var(--nb-font-weight-strong);

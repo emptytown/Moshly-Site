@@ -13,6 +13,10 @@
 const AUTH_URL = '/api';
 
 let _refreshPromise = null;
+// True only when the server said the session is over (401), not when a refresh
+// failed for a passing reason (rate limit, server error, network).
+let _sessionEnded = false;
+const REFRESH_RETRIES = 4;
 
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
@@ -125,11 +129,11 @@ const MoshlyAuth = {
 
   // Exchanges the HttpOnly refresh token cookie for a new access token.
   // Stores result in _accessToken — never in localStorage.
-  silentRefresh: async (retryCount = 0) => {
+  silentRefresh: async () => {
     // If a refresh is already in progress, wait for it instead of starting a new one.
     if (_refreshPromise) return _refreshPromise;
 
-    const performRefresh = async () => {
+    const performRefresh = async (retryCount = 0) => {
       try {
         const response = await fetch(`${AUTH_URL}/refresh`, {
           method: 'POST',
@@ -138,16 +142,19 @@ const MoshlyAuth = {
         });
 
         if (response.status === 401) {
+          _sessionEnded = true;
           localStorage.removeItem('moshly_user');
           return false;
         }
         if (response.status === 403) return "unverified";
 
-        if (response.status === 409 && retryCount < 2) {
-          // Collision detected, retry up to 2 times after a short delay (100-200ms)
-          const delay = 100 + Math.floor(Math.random() * 100);
+        if (response.status === 409 && retryCount < REFRESH_RETRIES) {
+          // Another tab is refreshing: wait for its new cookie, then try again.
+          // Call performRefresh, not silentRefresh: that one would wait for
+          // _refreshPromise, which is this very call, and never finish.
+          const delay = 200 * (retryCount + 1) + Math.floor(Math.random() * 100);
           await new Promise(r => setTimeout(r, delay));
-          return MoshlyAuth.silentRefresh(retryCount + 1);
+          return performRefresh(retryCount + 1);
         }
 
         if (response.status === 204) return true; // Valid session, no new token needed/provided
@@ -163,13 +170,14 @@ const MoshlyAuth = {
           if (data.user) localStorage.setItem('moshly_user', JSON.stringify(data.user));
           return true;
         }
-        localStorage.removeItem('moshly_user');
+        // 409, 429 or 5xx: the session may still be good, so keep the user.
       } catch (e) {
         console.error('Silent refresh failed:', e);
       }
       return false;
     };
 
+    _sessionEnded = false;
     _refreshPromise = performRefresh();
     try {
       return await _refreshPromise;
@@ -201,6 +209,9 @@ const MoshlyAuth = {
         const refreshed = await MoshlyAuth.silentRefresh();
         if (refreshed) {
           return MoshlyAuth.authFetch(endpoint, { ...options, _retry: true });
+        }
+        if (!_sessionEnded) {
+          return { ok: false, status: 503, data: { error: 'refresh_unavailable', message: 'We could not reach your session. Please try again in a moment.' } };
         }
         MoshlyAuth.logout("expired");
         return { ok: false, status: 401, data };

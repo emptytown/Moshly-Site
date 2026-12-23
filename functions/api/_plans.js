@@ -2,8 +2,8 @@
 // Update here whenever pricing changes.
 export const PLAN_LIMITS = {
   free:       { pdfExportsLimit: 0,   aiCreditsLimit: 50,   projectsLimit: 1,  appsLimit: 0,  freeAppsLimit: 3 },
-  solo:       { pdfExportsLimit: 12,  aiCreditsLimit: 500,  projectsLimit: 1,  appsLimit: 3,  freeAppsLimit: 3 },
-  collective: { pdfExportsLimit: 50,  aiCreditsLimit: 1250, projectsLimit: 3,  appsLimit: 6,  freeAppsLimit: 3 },
+  solo:       { pdfExportsLimit: 12,  aiCreditsLimit: 500,  projectsLimit: 2,  appsLimit: 3,  freeAppsLimit: 3 },
+  collective: { pdfExportsLimit: 50,  aiCreditsLimit: 1250, projectsLimit: 4,  appsLimit: 6,  freeAppsLimit: 3 },
   business:   { pdfExportsLimit: 100, aiCreditsLimit: 2500, projectsLimit: 6,  appsLimit: 12, freeAppsLimit: 3 },
   major:      { pdfExportsLimit: 250, aiCreditsLimit: 6000, projectsLimit: 15, appsLimit: 24, freeAppsLimit: 3 },
 };
@@ -38,4 +38,10 @@ export function normalizeAppSlug(value) {
 export function paidAppSlots(plan, role) {
   if (GOD_TIER_PLANS.has(role)) return PLAN_LIMITS.major.appsLimit;
   return (PLAN_LIMITS[plan] ?? PLAN_LIMITS.free).appsLimit;
+}
+
+// Projects a user can have: same rule, read by POST /api/projects.
+export function projectSlots(plan, role) {
+  if (GOD_TIER_PLANS.has(role)) return PLAN_LIMITS.major.projectsLimit;
+  return (PLAN_LIMITS[plan] ?? PLAN_LIMITS.free).projectsLimit;
 }

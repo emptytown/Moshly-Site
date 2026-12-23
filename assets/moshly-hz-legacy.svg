@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Moshly Hz app icon, Legacy skin (1024x1024 canvas like the other Moshly app icons) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="62" y1="62" x2="962" y2="962" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7CF29A"/>
+      <stop offset="0.5" stop-color="#22B864"/>
+      <stop offset="1" stop-color="#0F6B3A"/>
+    </linearGradient>
+  </defs>
+  <rect x="62" y="62" width="900" height="900" rx="190" fill="url(#bg)"/>
+  <!-- tuner arc -->
+  <path d="M212 640 A300 300 0 0 1 812 640" fill="none" stroke="#FFFFFF" stroke-opacity="0.62" stroke-width="10" stroke-linecap="round"/>
+  <g stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="12" stroke-linecap="round">
+    <line x1="252" y1="490" x2="290" y2="512"/>
+    <line x1="362" y1="388" x2="384" y2="426"/>
+    <line x1="512" y1="340" x2="512" y2="400"/>
+    <line x1="662" y1="388" x2="640" y2="426"/>
+    <line x1="772" y1="490" x2="734" y2="512"/>
+  </g>
+  <!-- needle, in tune -->
+  <line x1="512" y1="640" x2="512" y2="408" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="512" cy="640" r="44" fill="#FFFFFF"/>
+  <text x="512" y="830" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="130" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.9">Hz</text>
+</svg>

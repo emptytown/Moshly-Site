@@ -2,7 +2,7 @@ import { drizzle } from 'drizzle-orm/d1';
 import * as schema from '../db/schema';
 import { eq } from 'drizzle-orm';
 import { corsOptionsResponse } from './_cors';
-import { sha256Hex, resendVerification } from './_email_utils';
+import { sha256Hex, resendVerification, EMAIL_NOT_SENT_MESSAGE } from './_email_utils';
 import { applyRateLimit, getClientIp, rateLimitedResponse } from './_rate-limit';
 
 export async function onRequestPost({ request, env }) {
@@ -26,7 +26,7 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    if (!token) {
+    if (!token || typeof token !== 'string') {
       return new Response(JSON.stringify({ 
         error: 'missing_token',
         message: 'Verification token is required' 
@@ -67,11 +67,13 @@ export async function onRequestPost({ request, env }) {
     const now = new Date();
     if (user.verificationExpires && user.verificationExpires < now) {
       // Case B: Token expired, send a new one automatically
-      await resendVerification(db, request, env, user);
+      const resent = await resendVerification(db, request, env, user);
 
       return new Response(JSON.stringify({ 
         error: 'token_expired',
-        message: 'Your confirmation link has expired. We’ve sent you a new confirmation email. Please confirm your account using the latest email.' 
+        message: resent
+          ? 'Your confirmation link has expired. We’ve sent you a new confirmation email. Please confirm your account using the latest email.'
+          : `Your confirmation link has expired. ${EMAIL_NOT_SENT_MESSAGE}`
       }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' }

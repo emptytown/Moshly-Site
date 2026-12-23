@@ -50,14 +50,14 @@
         },
         {
             slug: 'time', name: 'Time', description: 'Fullscreen clock, timer, stopwatch and countdowns',
-            status: 'live', iconAsset: '/assets/moshly-time-logo-svg.svg', iconBrutal: '/assets/neo-brut-icons/time.png', url: 'https://time.moshly.io',
+            status: 'live', iconAsset: '/assets/moshly-time-legacy.svg', iconBrutal: '/assets/neo-brut-icons/time.png', url: 'https://time.moshly.io',
             // Signs in with MoshlyGate (browser-side SSO verify): every app needs a Moshly login, free apps included.
             shell: true, entry: '/',
             type: 'Free', categories: ['Productivity', 'Tour']
         },
         {
             slug: 'tonic', name: 'Tonic', description: 'Key, scale, chords, BPM and loudness of any track',
-            status: 'live', iconAsset: '/assets/moshly-tonic-logo-svg.svg', iconBrutal: '/assets/neo-brut-icons/tonic.png', url: 'https://tonic.moshly.io',
+            status: 'live', iconAsset: '/assets/moshly-tonic-legacy.svg', iconBrutal: '/assets/neo-brut-icons/tonic.png', url: 'https://tonic.moshly.io',
             // A free app (free slot, never a paid one). Signs in like Days (browser-side SSO verify at /auth/callback) to read the plan:
             // on a paid plan the same free slot gets the Complicated look as a bonus; on free, Simplified.
             // `permissions`: extra iframe features; the Record button needs the microphone.
@@ -66,8 +66,8 @@
         },
         {
             slug: 'hz', name: 'Hz', description: 'Chromatic and string tuner',
-            // No icon of its own yet: the Moshly one until there is.
-            status: 'live', iconAsset: '/assets/neo-brut-icons/moshly.png', iconBrutal: '/assets/neo-brut-icons/moshly.png', url: 'https://hz.moshly.io',
+            // Legacy icon of its own; no Neo Brut one yet, so the Moshly one there.
+            status: 'live', iconAsset: '/assets/moshly-hz-legacy.svg', iconBrutal: '/assets/neo-brut-icons/moshly.png', url: 'https://hz.moshly.io',
             // Signs in with MoshlyGate (browser-side SSO verify at /). The tuner needs the microphone.
             shell: true, entry: '/', permissions: ['microphone'],
             type: 'Free', categories: ['Music', 'Tour']
@@ -97,13 +97,12 @@
     // Resolution order (same in both views):
     //   1. user.apps — the client's live list (the dashboard updates it on connect/disconnect)
     //   2. profile.connectedApps from /me
-    //   3. the cached session user's apps (offline / server returned an empty list)
+    //   3. the cached session user's apps (offline)
     function activeSlugs(user) {
         let list = Array.isArray(user?.apps) ? user.apps : [];
         if (!Array.isArray(user?.apps)) {
-            const server = Array.isArray(user?.profile?.connectedApps) ? user.profile.connectedApps : [];
-            if (server.length) {
-                list = server;
+            if (Array.isArray(user?.profile?.connectedApps)) {
+                list = user.profile.connectedApps;
             } else {
                 try {
                     const cached = JSON.parse(localStorage.getItem('moshly_user') || 'null');
@@ -119,17 +118,17 @@
         return CATALOG.find(a => a.slug === s) || null;
     }
 
-    // Apps disconnected this billing cycle stay locked until it ends. Format: { slug: expiresAtMs }.
-    function blacklistedSlugs() {
-        let blacklist = {};
-        try { blacklist = JSON.parse(localStorage.getItem('moshly_app_blacklist') || '{}') || {}; } catch (_) {}
-        const now = Date.now();
-        const clean = {};
-        for (const [slug, expiresAt] of Object.entries(blacklist)) {
-            if (expiresAt > now) clean[slug] = expiresAt;
-        }
-        try { localStorage.setItem('moshly_app_blacklist', JSON.stringify(clean)); } catch (_) {}
-        return Object.keys(clean);
+    // Slot rules come from the server (user.appAccess in GET /api/me, see functions/api/_slots.js).
+    // Locked: taken out of its slot in this billing cycle, and unusable until it ends.
+    function lockedApps(user) {
+        return Array.isArray(user?.appAccess?.locks) ? user.appAccess.locks : [];
+    }
+
+    // Connected, but beyond the plan's slots (after a downgrade): these do not open.
+    function overPlanSlugs(user) {
+        const open = user?.appAccess?.open;
+        if (!Array.isArray(open)) return [];
+        return activeSlugs(user).filter(slug => findApp(slug)?.type !== 'Free' && findApp(slug) && !open.includes(slug));
     }
 
     function emptySlotSetting() {
@@ -164,7 +163,8 @@
         return {
             plan, totalSlots, mainApps, freeApps, emptyMain, emptyFree,
             peekApp: findApp(user?.peek_app),
-            blacklisted: blacklistedSlugs()
+            peekEndsAt: user?.appAccess?.peek?.endsAt ?? null,
+            overPlan: overPlanSlugs(user)
         };
     }
 
@@ -193,7 +193,7 @@
     }
 
     global.MoshlyApps = Object.freeze({
-        CATALOG, PLAN_APP_SLOTS, appSlotsFor, planOf, normalizeSlug, activeSlugs, findApp, blacklistedSlugs, layout,
+        CATALOG, PLAN_APP_SLOTS, appSlotsFor, planOf, normalizeSlug, activeSlugs, findApp, lockedApps, layout,
         shellOrigin, shellUrlFor, framePermissions
     });
 })(window);

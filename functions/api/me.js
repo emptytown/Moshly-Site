@@ -6,6 +6,7 @@ import { applyRateLimit, getClientIp, rateLimitedResponse } from './_rate-limit'
 import { corsOptionsResponse } from './_cors';
 import { settleSubscription } from './_subscription';
 import { APP_TIERS, normalizeAppSlug, paidAppSlots } from './_plans';
+import { getAppAccess, keepPeekData, lockRemovedApps, parseAppList, planAppChange } from './_slots';
 
 const MAX_FIELD_LENGTH = 200;
 const MAX_UX_SETTINGS_BYTES = 16_000;
@@ -57,6 +58,12 @@ export async function onRequestGet({ request, env }) {
 
     const { user, profile, workspace } = result;
     const subscription = await settleSubscription(db, result.subscription);
+    const access = await getAppAccess(env, {
+      userId: user.id,
+      role: user.role,
+      plan: subscription?.plan || 'free',
+      connected: parseAppList(profile?.connectedApps),
+    });
 
     return new Response(JSON.stringify({
       success: true,
@@ -88,6 +95,9 @@ export async function onRequestGet({ request, env }) {
           aiCreditsUsed: subscription.aiCreditsUsed,
           expiresAt: subscription.expiresAt,
         } : null,
+        // Slot rules (_slots.js): the app being tried, locked apps, end of the cycle.
+        peek_app: access.peek?.app ?? null,
+        appAccess: access,
       }
     }), {
       status: 200,
@@ -160,13 +170,24 @@ export async function onRequestPatch({ request, env }) {
     }
     appList = [...new Set(body.connectedApps.map(normalizeAppSlug))].filter((slug) => APP_TIERS[slug]);
   }
-  const connectedApps = appList !== undefined ? JSON.stringify(appList) : undefined;
+  // appChange: connect or disconnect one app. Safer than the whole list, which a page left
+  // open can send out of date (an app missing from it would be disconnected and locked).
+  let appChange;
+  if (body.appChange !== undefined) {
+    const slug = normalizeAppSlug(body.appChange?.app);
+    if (!APP_TIERS[slug] || typeof body.appChange.connected !== 'boolean') {
+      return badRequest('invalid_app_change', 'appChange needs a known app and connected: true or false');
+    }
+    appChange = { slug, connected: body.appChange.connected };
+  }
+  let connectedApps;
+  let addedApps = [];
 
   const db = drizzle(env.MOSHLY_DB);
 
   try {
-    // Paid apps must fit in the plan's slots (the dashboard shows the same limit).
-    if (appList !== undefined) {
+    // Paid apps follow the slot rules in _slots.js (the dashboard shows the same).
+    if (appList !== undefined || appChange) {
       const row = await db.select({ subscription: schema.subscriptions, user: schema.users, profile: schema.profiles })
         .from(schema.users)
         .leftJoin(schema.profiles, eq(schema.profiles.userId, schema.users.id))
@@ -175,26 +196,30 @@ export async function onRequestPatch({ request, env }) {
         .where(eq(schema.users.id, payload.userId))
         .get();
       const subscription = await settleSubscription(db, row?.subscription);
-      let current = [];
-      try { current = JSON.parse(row?.profile?.connectedApps || '[]'); } catch {}
-      const currentSet = new Set(Array.isArray(current) ? current.map(normalizeAppSlug) : []);
-      const slots = paidAppSlots(subscription?.plan || 'free', row?.user?.role);
-      const paid = appList.filter((slug) => APP_TIERS[slug] === 'paid');
-      // Over the limit only blocks adding apps, so an account already over it
-      // (e.g. a plan that ended) can still disconnect apps.
-      const addsPaid = paid.some((slug) => !currentSet.has(slug));
-      if (paid.length > slots && addsPaid) {
-        return new Response(JSON.stringify({
-          error: 'app_slots_exceeded',
-          message: slots === 0
-            ? 'Your plan has no slots for paid apps. Upgrade your plan to connect them.'
-            : `Your plan has ${slots} slot${slots === 1 ? '' : 's'} for paid apps.`,
-          slots
-        }), {
-          status: 403,
+      const plan = subscription?.plan || 'free';
+      const current = parseAppList(row?.profile?.connectedApps);
+      if (appChange) {
+        appList = current.filter((slug) => slug !== appChange.slug);
+        if (appChange.connected) appList = current.includes(appChange.slug) ? current : [...current, appChange.slug];
+      }
+      const access = await getAppAccess(env, { userId: payload.userId, role: row?.user?.role, plan, connected: current });
+      const change = planAppChange({
+        current,
+        wanted: appList,
+        slots: paidAppSlots(plan, row?.user?.role),
+        locks: access.locks,
+        unlimited: row?.user?.role === 'god',
+      });
+      if (change.error) {
+        return new Response(JSON.stringify(change.error), {
+          status: change.status,
           headers: { 'Content-Type': 'application/json' }
         });
       }
+      await lockRemovedApps(env, payload.userId, change.toLock);
+      appList = change.list;
+      addedApps = change.added;
+      connectedApps = JSON.stringify(appList);
     }
 
     const userUpdate = {};
@@ -225,6 +250,9 @@ export async function onRequestPatch({ request, env }) {
           set: profileUpdate,
         });
     }
+
+    // An app that moves from the Peek slot to a paid slot keeps its data.
+    if (addedApps.length) await keepPeekData(env, payload.userId, addedApps);
 
     console.info('Profile updated', { userId: payload.userId });
 

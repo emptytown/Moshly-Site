@@ -3,116 +3,124 @@
  * Fetches real data from the Hub API and populates the UI.
  */
 
-// Blacklist storage format: { appSlug: expiresAt_timestamp } — read via the shared module.
-function getBlacklistedApps() {
-    return window.MoshlyApps.blacklistedSlugs();
+// --- App slots: connect, disconnect and the Peek slot ---
+// The rules are on the server (functions/api/_slots.js). A paid app taken out of
+// its slot is locked until the billing cycle ends, so these changes ask for confirmation first.
+
+function formatCycleDate(ms) {
+    return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
-function addToBlacklist(appSlug, subscriptionExpiresAt) {
-    const blacklist = JSON.parse(localStorage.getItem('moshly_app_blacklist') || '{}');
-    blacklist[appSlug] = subscriptionExpiresAt;
-    localStorage.setItem('moshly_app_blacklist', JSON.stringify(blacklist));
+function formatTimeLeft(ms) {
+    const minutes = Math.max(0, Math.ceil((ms - Date.now()) / 60000));
+    return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
 }
 
-function getTimeUntilNextCycle(subscriptionExpiresAt) {
-    const now = new Date();
-    const expiresDate = new Date(subscriptionExpiresAt);
-    const diff = expiresDate - now;
+let _pendingAppAction = null;
 
-    if (diff <= 0) return 'Expired';
+function openAppActionModal({ title, text, confirmLabel, danger, onConfirm }) {
+    const overlay = document.getElementById('dbAppActionOverlay');
+    if (!overlay) return;
+    document.getElementById('dbAppActionTitle').textContent = title;
+    document.getElementById('dbAppActionText').textContent = text;
+    const btn = document.getElementById('dbAppActionConfirmBtn');
+    btn.textContent = confirmLabel;
+    btn.className = danger ? 'db-btn-danger' : 'db-btn-secondary';
+    _pendingAppAction = onConfirm;
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
 
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+window.closeAppActionModal = function() {
+    document.getElementById('dbAppActionOverlay')?.classList.remove('open');
+    // The App Connector may still be open underneath.
+    if (!document.getElementById('dbAppConnectorOverlay')?.classList.contains('open')) document.body.style.overflow = '';
+    _pendingAppAction = null;
+};
 
-    if (days > 0) return `${days}d ${hours}h`;
-    return `${hours}h`;
+window.confirmAppAction = function() {
+    const action = _pendingAppAction;
+    closeAppActionModal();
+    if (action) action();
+};
+
+function cycleEndText() {
+    const end = window._currentUser?.appAccess?.cycleEndsAt;
+    return end ? formatCycleDate(end) : 'the next billing cycle';
 }
 
 window.openAppDisconnectModal = function(appSlug) {
-    window._pendingDisconnectApp = appSlug;
-    const overlay = document.getElementById('dbAppDisconnectOverlay');
-    const timerEl = document.getElementById('dbDisconnectTimer');
-
-    if (overlay && window._currentUser?.subscription?.expiresAt) {
-        const timeLeft = getTimeUntilNextCycle(window._currentUser.subscription.expiresAt);
-        if (timerEl) {
-            timerEl.textContent = `Renews in: ${timeLeft}`;
-        }
-        overlay.classList.add('open');
-        document.body.style.overflow = 'hidden';
-    }
+    const app = window.MoshlyApps.findApp(appSlug);
+    const overPlan = window.MoshlyApps.layout(window._currentUser).overPlan.includes(appSlug);
+    openAppActionModal({
+        title: `Disconnect ${app.name}?`,
+        text: overPlan
+            ? 'Your plan has no room for this tool. Your data is kept.'
+            : `This makes room for another tool now. You can use ${app.name} again on ${cycleEndText()}. Your data is kept.`,
+        confirmLabel: 'Disconnect Tool',
+        danger: true,
+        onConfirm: () => toggleAppConnection(appSlug, false),
+    });
 };
 
-window.closeAppDisconnectModal = function() {
-    const overlay = document.getElementById('dbAppDisconnectOverlay');
-    if (overlay) {
-        overlay.classList.remove('open');
-        document.body.style.overflow = '';
-        window._pendingDisconnectApp = null;
-    }
+// The switches in the App Connector: free apps change at once, paid ones ask first.
+window.requestAppToggle = function(appSlug, connect) {
+    const app = window.MoshlyApps.findApp(appSlug);
+    if (!app || app.type === 'Free') return toggleAppConnection(appSlug, connect);
+    if (!connect) return openAppDisconnectModal(appSlug);
+    const peeking = window._currentUser?.peek_app === appSlug;
+    openAppActionModal({
+        title: peeking ? `Add ${app.name} to your plan?` : `Connect ${app.name}?`,
+        text: `${peeking ? 'Your 24-hour trial ends now and you keep everything you made. ' : ''}It counts as one of the ${window.MoshlyApps.appSlotsFor(window.MoshlyApps.planOf(window._currentUser))} tools in your plan. If you disconnect it, you can't use it again until ${cycleEndText()}.`,
+        confirmLabel: peeking ? 'Add to my plan' : 'Connect Tool',
+        onConfirm: () => toggleAppConnection(appSlug, true),
+    });
 };
 
-window.confirmAppDisconnect = async function() {
-    const appSlug = window._pendingDisconnectApp;
-    if (!appSlug) return;
+window.requestPeek = function(appSlug) {
+    const app = window.MoshlyApps.findApp(appSlug);
+    openAppActionModal({
+        title: `Try ${app.name} for 24 hours?`,
+        text: 'The 24 hours start now. When they end, what you made in it is deleted, unless you add it to your plan first. You can try each tool once per billing cycle.',
+        confirmLabel: 'Start 24 hours',
+        onConfirm: () => savePeek('POST', { app: appSlug }),
+    });
+};
 
-    // Remove from connected apps
-    if (Array.isArray(window._currentUser.apps)) {
-        const aliases = {
-            'fifthsense': 'fifth sense',
-            'fifth sense': 'fifthsense'
-        };
-        const targetSlugs = [appSlug.toLowerCase().trim()];
-        if (aliases[appSlug.toLowerCase().trim()]) {
-            targetSlugs.push(aliases[appSlug.toLowerCase().trim()]);
-        }
+window.requestPeekEnd = function() {
+    const app = window.MoshlyApps.findApp(window._currentUser?.peek_app);
+    if (!app) return;
+    openAppActionModal({
+        title: `Stop trying ${app.name}?`,
+        text: `What you made in it is deleted, and you can try it again on ${cycleEndText()}.`,
+        confirmLabel: 'Stop and delete',
+        danger: true,
+        onConfirm: () => savePeek('DELETE'),
+    });
+};
 
-        window._currentUser.apps = window._currentUser.apps.filter(
-            s => !targetSlugs.includes(s.toLowerCase().trim())
-        );
-    }
+async function savePeek(method, body) {
+    const { ok, data } = await window.MoshlyAuth.authFetch('/peek', { method, ...(body ? { body: JSON.stringify(body) } : {}) });
+    if (!ok) _showLaunchError(data?.message || 'Something went wrong. Please try again.');
+    await refreshAppAccess();
+}
 
-    // Add to blacklist until next cycle
-    if (window._currentUser.subscription?.expiresAt) {
-        addToBlacklist(appSlug, window._currentUser.subscription.expiresAt);
-    }
-
-    // Save to server
-    try {
-        const res = await window.MoshlyAuth.authFetch('/me', {
-            method: 'PATCH',
-            body: JSON.stringify({ connectedApps: window._currentUser.apps })
-        });
-
-        if (!res.ok && res.status === 423) {
-            const data = await res.json();
-            alert(`⏳ ${data.message}\n\nYou can change apps again when your cycle renews.`);
-            closeAppDisconnectModal();
-            return;
-        }
-
-        if (!res.ok) {
-            alert('Failed to disconnect app. Please try again.');
-            closeAppDisconnectModal();
-            return;
-        }
-    } catch (err) {
-        console.error('Failed to save app disconnect:', err);
-        alert('An error occurred. Please try again.');
-        closeAppDisconnectModal();
-        return;
-    }
-
-    // Update UI on success
-    updateAppsUI(window._currentUser);
+// Reads the slots again after a change, because the server decides what is locked.
+async function refreshAppAccess() {
+    const { ok, data } = await window.MoshlyAuth.authFetch('/me');
+    if (!ok || !data?.user || !window._currentUser) return;
+    window._currentUser.appAccess = data.user.appAccess;
+    window._currentUser.peek_app = data.user.peek_app;
+    window._currentUser.apps = data.user.profile?.connectedApps || [];
+    window.MoshlyAuth.setSession(data.user);
     updateAppConnectorUI(window._currentUser);
-    closeAppDisconnectModal();
-};
+}
 
 window._dashProjects = [];
 
+// Mirrors PLAN_LIMITS[plan].projectsLimit in functions/api/_plans.js (the server enforces it).
 const PROJECT_SLOT_MAP = {
-    'free': 1, 'solo': 3, 'collective': 5, 'business': 15, 'major': 999
+    'free': 1, 'solo': 2, 'collective': 4, 'business': 6, 'major': 15
 };
 
 function escapeHtml(str) {
@@ -144,23 +152,13 @@ function _showLaunchError(msg) {
     setTimeout(() => el.remove(), 5000);
 }
 
-// SSO launch: generates a 60s token and redirects to the app's /auth/callback
-window.launchApp = async function(appUrl) {
-    const shellUrl = window.MoshlyApps.shellUrlFor?.(appUrl);
-    if (shellUrl) { window.location.href = shellUrl; return; }
-    try {
-        const res = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST', body: JSON.stringify({ app: window.MoshlyApps.CATALOG.find(a => a.url === appUrl)?.slug }) });
-        if (res.status === 403) throw Object.assign(new Error('refused'), { userMessage: res.data?.message });
-        if (!res.ok) throw new Error(`server responded ${res.status}`);
-        if (!res.data?.token) throw new Error('no token returned');
-        window.location.href = `${appUrl}/auth/callback?token=${encodeURIComponent(res.data.token)}`;
-    } catch (e) {
-        console.error('SSO launch failed:', e.message);
-        _showLaunchError(e.userMessage || 'Could not launch app — please try again or refresh the page.');
-    }
-};
+// Opened from the launcher (/dashboard?open_connector=1): the Tool Connector is the whole page
+// and closing it goes back to the launcher. See .connector-direct in dashboard.css.
+const connectorDirect = document.documentElement.classList.contains('connector-direct');
 
 async function initDashboard() {
+    if (connectorDirect) window.openAppConnectorModal();
+
     // 1. Guard: Ensure session
     const ok = await window.MoshlyAuth.requireSession('/login');
     if (!ok) return;
@@ -178,6 +176,8 @@ async function initDashboard() {
     const { ok: fetchOk, data } = await window.MoshlyAuth.authFetch('/me');
     if (!fetchOk) {
         console.error('Failed to fetch dashboard data');
+        const list = document.getElementById('dbMoshlyAppsList');
+        if (list) list.innerHTML = '<div class="db-connector-empty">Could not load your tools. Please try again.</div>';
         return;
     }
 
@@ -189,20 +189,7 @@ async function initDashboard() {
     initPrefToggles(user);
 
     if (user.profile) {
-        // Prefer server-side apps; fall back to localStorage if server returned empty
-        const serverApps = Array.isArray(user.profile.connectedApps) ? user.profile.connectedApps : [];
-        if (serverApps.length > 0) {
-            user.apps = serverApps;
-        } else {
-            const lsUser = window.MoshlyAuth.getUser();
-            const lsApps = Array.isArray(lsUser?.apps) ? lsUser.apps : [];
-            user.apps = lsApps;
-            if (lsApps.length > 0) {
-                // Re-sync orphaned localStorage state back to server
-                window._currentUser = user;
-                _scheduleSaveApps();
-            }
-        }
+        user.apps = Array.isArray(user.profile.connectedApps) ? user.profile.connectedApps : [];
     }
 
     window._currentUser = user; // Store globally for UI updates
@@ -214,7 +201,6 @@ async function initDashboard() {
     updateProfileUI(user);
     updateQuotasUI(user.subscription);
     updateSubscriptionUI(user.subscription);
-    updateAppsUI(user);
     updateAppConnectorUI(user);
 
     // 3. Setup Sidebars and Theme
@@ -225,8 +211,8 @@ async function initDashboard() {
     // 4. Fetch Projects
     fetchProjects();
 
-    // 5. First-visit tour (dashboard-tour.js) waits for this.
-    window.dispatchEvent(new CustomEvent('moshly:dashboard-ready', { detail: { user } }));
+    // 5. First-visit tour (dashboard-tour.js) waits for this. It is about the Account, so not over the Tool Connector.
+    if (!connectorDirect) window.dispatchEvent(new CustomEvent('moshly:dashboard-ready', { detail: { user } }));
 }
 
 async function fetchProjects() {
@@ -688,8 +674,6 @@ async function updateUXSettings() {
             } catch (err) {
                 console.error('Failed to save UX settings to server:', err);
             }
-
-            updateAppsUI(window._currentUser);
         }
 
         // Close modal after saving
@@ -890,163 +874,6 @@ async function handlePhotoFileChange(input) {
     reader.readAsDataURL(file);
 }
 
-function updateAppsUI(user) {
-    const appsGrid = document.getElementById('dbAppsGrid');
-    const peekGrid = document.getElementById('dbPeekGrid');
-    if (!appsGrid) return;
-
-    // Lists + counts come from the shared module so the launcher shows exactly the same apps/slots.
-    const appLayout = window.MoshlyApps.layout(user);
-    const activeMainApps = appLayout.mainApps;
-    const activeFreeApps = appLayout.freeApps;
-    const blacklistedApps = appLayout.blacklisted;
-
-    let appsHtml = activeMainApps.map(app => {
-        const isNew = window._newApps && window._newApps.includes(app.slug);
-        const isBlacklisted = blacklistedApps.includes(app.slug);
-        const slotClass = isBlacklisted
-            ? 'db-app-slot db-app-slot--blacklisted'
-            : isNew ? 'db-app-slot db-app-slot--new' : 'db-app-slot';
-        const linkAttr = window.MoshlyApps.shellUrlFor?.(app.url)
-            ? `href="${window.MoshlyApps.shellUrlFor(app.url)}"`
-            : app.url.includes('.moshly.io')
-            ? `href="javascript:void(0)" onclick="window.launchApp('${app.url}')"`
-            : `href="${app.url}"`;
-
-        const disconnectBtn = isBlacklisted ? '' : `
-            <button class="db-app-disconnect-btn" onclick="event.preventDefault(); event.stopPropagation(); openAppDisconnectModal('${app.slug}')" title="Disconnect app">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-            </button>
-        `;
-
-        const statusText = isBlacklisted ? 'Locked until next cycle' : 'Live';
-
-        return `
-            <a ${isBlacklisted ? 'href="javascript:void(0)"' : linkAttr} class="${slotClass}">
-                ${disconnectBtn}
-                <div class="db-app-slot-top">
-                    <div class="db-app-slot-icon">
-                        ${appIconImgs(app)}
-                    </div>
-                    <div class="db-app-slot-meta">
-                        <div class="db-app-slot-name">${app.name}</div>
-                        <div class="db-app-slot-status">${statusText}</div>
-                    </div>
-                </div>
-                <div class="db-app-slot-desc">${app.description}</div>
-                <div class="db-app-slot-action">
-                    <button class="db-app-slot-btn" type="button" ${isBlacklisted ? 'disabled' : ''}>
-                        ${isBlacklisted ? 'Locked' : 'Use App'}
-                    </button>
-                </div>
-            </a>
-        `;
-    }).join('');
-
-    // Clear new apps list after rendering
-    if (window._newApps) {
-        window._newApps = [];
-    }
-
-    // Empty plan slots (rules in moshly-apps.js)
-    const emptySlotsCount = appLayout.emptyMain;
-
-    for (let i = 0; i < emptySlotsCount; i++) {
-        appsHtml += `
-            <a href="javascript:void(0)" class="db-app-slot db-app-slot--empty" onclick="window.openAppConnectorModal ? window.openAppConnectorModal() : null">
-                <div class="db-app-slot-empty-content">
-                    <div class="db-app-slot-plus-circle">+</div>
-                    <span class="db-app-slot-label">Connect App</span>
-                </div>
-            </a>
-        `;
-    }
-
-    appsGrid.innerHTML = appsHtml;
-
-    // 2. Peek Slot Section Logic
-    if (peekGrid) {
-        // 2. Deve sempre haver um Peek Slot visivel
-        const peekSection = document.getElementById('dbPeekSection');
-        if (peekSection) peekSection.classList.remove('db-hidden');
-
-        const peekApp = appLayout.peekApp;
-
-        if (peekApp) {
-            const peekLinkAttr = window.MoshlyApps.shellUrlFor?.(peekApp.url)
-            ? `href="${window.MoshlyApps.shellUrlFor(peekApp.url)}"`
-            : peekApp.url.includes('.moshly.io')
-                ? `href="javascript:void(0)" onclick="window.launchApp('${peekApp.url}')"`
-                : `href="${peekApp.url}"`;
-            peekGrid.innerHTML = `
-                <a ${peekLinkAttr} class="db-app-slot db-app-slot--peek">
-                    <div class="db-app-slot-top">
-                        <div class="db-app-slot-icon">
-                            ${appIconImgs(peekApp)}
-                        </div>
-                        <div class="db-app-slot-meta">
-                            <div class="db-app-slot-name">${peekApp.name}</div>
-                            <div class="db-app-slot-status">Peek Active</div>
-                        </div>
-                    </div>
-                    <div class="db-app-slot-desc">${peekApp.description}</div>
-                    <div class="db-app-slot-action">
-                        <button class="db-app-slot-btn" type="button">Use App</button>
-                    </div>
-                </a>
-            `;
-        } else {
-            peekGrid.innerHTML = `
-                <a href="javascript:void(0)" class="db-app-slot db-app-slot--empty" onclick="window.openAppConnectorModal ? window.openAppConnectorModal() : null">
-                    <div class="db-app-slot-empty-content">
-                        <div class="db-app-slot-plus-circle">+</div>
-                        <span class="db-app-slot-label">Try any App (24h)</span>
-                    </div>
-                </a>
-            `;
-        }
-    }
-
-    const freeAppsGrid = document.getElementById('dbFreeAppsGrid');
-    if (freeAppsGrid) {
-        // 3. Devem haver sempre pelo menos 3 slots para Free Apps Visiveis
-        // Updated Logic: Always start with 3 empty slots. If used >= 3, show 3 more empty slots (incremental).
-        // Render active free apps first
-        let freeAppsHtml = activeFreeApps.map(app => `
-            <a href="${window.MoshlyApps.shellUrlFor?.(app.url) || app.url}" class="db-app-slot">
-                <div class="db-app-slot-icon">
-                    ${appIconImgs(app)}
-                </div>
-                <div class="db-app-slot-info">
-                    <div class="db-app-slot-name">${app.name}</div>
-                    <div class="db-app-slot-desc">${app.description}</div>
-                    <div class="db-app-slot-status">Free</div>
-                    <div class="db-app-slot-action">
-                        <button class="db-app-slot-btn" type="button">Use App</button>
-                    </div>
-                </div>
-            </a>
-        `).join('');
-
-        const emptyFreeSlotsCount = appLayout.emptyFree;
-        for (let i = 0; i < emptyFreeSlotsCount; i++) {
-            freeAppsHtml += `
-                <a href="javascript:void(0)" class="db-app-slot db-app-slot--empty" onclick="window.openAppConnectorModal ? window.openAppConnectorModal() : null">
-                    <div class="db-app-slot-empty-content">
-                        <div class="db-app-slot-plus-circle">+</div>
-                        <span class="db-app-slot-label">Connect App</span>
-                    </div>
-                </a>
-            `;
-        }
-
-        freeAppsGrid.innerHTML = freeAppsHtml;
-    }
-}
-
 function updateAppConnectorUI(user) {
     const moshlyList = document.getElementById('dbMoshlyAppsList');
     const freeList = document.getElementById('dbFreeMoshlyAppsList');
@@ -1071,6 +898,8 @@ function updateAppConnectorUI(user) {
     const normalizedFreeSlugs = freeSlugs.map(s => s.toLowerCase().trim());
     
     const usedSlots = uniqueUsageSlugs.filter(slug => !normalizedFreeSlugs.includes(slug)).length;
+    const locks = window.MoshlyApps.lockedApps(user);
+    const { overPlan, peekEndsAt } = window.MoshlyApps.layout(user);
     const remainingSlots = Math.max(0, totalSlots - usedSlots);
 
     if (infoEl) {
@@ -1078,15 +907,15 @@ function updateAppConnectorUI(user) {
             <div class="db-connector-info-card">
                 <div class="db-connector-info-header">
                     <span class="db-connector-info-plan-tag">${plan.toUpperCase()} PLAN</span>
-                    <span class="db-connector-info-usage">${usedSlots} / ${totalSlots} Slots used</span>
+                    <span class="db-connector-info-usage">${usedSlots} / ${totalSlots} tools used</span>
                 </div>
                 <div class="db-connector-info-bar">
-                    <div class="db-connector-info-fill" style="width: ${totalSlots > 0 ? (usedSlots / totalSlots) * 100 : 0}%"></div>
+                    <div class="db-connector-info-fill" style="width: ${totalSlots > 0 ? Math.min(100, (usedSlots / totalSlots) * 100) : 0}%"></div>
                 </div>
                 <div class="db-connector-info-footer">
                     ${remainingSlots > 0 
-                        ? `<span class="db-connector-info-status">You have <strong>${remainingSlots}</strong> slot${remainingSlots === 1 ? '' : 's'} available to connect apps.</span>`
-                        : `<span class="db-connector-info-status">Capacity reached. Upgrade your plan for more slots.</span>`
+                        ? `<span class="db-connector-info-status">You can add <strong>${remainingSlots}</strong> more tool${remainingSlots === 1 ? '' : 's'}.</span>`
+                        : `<span class="db-connector-info-status">${totalSlots ? 'Your plan is full. Upgrade it' : 'Upgrade your plan'} to add more tools.</span>`
                     }
                 </div>
             </div>
@@ -1105,10 +934,20 @@ function updateAppConnectorUI(user) {
     });
 
     // One compact row per app: icon, name + description, quiet tags, switch.
-    // The switch saves at once (see _scheduleSaveApps), so there is no Save button.
+    // The switch saves at once (paid apps ask first), so there is no Save button.
     const rowHtml = (app, isConnected, canConnect) => {
         const name = escapeHtml(app.name);
-        const off = !isConnected && !canConnect;
+        const lock = locks.find(l => l.app === app.slug);
+        const off = !isConnected && (!canConnect || !!lock);
+        const isPeeking = user.peek_app === app.slug;
+        const canPeek = app.type !== 'Free' && !isConnected && !lock && !user.peek_app
+            && !(user.appAccess?.peeked || []).some(p => p.app === app.slug);
+        const note = lock ? `Locked until ${formatCycleDate(lock.until)}` : isPeeking ? `In Peek${peekEndsAt ? `, ${formatTimeLeft(peekEndsAt)} left` : ' now'}`
+            : overPlan.includes(app.slug) ? 'Over your plan: upgrade it to open this tool' : '';
+        const peekBtn = canPeek
+            ? `<button type="button" class="db-app-peek-btn" onclick="requestPeek('${app.slug}')" aria-label="Try ${name} for 24 hours">Try 24h</button>`
+            : isPeeking
+            ? `<button type="button" class="db-app-peek-btn" onclick="requestPeekEnd()" aria-label="Stop trying ${name}">Stop</button>` : '';
         const status = app.status && app.status !== 'live'
             ? `<span class="db-app-connector-status">${escapeHtml(app.status)}</span>` : '';
         return `
@@ -1117,12 +956,13 @@ function updateAppConnectorUI(user) {
                 <div class="db-app-connector-main">
                     <strong>${name}${status}</strong>
                     <span class="db-app-connector-desc">${escapeHtml(app.description)}</span>
-                    <span class="db-app-connector-categories">${app.categories.map(escapeHtml).join(' · ')}</span>
+                    <span class="db-app-connector-categories">${note || app.categories.map(escapeHtml).join(' · ')}</span>
                 </div>
+                ${peekBtn}
                 <button type="button" role="switch" class="db-app-switch"
                     aria-checked="${isConnected}" aria-label="${isConnected ? 'Disconnect' : 'Connect'} ${name}"
-                    ${off ? 'disabled title="No free slots: upgrade your plan to connect more apps"' : ''}
-                    onclick="toggleAppConnection('${app.slug}', ${!isConnected})"></button>
+                    ${off ? `disabled title="${lock ? note : 'Your plan is full: upgrade it to connect more tools'}"` : ''}
+                    onclick="requestAppToggle('${app.slug}', ${!isConnected})"></button>
             </div>
         `;
     };
@@ -1137,7 +977,7 @@ function updateAppConnectorUI(user) {
     }).join('');
 
     if (moshlyApps.length === 0) {
-        moshlyList.innerHTML = '<div class="db-connector-empty">No apps match the selected filters.</div>';
+        moshlyList.innerHTML = '<div class="db-connector-empty">No tools match the selected filters.</div>';
     }
 
     // 2. Free Moshly Apps
@@ -1150,7 +990,7 @@ function updateAppConnectorUI(user) {
     }).join('');
 
     if (freeApps.length === 0) {
-        freeList.innerHTML = '<div class="db-connector-empty">No free apps match the selected filters.</div>';
+        freeList.innerHTML = '<div class="db-connector-empty">No free tools match the selected filters.</div>';
     }
 }
 
@@ -1162,112 +1002,27 @@ function applyAppFilters() {
     if (user) updateAppConnectorUI(user);
 }
 
-let _saveAppsTimer = null;
-let _savedApps = null;
-
-function _scheduleSaveApps() {
-    clearTimeout(_saveAppsTimer);
-    _saveAppsTimer = setTimeout(async () => {
-        const user = window._currentUser;
-        if (!user || !Array.isArray(user.apps)) return;
-        let message = 'Could not save your apps. Please try again.';
-        try {
-            // authFetch answers { ok, status, data }, not a Response.
-            const { ok, data } = await window.MoshlyAuth.authFetch('/me', {
-                method: 'PATCH',
-                body: JSON.stringify({ connectedApps: user.apps })
-            });
-            if (ok) {
-                _savedApps = [...user.apps];
-                return;
-            }
-            if (data?.message) message = data.message;
-        } catch (err) {
-            console.error('Failed to auto-save app choices:', err);
-        }
-        // Refused: put the switches back as they were saved and say why.
-        if (_savedApps) {
-            user.apps = [..._savedApps];
-            const lsUser = window.MoshlyAuth.getUser();
-            if (lsUser) {
-                lsUser.apps = user.apps;
-                localStorage.setItem('moshly_user', JSON.stringify(lsUser));
-            }
-            updateAppsUI(user);
-            updateAppConnectorUI(user);
-        }
-        _showLaunchError(message);
-    }, 600);
-}
-
-function toggleAppConnection(appSlug, isChecked) {
-    if (!window._currentUser) return;
-
-    if (!Array.isArray(window._currentUser.apps)) {
-        window._currentUser.apps = [];
-    }
-    // Last list the server accepted, to undo a refused change.
-    if (!_savedApps) _savedApps = [...window._currentUser.apps];
-
-    const normalizedSlug = appSlug.toLowerCase().trim();
-
-    if (isChecked) {
-        if (!window._currentUser.apps.some(s => s.toLowerCase().trim() === normalizedSlug)) {
-            window._currentUser.apps.push(appSlug);
-        }
-    } else {
-        const aliases = {
-            'fifthsense': 'fifth sense',
-            'fifth sense': 'fifthsense'
-        };
-        const targetSlugs = [normalizedSlug];
-        if (aliases[normalizedSlug]) targetSlugs.push(aliases[normalizedSlug]);
-
-        window._currentUser.apps = window._currentUser.apps.filter(
-            s => !targetSlugs.includes(s.toLowerCase().trim())
-        );
-    }
-
-    // Mirror apps into localStorage so MoshlyAuth.getUser() stays consistent
-    const lsUser = window.MoshlyAuth.getUser();
-    if (lsUser) {
-        lsUser.apps = window._currentUser.apps;
-        localStorage.setItem('moshly_user', JSON.stringify(lsUser));
-    }
-
-    if (isChecked) {
-        if (!window._newApps) window._newApps = [];
-        window._newApps.push(appSlug);
-    }
-
-    updateAppsUI(window._currentUser);
-    updateAppConnectorUI(window._currentUser);
-
-    _scheduleSaveApps();
-}
-
-async function saveAppChoices() {
+// Shows the change at once, saves it, then takes the server's answer as the truth.
+async function toggleAppConnection(appSlug, connected) {
     const user = window._currentUser;
-    if (user && Array.isArray(user.apps)) {
-        clearTimeout(_saveAppsTimer);
-        try {
-            await window.MoshlyAuth.authFetch('/me', {
-                method: 'PATCH',
-                body: JSON.stringify({ connectedApps: user.apps })
-            });
-        } catch (err) {
-            console.error('Failed to save app choices to server:', err);
-        }
-    }
+    if (!user) return;
+    const slug = window.MoshlyApps.normalizeSlug(appSlug);
+    const others = window.MoshlyApps.activeSlugs(user).filter(s => s !== slug);
+    user.apps = connected ? [...others, slug] : others;
+    updateAppConnectorUI(user);
 
-    if (window.closeAppConnectorModal) {
-        window.closeAppConnectorModal();
-    }
+    // Only the app that changed: a page left open must not undo changes made elsewhere.
+    const { ok, data } = await window.MoshlyAuth.authFetch('/me', {
+        method: 'PATCH',
+        body: JSON.stringify({ appChange: { app: slug, connected } })
+    });
+    if (!ok) _showLaunchError(data?.message || 'Could not save your tools. Please try again.');
+    await refreshAppAccess();
+}
 
-    const appsSection = document.getElementById('apps');
-    if (appsSection) {
-        appsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+function closeAppChoices() {
+    if (connectorDirect) { window.location.replace('/launcher'); return; }
+    window.closeAppConnectorModal?.();
 }
 
 function formatNumber(num) {
@@ -1285,7 +1040,7 @@ async function handleDangerAction(action) {
     }
 
     const messages = {
-        disconnect: "This will disconnect all connected apps and integrations. Continue?",
+        disconnect: "This will disconnect all connected tools and integrations. Continue?",
         erase: "This will clear your local browser cache and sign you out. Continue?",
     };
 
@@ -1310,7 +1065,7 @@ async function handleDangerAction(action) {
 
             case 'disconnect':
                 const discRes = await window.MoshlyAuth.authFetch('/me/disconnect', { method: 'POST' });
-                if (discRes.ok) alert('All apps disconnected.');
+                if (discRes.ok) alert('All tools disconnected.');
                 break;
 
         }

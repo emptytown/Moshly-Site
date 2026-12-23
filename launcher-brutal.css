@@ -3,8 +3,10 @@
    The launcher follows the same skin + theme the user picks in the
    dashboard (localStorage `moshly-skin` / `moshly-theme`):
      html.skin-legacy             → original launcher (inline <style>)
-     html.skin-brutal             → Neo Brut dark  (brand board)
-     html.skin-brutal.theme-light → Neo Brut light (cream + ink)
+     html.skin-brutal             → Neo Brut night
+     html.skin-brutal.theme-light → Neo Brut day
+   Day and night share every shape (borders, radius, hard shadows,
+   type); only colours change. Keep shape rules on html.skin-brutal.
    Mirrors the rules in dashboard-brutal.css: neutrals carry the page,
    lime marks actions, purple marks identity.
    ════════════════════════════════════════════════════════════════ */
@@ -18,8 +20,9 @@ html.skin-brutal :is(.brand, .app-icon-shape):has(.nb-icon--brutal) .nb-icon--le
 html.skin-brutal {
   --nb-ink: #FFFFFF;
   --nb-muted: #A6A6A6;
-  --nb-line: #2E2E2E;
+  --nb-line: #5A5A5A;
   --nb-paper: #181818;
+  --nb-grid: rgba(255,255,255,.05);
   --nb-card: #232323;
   --nb-lime: #D8FF54;
   --nb-violet: #C575F8;
@@ -33,6 +36,7 @@ html.skin-brutal.theme-light {
   --nb-line: #111111;
   --nb-paper: #FFF3DD;
   --nb-card: #FFFFFF;
+  --nb-grid: rgba(17,17,17,.07);
   color-scheme: light;
 }
 
@@ -44,10 +48,10 @@ html.skin-brutal body {
   background-image: none;
   color: var(--nb-ink);
 }
-html.skin-brutal.theme-light body {
+html.skin-brutal body {
   background-image:
-    linear-gradient(rgba(17,17,17,.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(17,17,17,.07) 1px, transparent 1px);
+    linear-gradient(var(--nb-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--nb-grid) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
@@ -83,17 +87,15 @@ html.skin-brutal .app-icon-label {
 
 /* Empty slots: neutral at rest, lime only on hover (the action) */
 html.skin-brutal .app-icon-shape--empty {
-  background: transparent !important;
-  border: 1.5px dashed #3A3A3A !important;
-  border-radius: 18px;
+  background: var(--nb-card) !important;
+  border: 2.5px dashed var(--nb-line) !important;
+  border-radius: 10px;
   transition: background .15s, border-color .15s;
 }
-html.skin-brutal.theme-light .app-icon-shape--empty { border: 2.5px dashed var(--nb-line) !important; border-radius: 10px; background: var(--nb-card) !important; }
 html.skin-brutal .app-empty-plus { color: var(--nb-muted); font-weight: 400; }
 html.skin-brutal .app-icon-item:is(:hover, :focus-visible) .app-icon-shape--empty {
-  background: var(--nb-lime) !important; border-style: solid !important; border-color: var(--nb-lime) !important;
+  background: var(--nb-lime) !important; border-style: solid !important; border-color: var(--nb-line) !important;
 }
-html.skin-brutal.theme-light .app-icon-item:is(:hover, :focus-visible) .app-icon-shape--empty { border-color: var(--nb-line) !important; }
 html.skin-brutal .app-icon-item:is(:hover, :focus-visible) .app-empty-plus { color: var(--nb-on); }
 
 /* Badges */
@@ -103,30 +105,25 @@ html.skin-brutal .app-badge {
   border: 1.5px solid var(--nb-line); border-radius: 999px; padding: 2px 6px;
   backdrop-filter: none;
 }
-html.skin-brutal .app-badge--peek { background: var(--nb-violet); color: var(--nb-on); border-color: var(--nb-violet); }
-html.skin-brutal.theme-light .app-badge--peek { border-color: var(--nb-line); }
+html.skin-brutal .app-badge--peek { background: var(--nb-violet); color: var(--nb-on); border-color: var(--nb-line); }
 
 /* Pending alert */
 html.skin-brutal .pending-alert {
-  background: var(--nb-lime); color: var(--nb-on); border: 0; border-radius: 16px;
+  background: var(--nb-lime); color: var(--nb-on);
+  border: 2.5px solid var(--nb-line); border-radius: 8px; box-shadow: 3px 3px 0 0 var(--nb-line);
 }
-html.skin-brutal.theme-light .pending-alert { border: 2.5px solid var(--nb-line); border-radius: 8px; box-shadow: 3px 3px 0 0 var(--nb-line); }
 html.skin-brutal .pending-alert:hover { background: #E6FF8A; }
 
 /* Dock */
 html.skin-brutal .dock {
-  background: rgba(17,17,17,.92); border-top: 1px solid var(--nb-line);
-}
-html.skin-brutal.theme-light .dock {
   background: var(--nb-card); border-top: 2.5px solid var(--nb-line);
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 html.skin-brutal .dock-btn {
-  background: var(--nb-lime); color: var(--nb-on); border: 0; font-weight: 800; min-height: 44px;
+  background: var(--nb-lime); color: var(--nb-on); font-weight: 800; min-height: 44px;
+  border: 2.5px solid var(--nb-line); border-radius: 8px; box-shadow: 3px 3px 0 0 var(--nb-line);
 }
-html.skin-brutal .dock-btn:hover { background: #E6FF8A; }
-html.skin-brutal.theme-light .dock-btn { border: 2.5px solid var(--nb-line); border-radius: 8px; box-shadow: 3px 3px 0 0 var(--nb-line); }
-html.skin-brutal.theme-light .dock-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 0 var(--nb-line); }
+html.skin-brutal .dock-btn:hover { background: #E6FF8A; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 0 var(--nb-line); }
 html.skin-brutal .dock-btn svg { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -165,3 +162,35 @@ html.skin-legacy.theme-light .pending-alert { background: rgba(107,92,255,.08); 
 html.skin-legacy.theme-light .dock { background: rgba(255,255,255,.88); border-top-color: #E2E4EF; }
 html.skin-legacy.theme-light .dock-btn { background: #6B5CFF; border-color: #6B5CFF; color: #fff; }
 html.skin-legacy.theme-light .dock-btn:hover { background: #5B4DFF; }
+
+/* ════════════════════════════════════════════════════════════════
+   LOOK SWITCHES — Neo Brut / Legacy and Day / Night, under the topbar.
+   Same segmented control as the dashboard's skin setting.
+   ════════════════════════════════════════════════════════════════ */
+.look-bar { display: flex; justify-content: space-between; gap: 8px; padding-top: 14px; }
+.look-switch {
+  display: inline-flex; gap: 2px; padding: 3px;
+  border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: rgba(255,255,255,.05);
+}
+.look-switch button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 38px; padding: 0 12px; border: 0; border-radius: 999px;
+  background: transparent; color: rgba(255,255,255,.7); cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap;
+  -webkit-tap-highlight-color: transparent; transition: background .15s, color .15s;
+}
+.look-switch button[aria-pressed="true"] { background: #6B5CFF; color: #fff; }
+.look-switch button:focus-visible { outline: 2px solid #8B7FFF; outline-offset: 2px; }
+html.skin-legacy.theme-light .look-switch { background: #fff; border-color: #E2E4EF; }
+html.skin-legacy.theme-light .look-switch button { color: #4A4D5E; }
+html.skin-legacy.theme-light .look-switch button[aria-pressed="true"] { color: #fff; }
+
+html.skin-brutal .look-switch {
+  background: var(--nb-card); border: 2.5px solid var(--nb-line); border-radius: 8px; box-shadow: 3px 3px 0 0 var(--nb-line);
+}
+html.skin-brutal .look-switch button { color: var(--nb-ink); font-weight: 700; border-radius: 4px; }
+html.skin-brutal .look-switch button[aria-pressed="true"] { background: var(--nb-violet); color: var(--nb-on); }
+html.skin-brutal .look-switch button:focus-visible { outline-color: var(--nb-lime); }
+html.skin-brutal.theme-light .look-switch button[aria-pressed="true"] { background: var(--nb-on); color: #D8FF54; }
+html.skin-brutal.theme-light .look-switch button:focus-visible { outline-color: var(--nb-violet); }
+@media (max-width: 359px) { .look-switch button { padding: 0 9px; } .look-switch svg { display: none; } }

@@ -196,7 +196,7 @@
 </head>
 <body>
   <header class="bar">
-    <button class="app-btn" id="appBtn" type="button" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" aria-label="Switch app">
+    <button class="app-btn" id="appBtn" type="button" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" aria-label="Switch tool">
       <img id="appIcon" src="/assets/moshly-mark.svg" alt="" />
       <span class="name" id="appName">Moshly</span>
       <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -215,14 +215,14 @@
 
   <div class="scrim" id="scrim" aria-hidden="true"></div>
 
-  <nav class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Moshly apps" inert>
+  <nav class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Moshly tools" inert>
     <a class="home" href="/launcher"><img src="/assets/moshly-mark.svg" alt="" width="28" height="28" />Moshly</a>
-    <h2>Your apps</h2>
-    <input class="search" id="search" type="search" placeholder="Find an app" autocomplete="off" aria-label="Find an app" />
+    <h2>Your tools</h2>
+    <input class="search" id="search" type="search" placeholder="Find a tool" autocomplete="off" aria-label="Find a tool" />
     <ul class="apps" id="appList"></ul>
     <div class="links">
       <a href="/launcher">Launcher</a>
-      <a href="/dashboard">Dashboard</a>
+      <a href="/dashboard">Account</a>
       <a href="/contact">Help</a>
     </div>
   </nav>
@@ -292,7 +292,7 @@
       function show(slug) {
         const app = M.CATALOG.find((a) => a.slug === slug);
         const origin = app && M.shellOrigin(app);
-        if (!origin) { setStatus('This app cannot be opened here.', true); return; }
+        if (!origin) { setStatus('This tool cannot be opened here.', true); return; }
 
         let entry = live.get(slug);
         if (entry) {
@@ -336,7 +336,7 @@
         if (!list.length) {
           const li = document.createElement('li');
           li.className = 'empty';
-          li.textContent = myApps.length ? 'No app matches.' : 'No apps yet. Add them in the dashboard.';
+          li.textContent = myApps.length ? 'No tool matches.' : 'No tools yet. Add them in the launcher.';
           appList.append(li);
           return;
         }
@@ -491,7 +491,8 @@
           const { ok: meOk, data } = await window.MoshlyAuth.authFetch('/me');
           if (meOk && data.user) {
             const layout = M.layout(data.user);
-            myApps = [...layout.mainApps, ...layout.freeApps].filter((a) => !layout.blacklisted.includes(a.slug));
+            myApps = [...layout.mainApps, ...layout.freeApps, ...(layout.peekApp ? [layout.peekApp] : [])]
+              .filter((a) => !layout.overPlan.includes(a.slug));
             renderMenu();
           }
         } catch (err) {

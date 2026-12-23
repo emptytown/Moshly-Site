@@ -29,7 +29,7 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    if (!token || !password) {
+    if (typeof token !== 'string' || typeof password !== 'string' || !token || !password) {
       return new Response(JSON.stringify({ 
         error: 'missing_fields',
         message: 'Token and password are required' 

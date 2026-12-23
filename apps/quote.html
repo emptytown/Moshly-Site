@@ -95,7 +95,7 @@
           if (!user) {
             showError('No active session. Redirecting to Moshly…');
             setTimeout(() => {
-              window.location.href = '/login?redirect=' + encodeURIComponent(window.location.href);
+              window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search);
             }, 1200);
             return;
           }

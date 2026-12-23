@@ -228,10 +228,10 @@
 
       if (ok && data.success) {
         // We no longer auto-login to ensure email verification
-        window.location.href = '/login?registered=true&email=' + encodeURIComponent(email);
+        window.location.href = '/login?registered=true' + (data.emailSent === false ? '&sent=0' : '') + '&email=' + encodeURIComponent(email);
       } else if (status === 409 && data.error === 'email_unverified') {
         feedback.textContent = data.message || 'Account already exists but is not verified. We’ve sent you a new confirmation email. Please confirm your account using the latest email.';
-        feedback.className = 'auth-feedback auth-feedback--success';
+        feedback.className = 'auth-feedback ' + (data.emailSent === false ? 'auth-feedback--error' : 'auth-feedback--success');
         feedback.style.display = 'block';
         btn.disabled = false;
         btn.textContent = 'Create Account';

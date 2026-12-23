@@ -305,7 +305,7 @@
         ['Plan', [planBadge(u.plan), u.planEndsAt ? ' until ' + fmtDate(u.planEndsAt) : (u.plan !== 'free' ? ' · no end date' : '')]],
         ['Joined', fmtDate(u.joinedAt)],
         ['Email', u.emailVerified ? 'Verified' : 'Not verified'],
-        ['Apps', u.apps.length ? u.apps.join(', ') : 'None'],
+        ['Tools', u.apps.length ? u.apps.join(', ') : 'None'],
         ['AI credits', `${u.usage.aiCredits.used} of ${u.usage.aiCredits.limit}`],
         ['PDF exports', `${u.usage.pdfExports.used} of ${u.usage.pdfExports.limit}`],
       ];

@@ -106,6 +106,14 @@
         } else {
           statusMessage.textContent = 'Verification failed.';
           errorDiv.textContent = data.message || 'An error occurred during verification.';
+          // An old or unknown link: the login page has "Send it again".
+          if (data.error === 'invalid_token' || data.error === 'token_expired') {
+            const again = document.createElement('a');
+            again.href = '/login?reason=unverified';
+            again.textContent = 'Get a new link';
+            again.style.cssText = 'display:block;margin-top:8px;text-decoration:underline;font-weight:600;color:inherit;';
+            errorDiv.appendChild(again);
+          }
           errorDiv.style.display = 'block';
         }
       } catch (err) {
