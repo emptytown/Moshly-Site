@@ -779,6 +779,9 @@ html.skin-brutal .db-app-connector-desc { color: var(--nb-muted); font-weight: 5
 html.skin-brutal .db-app-connector-categories,
 html.skin-brutal .db-app-connector-status { color: var(--nb-muted); }
 html.skin-brutal .db-app-connector-icon img { border-radius: 8px; }
+html.skin-brutal .db-app-peek-btn {
+  border: var(--nb-bw) solid var(--nb-line); color: var(--nb-ink); font-family: var(--nb-font); font-weight: 800;
+}
 html.skin-brutal .db-app-switch {
   background: var(--nb-paper-2); border: var(--nb-bw) solid var(--nb-line);
 }

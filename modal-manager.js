@@ -261,10 +261,12 @@ document.addEventListener('DOMContentLoaded', () => {
 // Global Listeners for Phase 1
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-        // Save app choices before closing if the connector modal is open
-        if (document.getElementById('dbAppConnectorOverlay')?.classList.contains('open') &&
-            typeof window.saveAppChoices === 'function') {
-            window.saveAppChoices();
+        // The confirmation sits on top of the App Connector: close only that one.
+        if (document.getElementById('dbAppActionOverlay')?.classList.contains('open')) {
+            window.closeAppActionModal();
+        } else if (document.getElementById('dbAppConnectorOverlay')?.classList.contains('open') &&
+            typeof window.closeAppChoices === 'function') {
+            window.closeAppChoices();
         } else {
             ModalManager.closeAll();
         }

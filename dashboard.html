@@ -30,8 +30,8 @@
     </script>
     <link href="/style.css" rel="stylesheet"/>
     <link href="/dashboard.css" rel="stylesheet"/>
-    <link href="/dashboard-brutal.css?v=37" rel="stylesheet"/>
-    <link href="/dashboard-tour.css?v=37" rel="stylesheet"/>
+    <link href="/dashboard-brutal.css?v=38" rel="stylesheet"/>
+    <link href="/dashboard-tour.css?v=38" rel="stylesheet"/>
     <link href="/tokens/moshly.css?v=1" rel="stylesheet"/>
     <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet"/>
 </head>
@@ -394,7 +394,7 @@
                     <div class="db-peek-section db-hidden" id="dbPeekSection">
                         <div class="db-section-header">
                             <h2 class="db-section-title">Peek Slot</h2>
-                            <p class="db-section-subtitle">Temporary 24h access to any app.</p>
+                            <p class="db-section-subtitle">Try any paid app for 24 hours, one at a time.</p>
                         </div>
                         <div class="db-peek-grid" id="dbPeekGrid"></div>
                     </div>
@@ -907,11 +907,11 @@
 
     <!-- ─── APP CONNECTOR MODAL ────────────────── -->
     <div class="db-manager-modal-overlay" id="dbAppConnectorOverlay">
-        <div class="db-manager-modal-backdrop" onclick="saveAppChoices()"></div>
+        <div class="db-manager-modal-backdrop" onclick="closeAppChoices()"></div>
             <div class="db-manager-modal">
                     <div class="db-manager-modal-header">
                         <h3 class="db-manager-modal-title">APP Connector</h3>
-                        <button aria-label="Close" class="db-proj-modal-close" onclick="saveAppChoices()" type="button">
+                        <button aria-label="Close" class="db-proj-modal-close" onclick="closeAppChoices()" type="button">
                             ×
                         </button>
                     </div>
@@ -969,7 +969,7 @@
                         </div>
                     </div>
                     <div class="db-manager-modal-footer">
-                        <button class="db-proj-cancel db-connector-close" onclick="saveAppChoices()" type="button">Close</button>
+                        <button class="db-proj-cancel db-connector-close" onclick="closeAppChoices()" type="button">Close</button>
                     </div>
             </div>
     </div>
@@ -1056,20 +1056,19 @@
         </div>
     </div>
 
-    <!-- ─── APP DISCONNECT MODAL ───────────────── -->
-    <div class="db-modal-overlay db-modal--confirm" id="dbAppDisconnectOverlay">
-        <div class="db-modal-backdrop" onclick="closeAppDisconnectModal()"></div>
+    <!-- ─── CONNECT / DISCONNECT / PEEK CONFIRMATION ───────────────── -->
+    <div class="db-modal-overlay db-modal--confirm" id="dbAppActionOverlay" role="dialog" aria-modal="true" aria-labelledby="dbAppActionTitle">
+        <div class="db-modal-backdrop" onclick="closeAppActionModal()"></div>
         <div class="db-modal-content">
             <div class="db-modal-header">
-                <h3 class="db-modal-title">Disconnect App?</h3>
+                <h3 class="db-modal-title" id="dbAppActionTitle"></h3>
             </div>
             <div class="db-modal-body">
-                <p id="dbDisconnectWarning">This slot will be unusable until the end of the next billing cycle.</p>
-                <div class="db-disconnect-timer" id="dbDisconnectTimer"></div>
+                <p id="dbAppActionText"></p>
             </div>
             <div class="db-modal-footer">
-                <button class="db-btn-secondary" onclick="closeAppDisconnectModal()">Keep App</button>
-                <button class="db-btn-danger" id="dbDisconnectConfirmBtn" onclick="confirmAppDisconnect()">Disconnect App</button>
+                <button class="db-btn-secondary" onclick="closeAppActionModal()" type="button">Cancel</button>
+                <button class="db-btn-danger" id="dbAppActionConfirmBtn" onclick="confirmAppAction()" type="button"></button>
             </div>
         </div>
     </div>

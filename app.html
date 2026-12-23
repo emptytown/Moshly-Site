@@ -491,7 +491,8 @@
           const { ok: meOk, data } = await window.MoshlyAuth.authFetch('/me');
           if (meOk && data.user) {
             const layout = M.layout(data.user);
-            myApps = [...layout.mainApps, ...layout.freeApps].filter((a) => !layout.blacklisted.includes(a.slug));
+            myApps = [...layout.mainApps, ...layout.freeApps, ...(layout.peekApp ? [layout.peekApp] : [])]
+              .filter((a) => !layout.blacklisted.includes(a.slug) && !layout.overPlan.includes(a.slug));
             renderMenu();
           }
         } catch (err) {

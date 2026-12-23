@@ -50,13 +50,13 @@ Browser → Cloudflare Pages (static site)
 - `api/auth/sso/verify` — consuming app exchanges the UUID for user info; UUID deleted immediately
 - The consuming app then manages its own session (e.g. Quote issues its own HS256 token)
 - The one-time UUID is NOT a credential for any other moshly-site endpoint
-- `sso/token` requires `{ app: "<slug>" }` (`APP_TIERS` in `_plans.js`, mirror of `moshly-apps.js`) and refuses a paid app (403 `plan_required` / `app_not_connected`) unless the plan has paid slots and the app is in `profiles.connected_apps`; god accounts open everything; `sso/verify` returns it as `app`, so an app can refuse a token issued for another app. Days gets its 30-day sync token only for `app: "days"` redeemed from https://days.moshly.io (localhost only when the hub runs locally). Password reset, admin revoke and account deletion (`rv:{userId}`, 31 days) also end Days sync tokens
+- `sso/token` requires `{ app: "<slug>" }` (`APP_TIERS` in `_plans.js`, mirror of `moshly-apps.js`) and refuses a paid app (403 `plan_required` / `app_not_connected`) unless the plan has paid slots and the app is in `profiles.connected_apps` (or in the Peek slot; an app beyond the plan's slots answers `over_plan_slots`); god accounts open everything; `sso/verify` returns it as `app`, so an app can refuse a token issued for another app. Days gets its 30-day sync token only for `app: "days"` redeemed from https://days.moshly.io (localhost only when the hub runs locally). Password reset, admin revoke and account deletion (`rv:{userId}`, 31 days) also end Days sync tokens
 - Cookie-authenticated writes (`moshly_at`) must come from moshly.io itself (Origin / Sec-Fetch-Site): `*.moshly.io` apps are same-site, so SameSite=Strict does not stop them
 
 **3. Internal API** (server-to-server from other Moshly apps)
 - Every route under `api/internal/` authenticates with `authenticateApp()` (`internal/_app-auth.js`), which accepts `Authorization: Bearer <secret>` where the secret is either a per-app secret in KV (`appsecret:<secret>` → app id, preferred) or `MOSHLY_INTERNAL_SECRET` (with `X-Moshly-App: <app id>`).
 - No user JWT involved — the caller passes the **Moshly** `userId` (from SSO verify)
-- Current internal endpoints: `ai/chat`, `quota/balance`, `quota/consume`, `quota/refund`, `projects`
+- Current internal endpoints: `peek/wipes`, `ai/chat`, `quota/balance`, `quota/consume`, `quota/refund`, `projects`
 - The old `ai-credits/*` addresses answer 410 JSON; any unknown `/api/*` answers 404 JSON (`api/[[path]].js`), never the home page
 - Quotas (AI credits, PDF exports, monthly reset, how apps must call them): see `AI-PDF-CSV-QUOTA.md`
 
@@ -79,6 +79,17 @@ Browser → Cloudflare Pages (static site)
 | `AI_API_URL` / `AI_MODEL` | Optional: OpenAI-compatible endpoint (default Gemini) and model (default `gemini-2.5-flash`) |
 | `SMTP_*` | Email sending (verification, password reset) |
 
+## App slots and the Peek slot
+
+The rules live in `functions/api/_slots.js` and are enforced by the server; the dashboard and launcher only show them (`user.appAccess` in `GET /api/me`).
+
+- A paid app holds its slot until the billing cycle ends (calendar month UTC until payments exist, `cycleEnd()`). Disconnected before that, it is locked (`app_locks`), its slot stays taken and its data is kept. Clients connect or disconnect one app with `PATCH /api/me { appChange: { app, connected } }`.
+- After a downgrade, only the oldest connected apps that fit in the plan open. The others stay connected but closed.
+- Peek slot (`POST` / `DELETE /api/peek`, table `app_peeks`): one paid app at a time for 24 hours, on any plan, once per app and cycle. The plan's own quotas still apply. `sso/verify` returns `peekEndsAt` (ms): the app must end its session then.
+- When a peek ends, what was made in it is wiped, unless the app was connected to a paid slot first. Days is wiped by the hub; other apps read `GET /api/internal/peek/wipes`, delete what that user created from `dataSince` on (never projects or events shared between apps) and confirm with `POST { id }`.
+- Projects per plan (`projectsLimit`) are enforced in `POST /api/projects`.
+- Tests: `npm run test:slots`.
+
 ## Homepage News
 
 The `#news` section of `index.html` ("Latest stops") holds auto-numbered news cards, newest first; only the first 3 are shown. `news.html` (`/news`) is the full archive with the same cards. Add each new item at the top of **both** lists and never hard-code numbers. Items with more to say get an article at `news/<slug>.html`, copied from `docs/templates/news-article.html`. See "Homepage News" in `docs/STANDARDS.md`.
@@ -99,7 +110,7 @@ Plans can be given for a fixed number of months (`subscriptions.expires_at`). `s
 
 ## Database migrations
 
-Apply a new migration to production **before** deploying code that reads its columns (e.g. `0007_usage_period_start.sql`: every subscription read selects `usage_period_start`, so login fails until it exists):
+Apply a new migration to production **before** deploying code that reads its columns (e.g. `0007_usage_period_start.sql`: every subscription read selects `usage_period_start`, so login fails until it exists; `0009_app_slots.sql`: `GET /api/me` and opening apps fail until it exists):
 `npx wrangler d1 migrations apply moshly-db --remote`
 
 ## Browshly (app frame)

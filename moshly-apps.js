@@ -97,13 +97,12 @@
     // Resolution order (same in both views):
     //   1. user.apps — the client's live list (the dashboard updates it on connect/disconnect)
     //   2. profile.connectedApps from /me
-    //   3. the cached session user's apps (offline / server returned an empty list)
+    //   3. the cached session user's apps (offline)
     function activeSlugs(user) {
         let list = Array.isArray(user?.apps) ? user.apps : [];
         if (!Array.isArray(user?.apps)) {
-            const server = Array.isArray(user?.profile?.connectedApps) ? user.profile.connectedApps : [];
-            if (server.length) {
-                list = server;
+            if (Array.isArray(user?.profile?.connectedApps)) {
+                list = user.profile.connectedApps;
             } else {
                 try {
                     const cached = JSON.parse(localStorage.getItem('moshly_user') || 'null');
@@ -119,17 +118,17 @@
         return CATALOG.find(a => a.slug === s) || null;
     }
 
-    // Apps disconnected this billing cycle stay locked until it ends. Format: { slug: expiresAtMs }.
-    function blacklistedSlugs() {
-        let blacklist = {};
-        try { blacklist = JSON.parse(localStorage.getItem('moshly_app_blacklist') || '{}') || {}; } catch (_) {}
-        const now = Date.now();
-        const clean = {};
-        for (const [slug, expiresAt] of Object.entries(blacklist)) {
-            if (expiresAt > now) clean[slug] = expiresAt;
-        }
-        try { localStorage.setItem('moshly_app_blacklist', JSON.stringify(clean)); } catch (_) {}
-        return Object.keys(clean);
+    // Slot rules come from the server (user.appAccess in GET /api/me, see functions/api/_slots.js).
+    // Locked: taken out of its slot in this billing cycle; the slot stays taken until it ends.
+    function lockedApps(user) {
+        return Array.isArray(user?.appAccess?.locks) ? user.appAccess.locks : [];
+    }
+
+    // Connected, but beyond the plan's slots (after a downgrade): these do not open.
+    function overPlanSlugs(user) {
+        const open = user?.appAccess?.open;
+        if (!Array.isArray(open)) return [];
+        return activeSlugs(user).filter(slug => findApp(slug)?.type !== 'Free' && findApp(slug) && !open.includes(slug));
     }
 
     function emptySlotSetting() {
@@ -144,7 +143,8 @@
      */
     function layout(user) {
         const slugs = activeSlugs(user);
-        const active = CATALOG.filter(a => slugs.includes(a.slug));
+        const locked = lockedApps(user).map(l => l.app).filter(slug => !slugs.includes(slug));
+        const active = CATALOG.filter(a => slugs.includes(a.slug) || locked.includes(a.slug));
         const mainApps = active.filter(a => a.type !== 'Free');
         const freeApps = active.filter(a => a.type === 'Free');
         const plan = planOf(user);
@@ -164,7 +164,8 @@
         return {
             plan, totalSlots, mainApps, freeApps, emptyMain, emptyFree,
             peekApp: findApp(user?.peek_app),
-            blacklisted: blacklistedSlugs()
+            peekEndsAt: user?.appAccess?.peek?.endsAt ?? null,
+            blacklisted: locked, overPlan: overPlanSlugs(user)
         };
     }
 
@@ -193,7 +194,7 @@
     }
 
     global.MoshlyApps = Object.freeze({
-        CATALOG, PLAN_APP_SLOTS, appSlotsFor, planOf, normalizeSlug, activeSlugs, findApp, blacklistedSlugs, layout,
+        CATALOG, PLAN_APP_SLOTS, appSlotsFor, planOf, normalizeSlug, activeSlugs, findApp, lockedApps, layout,
         shellOrigin, shellUrlFor, framePermissions
     });
 })(window);

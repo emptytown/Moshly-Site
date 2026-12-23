@@ -286,7 +286,7 @@
   </style>
   <link href="/tokens/moshly.css?v=1" rel="stylesheet" />
   <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet" />
-  <link href="/launcher-brutal.css?v=37" rel="stylesheet" />
+  <link href="/launcher-brutal.css?v=38" rel="stylesheet" />
 </head>
 <body>
   <div class="wrap">
@@ -503,6 +503,9 @@
         if (isSoon || badge === 'Locked') {
           return `<div class="app-icon-item app-icon-item--soon" title="${badge === 'Locked' ? 'Locked until next cycle' : 'Coming soon'}">${iconInner}</div>`;
         }
+        if (badge === 'Upgrade') {
+          return `<a class="app-icon-item app-icon-item--soon" href="/pricing" title="Over your plan's slots">${iconInner}</a>`;
+        }
         // Browshly: apps that run inside the Moshly frame stay on moshly.io.
         const shellUrl = window.MoshlyApps.shellUrlFor?.(app.url);
         if (shellUrl) {
@@ -539,7 +542,7 @@
 
         // 1. Plan apps (+ empty plan slots)
         let appsHtml = layout.mainApps
-          .map((a) => buildIconHTML(a, layout.blacklisted.includes(a.slug) ? 'Locked' : null))
+          .map((a) => buildIconHTML(a, layout.blacklisted.includes(a.slug) ? 'Locked' : layout.overPlan.includes(a.slug) ? 'Upgrade' : null))
           .join('');
         for (let i = 0; i < layout.emptyMain; i++) appsHtml += buildEmptySlotHTML('Connect App');
         appsGrid.innerHTML = appsHtml;

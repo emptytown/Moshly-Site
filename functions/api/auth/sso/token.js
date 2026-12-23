@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/d1';
 import { eq } from 'drizzle-orm';
 import * as schema from '../../../db/schema';
 import { APP_TIERS, normalizeAppSlug, paidAppSlots } from '../../_plans';
+import { getAppAccess, parseAppList } from '../../_slots';
 import { settleSubscription } from '../../_subscription';
 
 // Body { app: "<slug>" }: the app this one-time token is for (required). It is
@@ -22,7 +23,8 @@ async function requestedApp(request) {
   return APP_TIERS[app] ? { app } : { error: 'unknown_app', message: 'Unknown app' };
 }
 
-// A paid app needs a paid plan with that app connected (a slot). Free apps are
+// A paid app needs a paid plan with that app connected (a slot), or to be in the
+// Peek slot (24 h). Free apps are
 // open to everyone; god accounts open everything. Read from the database, not
 // the 15-minute token, so a plan that just ended or a disconnected app counts.
 async function canOpen(env, userId, app) {
@@ -40,13 +42,13 @@ async function canOpen(env, userId, app) {
 
   const subscription = await settleSubscription(db, row.subscription);
   const plan = subscription?.plan || 'free';
+  const connected = parseAppList(row.profile?.connectedApps);
+  const access = await getAppAccess(env, { userId, role: row.user.role, plan, connected });
+  if (access.open.includes(app)) return { ok: true };
+  if (access.peek?.app === app) return { ok: true, peekEndsAt: access.peek.endsAt };
   if (paidAppSlots(plan, row.user.role) === 0) return { ok: false, error: 'plan_required', plan };
-
-  let connected = [];
-  try { connected = JSON.parse(row.profile?.connectedApps || '[]'); } catch {}
-  const slugs = Array.isArray(connected) ? connected.map(normalizeAppSlug) : [];
-  if (!slugs.includes(app)) return { ok: false, error: 'app_not_connected', plan };
-  return { ok: true };
+  if (connected.includes(app)) return { ok: false, error: 'over_plan_slots', plan };
+  return { ok: false, error: 'app_not_connected', plan };
 }
 
 export async function onRequestPost({ request, env }) {
@@ -87,6 +89,8 @@ export async function onRequestPost({ request, env }) {
           ? 'This app is part of the paid plans. Upgrade your plan to open it.'
           : access.error === 'app_not_connected'
             ? 'Connect this app in your dashboard to open it.'
+          : access.error === 'over_plan_slots'
+            ? 'You have more apps connected than your plan has slots. Upgrade your plan to open this one.'
             : 'Unauthorized'
       }), {
         status: access.error === 'unauthorized' ? 401 : 403,
@@ -110,6 +114,7 @@ export async function onRequestPost({ request, env }) {
       role: payload.role,
       plan: payload.plan,
       app,
+      ...(access.peekEndsAt ? { peekEndsAt: access.peekEndsAt } : {}),
       generatedAt: Date.now()
     };
 
