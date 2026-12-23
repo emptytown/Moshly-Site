@@ -130,7 +130,7 @@ html.skin-brutal ::selection { background: var(--nb-yellow); color: var(--nb-on)
 
 /* ── Shared brutal helpers ── */
 html.skin-brutal :is(
-  .db-card, .db-stat, .db-app-tile, .db-app-slot, .db-proj-bar, .db-proj-item,
+  .db-card, .db-stat, .db-app-tile, .db-proj-bar, .db-proj-item,
   .db-proj-row, .db-proj-mgr-card, .db-proj-team-card, .db-invite-card,
   .db-connector-info-card, .db-app-connector-list, .db-collab-row, .db-collab-app-row,
   .db-manager-row, .db-audit-row, .db-ctx-field-cell, .db-ctx-member-row, .db-tip
@@ -141,7 +141,7 @@ html.skin-brutal :is(
   box-shadow: var(--nb-shadow);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-html.skin-brutal :is(.db-card, .db-stat, .db-app-tile, .db-app-slot, .db-proj-row, .db-proj-mgr-card):hover {
+html.skin-brutal :is(.db-card, .db-stat, .db-app-tile, .db-proj-row, .db-proj-mgr-card):hover {
   transform: translate(-2px, -2px);
   box-shadow: var(--nb-shadow-lg);
   border-color: var(--nb-line);
@@ -378,7 +378,7 @@ html.skin-brutal .db-profile-metric > div:last-child { font-family: var(--nb-fon
 
 /* ══ BUTTONS ═════════════════════════════════════════════════════ */
 html.skin-brutal :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-profile-panel-btn-save, .db-proj-confirm,
-                    .db-invite-accept-btn, .db-messenger-send, .db-pdf-buy, .db-app-slot-btn, .db-app-action-btn--connect,
+                    .db-invite-accept-btn, .db-messenger-send, .db-pdf-buy, .db-app-action-btn--connect,
                     .db-projects-add-btn, .db-proj-bar-btn, .db-profile-panel-btn-edit, .db-audit-refresh) {
   background: var(--nb-yellow); color: var(--nb-on);
   border: var(--nb-border); border-radius: var(--nb-radius);
@@ -388,7 +388,7 @@ html.skin-brutal :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-p
 }
 html.skin-brutal :is(.db-btn-secondary, .db-btn-secondary-sm, .db-proj-cancel, .db-profile-panel-btn-cancel,
                     .db-invite-dismiss-btn, .db-proj-inline-btn, .db-proj-row-btn, .db-proj-type-btn, .db-proj-size-btn,
-                    .db-app-action-btn, .db-app-disconnect-btn, .db-collab-revoke-btn, .db-btn-ghost-danger, .db-msg-pin-btn,
+                    .db-app-action-btn, .db-collab-revoke-btn, .db-btn-ghost-danger, .db-msg-pin-btn,
                     .db-profile-panel-change-photo) {
   background: var(--nb-card); color: var(--nb-ink);
   border: var(--nb-border); border-radius: var(--nb-radius);
@@ -397,17 +397,17 @@ html.skin-brutal :is(.db-btn-secondary, .db-btn-secondary-sm, .db-proj-cancel, .
   transition: transform .08s, box-shadow .08s, background .12s;
 }
 html.skin-brutal :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-profile-panel-btn-save, .db-proj-confirm,
-                    .db-invite-accept-btn, .db-messenger-send, .db-pdf-buy, .db-app-slot-btn, .db-app-action-btn,
+                    .db-invite-accept-btn, .db-messenger-send, .db-pdf-buy, .db-app-action-btn,
                     .db-projects-add-btn, .db-proj-bar-btn, .db-profile-panel-btn-edit, .db-audit-refresh,
                     .db-btn-secondary, .db-btn-secondary-sm, .db-proj-cancel, .db-profile-panel-btn-cancel,
                     .db-invite-dismiss-btn, .db-proj-inline-btn, .db-proj-row-btn, .db-proj-type-btn, .db-proj-size-btn,
-                    .db-app-disconnect-btn, .db-collab-revoke-btn, .db-btn-ghost-danger, .db-msg-pin-btn,
+                    .db-collab-revoke-btn, .db-btn-ghost-danger, .db-msg-pin-btn,
                     .db-danger-btn, .db-btn-danger, .db-profile-panel-change-photo):hover {
   transform: translate(-1px, -1px); box-shadow: var(--nb-shadow);
   border-color: var(--nb-line);
 }
 html.skin-brutal :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-proj-confirm, .db-profile-panel-btn-save,
-                    .db-pdf-buy, .db-app-slot-btn, .db-projects-add-btn, .db-proj-bar-btn):hover { background: var(--nb-yellow); color: var(--nb-on); }
+                    .db-pdf-buy, .db-projects-add-btn, .db-proj-bar-btn):hover { background: var(--nb-yellow); color: var(--nb-on); }
 html.skin-brutal :is(.db-btn-secondary, .db-btn-secondary-sm, .db-proj-cancel, .db-proj-inline-btn, .db-proj-row-btn,
                     .db-proj-type-btn, .db-proj-size-btn):hover { background: var(--nb-paper-2); color: var(--nb-ink); }
 html.skin-brutal [class*="db-"]:is(button, a, .db-btn-primary):active {
@@ -479,27 +479,11 @@ html.skin-brutal .db-toggle[aria-checked="true"],
 html.skin-brutal input:checked + .db-toggle { background: var(--nb-lime); border-color: var(--nb-line); }
 
 /* ══ APPS / SLOTS ════════════════════════════════════════════════ */
-html.skin-brutal .db-app-slot { background: var(--nb-card); }
-html.skin-brutal .db-app-slot--empty,
-html.skin-brutal .db-app-slot--new {
-  background: transparent; border-style: dashed; box-shadow: none;
-}
-html.skin-brutal .db-app-slot--empty:hover,
-html.skin-brutal .db-app-slot--new:hover { background: var(--nb-yellow); color: var(--nb-on); border-style: solid; box-shadow: var(--nb-shadow); --color-text-secondary: var(--nb-on); --color-text-tertiary: var(--nb-on); }
-html.skin-brutal .db-app-slot-plus-circle {
-  background: var(--nb-pink); color: var(--nb-on);
-  border: var(--nb-bw) solid var(--nb-line); border-radius: 4px; box-shadow: var(--nb-shadow-sm);
-}
-html.skin-brutal .db-app-slot-plus-circle svg { color: var(--nb-on); stroke: var(--nb-on); }
-html.skin-brutal :is(.db-app-slot-label, .db-app-slot-empty-content) { color: var(--nb-ink); font-weight: 700; }
-html.skin-brutal :is(.db-app-slot-name, .db-app-name) { font-family: var(--nb-font); font-weight: 700; font-size: 15px; }
-html.skin-brutal :is(.db-app-slot-icon, .db-app-icon) {
+html.skin-brutal .db-app-name { font-family: var(--nb-font); font-weight: 700; font-size: 15px; }
+html.skin-brutal .db-app-icon {
   border: var(--nb-bw) solid var(--nb-line); border-radius: var(--nb-radius); background: var(--nb-paper-2);
 }
 html.skin-brutal .db-app-tile--active::before { height: 6px; background: var(--nb-yellow); border-bottom: 2px solid var(--nb-line); }
-html.skin-brutal .db-app-slot--blacklisted { opacity: .6; }
-html.skin-brutal .db-free-apps-section,
-html.skin-brutal .db-peek-section { border-top: 2px dashed var(--nb-line); }
 
 /* ══ PDF / AI QUOTA RINGS ════════════════════════════════════════ */
 html.skin-brutal .db-pdf-ring-track { stroke: color-mix(in srgb, var(--nb-line) 18%, transparent); }
@@ -634,7 +618,7 @@ html.skin-brutal :focus-visible { outline: 3px solid var(--nb-pink); outline-off
   html.skin-brutal *,
 html.skin-brutal *::before,
 html.skin-brutal *::after { transition: none !important; }
-  html.skin-brutal :is(.db-card, .db-stat, .db-app-tile, .db-app-slot):hover { transform: none; }
+  html.skin-brutal :is(.db-card, .db-stat, .db-app-tile):hover { transform: none; }
 }
 
 /* ══ ICON SETS ═══════════════════════════════════════════════════
@@ -645,7 +629,7 @@ html.skin-brutal *::after { transition: none !important; }
 html.skin-brutal .db-icon--brutal { display: block !important; }
 html.skin-brutal .db-icon--legacy { display: none !important; }
 /* The neo-brut icon already has its own tile + border, so drop the frame */
-html.skin-brutal :is(.db-app-slot-icon, .db-app-icon):has(.db-icon--brutal) {
+html.skin-brutal .db-app-icon:has(.db-icon--brutal) {
   background: transparent; border: none; border-radius: 0; overflow: visible;
 }
 html.skin-brutal .db-sidebar-logo img.db-icon--brutal,
@@ -692,13 +676,6 @@ html.skin-brutal.theme-light .db-flow-node { width: 18px; height: 18px; backgrou
 html.skin-brutal .db-flow-node--end,
 html.skin-brutal.theme-light .db-flow-node--end { background: var(--nb-violet); }
 
-/* 1 — Empty slots: neutral at rest, lime only on hover/focus (the action) */
-
-html.skin-brutal .db-app-slot-plus-circle,
-html.skin-brutal.theme-light .db-app-slot-plus-circle { background: var(--nb-card); color: var(--nb-ink); }
-html.skin-brutal :is(.db-app-slot--empty, .db-app-slot--new):is(:hover, :focus-visible) .db-app-slot-plus-circle,
-html.skin-brutal.theme-light :is(.db-app-slot--empty, .db-app-slot--new):is(:hover, :focus-visible) .db-app-slot-plus-circle { background: var(--nb-on); color: var(--nb-lime); }
-
 /* 3 — Metrics: quiet boxes, loud numbers */
 html.skin-brutal .db-profile-metric,
 html.skin-brutal.theme-light .db-profile-metric,
@@ -721,13 +698,13 @@ html.skin-brutal :is(.db-card),
 html.skin-brutal.theme-light :is(.db-card) { padding: 22px; }
 
 /* 5 — Target sizes */
-html.skin-brutal :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-btn-secondary, .db-btn-secondary-sm, .db-danger-btn, .db-app-slot-btn, .db-pdf-buy, .db-proj-cancel, .db-proj-confirm, .db-profile-panel-btn-save, .db-profile-panel-btn-edit, .db-profile-panel-btn-cancel),
-html.skin-brutal.theme-light :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-btn-secondary, .db-btn-secondary-sm, .db-danger-btn, .db-app-slot-btn, .db-pdf-buy, .db-proj-cancel, .db-proj-confirm, .db-profile-panel-btn-save, .db-profile-panel-btn-edit, .db-profile-panel-btn-cancel) {
+html.skin-brutal :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-btn-secondary, .db-btn-secondary-sm, .db-danger-btn, .db-pdf-buy, .db-proj-cancel, .db-proj-confirm, .db-profile-panel-btn-save, .db-profile-panel-btn-edit, .db-profile-panel-btn-cancel),
+html.skin-brutal.theme-light :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-btn-secondary, .db-btn-secondary-sm, .db-danger-btn, .db-pdf-buy, .db-proj-cancel, .db-proj-confirm, .db-profile-panel-btn-save, .db-profile-panel-btn-edit, .db-profile-panel-btn-cancel) {
   min-height: 40px; display: inline-flex; align-items: center; justify-content: center;
 }
 @media (pointer: coarse) {
-  html.skin-brutal :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-btn-secondary, .db-danger-btn, .db-app-slot-btn),
-html.skin-brutal.theme-light :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-btn-secondary, .db-danger-btn, .db-app-slot-btn) { min-height: 44px; }
+  html.skin-brutal :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-btn-secondary, .db-danger-btn),
+html.skin-brutal.theme-light :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-btn-secondary, .db-danger-btn) { min-height: 44px; }
 }
 
 /* 1 — Light sidebar: neutral surface, colour only marks "you are here" */
@@ -746,29 +723,6 @@ html.skin-brutal .db-sidebar :is(.db-nav a.active, .db-nav-btn.active),
 html.skin-brutal.theme-light .db-sidebar :is(.db-nav a.active, .db-nav-btn.active) { background: var(--nb-lime); color: var(--nb-on); }
 html.skin-brutal .db-user-plan,
 html.skin-brutal.theme-light .db-user-plan { background: var(--nb-violet); color: var(--nb-on); }
-
-/* ══ STATUS LABEL ("Live" on app slots) ═════════════════════════
-   Base style is 7px pale green — illegible and low-contrast on light.
-   Both skins: readable size; Neo Brut: a solid lime tag. */
-.db-app-slot-status { font-size: 9px; }
-html.theme-light.skin-legacy .db-app-slot-status { color: #15803D; background: rgba(34,197,94,.12); border-color: rgba(21,128,61,.35); }
-html.theme-light.skin-legacy .db-app-slot-status::before { background: #15803D; }
-html.skin-brutal .db-app-slot-status {
-  font-size: 10px; font-weight: 800; padding: 2px 7px;
-  color: var(--nb-on); background: var(--nb-lime); border: 1.5px solid var(--nb-line); border-radius: 999px;
-}
-
-html.skin-brutal .db-app-slot-status::before { background: var(--nb-on); width: 4px; height: 4px; }
-html.skin-brutal .db-app-slot--blacklisted .db-app-slot-status { background: var(--nb-card); color: var(--nb-ink); border-color: var(--nb-line); }
-html.skin-brutal .db-app-slot--blacklisted .db-app-slot-status::before { background: var(--nb-muted); }
-/* Long status ("Locked until next cycle") wraps instead of overflowing the card */
-.db-app-slot--blacklisted .db-app-slot-status { white-space: normal; max-width: 100%; line-height: 1.3; }
-html.skin-brutal .db-app-slot--blacklisted .db-app-slot-status { border-radius: 8px; }
-/* Disabled actions must not look like primary actions */
-html.skin-brutal .db-app-slot-btn:disabled {
-  background: transparent; color: var(--nb-muted); border: 1.5px dashed var(--nb-line);
-  box-shadow: none; cursor: not-allowed; transform: none;
-}
 
 /* ══ APP CONNECTOR (compact rows + switch) ═══════════════════════
    One bordered card for the list, hairlines between rows, quiet tags,
