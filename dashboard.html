@@ -26,11 +26,13 @@
           root.classList.add('skin-' + skin);
           if ((function(){var m=document.cookie.match(/(?:^|;\s*)moshly_theme=(light|dark)/);return m?m[1]==='light':localStorage.getItem('moshly-theme')==='light'})()) root.classList.add('theme-light');
         } catch (_) { document.documentElement.classList.add('skin-brutal'); }
+        // Opened from the launcher to edit the tools: only the Tool Connector shows, never the Account behind it.
+        if (new URLSearchParams(location.search).get('open_connector') === '1') document.documentElement.classList.add('connector-direct');
       })();
     </script>
     <link href="/style.css" rel="stylesheet"/>
     <link href="/dashboard.css" rel="stylesheet"/>
-    <link href="/dashboard-brutal.css?v=38" rel="stylesheet"/>
+    <link href="/dashboard-brutal.css?v=39" rel="stylesheet"/>
     <link href="/dashboard-tour.css?v=38" rel="stylesheet"/>
     <link href="/tokens/moshly.css?v=1" rel="stylesheet"/>
     <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet"/>
@@ -367,37 +369,6 @@
                         <button class="btn-ghost db-btn-compact db-btn-ghost-danger">Cancel</button>
                     </div>
                     <div class="db-hidden" id="db-billing-invoices"></div>
-                </div>
-            </section>
-
-            <!-- Your Apps -->
-            <section class="db-flow-stage db-flow-stage--single" id="apps">
-                <div aria-hidden="true" class="db-flow-node"></div>
-                <div class="db-card">
-                    <!-- APP SLOTS SECTION -->
-                    <div class="db-section-header">
-                        <h2 class="db-section-title">My Tools</h2>
-                        <p class="db-section-subtitle">The tools in your plan.</p>
-                    </div>
-                    <div class="db-apps-grid" id="dbAppsGrid"></div>
-
-                    <!-- Free Apps Section -->
-                    <div class="db-free-apps-section" id="dbFreeSection">
-                        <div class="db-section-header">
-                            <h2 class="db-section-title">Free Tools</h2>
-                            <p class="db-section-subtitle">Tools available for everyone.</p>
-                        </div>
-                        <div class="db-apps-grid" id="dbFreeAppsGrid"></div>
-                    </div>
-
-                    <!-- PEEK SLOT SECTION -->
-                    <div class="db-peek-section db-hidden" id="dbPeekSection">
-                        <div class="db-section-header">
-                            <h2 class="db-section-title">Peek</h2>
-                            <p class="db-section-subtitle">Try any paid tool for 24 hours, one at a time.</p>
-                        </div>
-                        <div class="db-peek-grid" id="dbPeekGrid"></div>
-                    </div>
                 </div>
             </section>
 
@@ -950,13 +921,13 @@
                             </div>
                         </div>
                         
-                        <p class="db-manager-modal-copy">Choose which tools appear in your "Your Tools" block, whether currently active or not.</p>
+                        <p class="db-manager-modal-copy">Choose which tools appear in your launcher.</p>
                         
                         <!-- Moshly Apps Section -->
                         <div class="db-connector-section">
                             <h4 class="db-connector-section-title">Moshly Tools</h4>
                             <div class="db-app-connector-list" id="dbMoshlyAppsList">
-                                <!-- 3 Placeholder Slots will be injected here -->
+                                <div class="db-connector-empty">Loading your tools…</div>
                             </div>
                         </div>
 
@@ -1031,7 +1002,7 @@
                     <div class="db-backup-row">
                         <div class="db-backup-info">
                             <div class="db-backup-title">Empty spaces to show</div>
-                            <div class="db-backup-sub">Choose how many empty spaces you want to see in your main tool grid (initial view).</div>
+                            <div class="db-backup-sub">Choose how many empty spaces you want to see in your launcher.</div>
                         </div>
                         <select aria-label="Empty spaces to show" class="db-backup-select" id="dbSettingEmptySlots">
                             <option value="3">3</option>
