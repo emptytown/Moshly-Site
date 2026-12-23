@@ -22,9 +22,9 @@
             body: 'One Moshly account opens every tool. Here is a 30-second look at where things live.'
         },
         {
-            targets: ['#apps'],
+            targets: ['.db-topbar-apps-link'],
             title: 'Your tools',
-            body: 'Your plan\u2019s tools and the free ones are all here. Tap a tool to open it \u2014 you are already signed in.'
+            body: 'Your plan\u2019s tools and the free ones open from the launcher. Tap Tools to go there \u2014 you are already signed in.'
         },
         {
             targets: ['.db-sidebar .db-nav-btn[onclick^="openAppConnectorModal"]', '#dbMobMenuBtn'],
@@ -212,7 +212,7 @@
     function maybeStart(user) {
         const forced = /[?&]tour=1\b/.test(location.search);
         if (!forced && seen(user)) return;
-        // Let the apps grid and projects draw first so the spotlight lands on real content.
+        // Let the projects draw first so the spotlight lands on real content.
         setTimeout(start, 700);
     }
 

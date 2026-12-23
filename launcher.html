@@ -159,6 +159,11 @@
       margin-bottom: 16px;
     }
 
+    .section-label--row { display: flex; align-items: center; justify-content: space-between; }
+    .section-edit { color: inherit; font: inherit; text-underline-offset: 3px; padding: 12px; margin: -12px; }
+    html.skin-legacy .section-edit { color: rgba(255,255,255,0.75); }
+    html.skin-legacy.theme-light .section-edit { color: #4B4F66; }
+
     /* ── Icon grid: 3 cols mobile → 4 tablet → 5 desktop ── */
     .icon-grid {
       display: grid;
@@ -328,7 +333,7 @@
 
     <!-- Plan Apps -->
     <div class="icon-section" id="mainAppsSection">
-      <div class="section-label">My Tools</div>
+      <div class="section-label section-label--row">My Tools <a class="section-edit" href="/dashboard?open_connector=1" aria-label="Edit my tools">Edit</a></div>
       <div class="icon-grid" id="dbAppsGrid"></div>
     </div>
 
@@ -519,7 +524,7 @@
 
       function buildEmptySlotHTML(label) {
         return `
-          <a class="app-icon-item" href="javascript:void(0)" onclick="window.location.href='/dashboard?open_connector=1'">
+          <a class="app-icon-item" href="/dashboard?open_connector=1">
             <div class="app-icon-shape app-icon-shape--empty">
               <span class="app-empty-plus">+</span>
             </div>
