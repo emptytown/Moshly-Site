@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 (send the confirmation email again)
+- **Login**: "Send it again" after sign-up and whenever the account is not confirmed yet, with a link to sign up again after a mistyped address. New `POST /api/resend-verification` (5 per address and per IP every 15 minutes; same answer whether or not the address has an account).
+- **Confirm page**: an old or expired link offers "Get a new link".
+- `CACHE_VERSION` `v42`.
+
 ## 2026-12-23 (auth smoke test)
 - **Session refresh hung**: when another tab or app frame was refreshing at the same moment (409), `auth-client.js` waited for its own promise and never finished. It now retries for up to about 2 seconds.
 - **Logged out for a passing error**: a rate limit (429), server error or 409 while refreshing no longer logs the person out; only a 401 does.

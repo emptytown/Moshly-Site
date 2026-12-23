@@ -12,6 +12,7 @@ const MAX_ATTEMPTS_PER_WINDOW = {
   'forgot-password': 5,
   'reset-password': 5,
   'verify-email': 10,
+  'resend-verification': 5,
   refresh: 20,
   'token-exchange': 20,
   'me-patch': 30,

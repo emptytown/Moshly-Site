@@ -69,6 +69,12 @@
         <button type="submit" class="btn-primary auth-submit" id="loginBtn">Log In</button>
       </form>
 
+      <!-- Shown after sign-up and when the account is not confirmed yet -->
+      <div id="resendBox" class="auth-switch" style="margin-top:20px;display:none;">
+        No email from us? <button type="button" id="resendBtn" class="auth-link-btn" onclick="handleResend()">Send it again</button><br />
+        Typed the wrong address? <a href="/signup">Sign up with the right one</a>
+      </div>
+
       <p class="auth-switch" style="margin-top:20px;">Don't have an account? <a href="/signup">Sign Up</a></p>
       <p class="auth-switch" style="margin-top:8px;">Have an invite code? <a href="/join">Join a workspace</a></p>
 
@@ -105,6 +111,7 @@
         fb.className = "auth-feedback auth-feedback--error";
         fb.style.display = "block";
       }
+      if (reason === 'unverified' || params.get('registered') === 'true') showResend();
       if (params.get('registered') === 'true') {
         const fb = document.getElementById('login-feedback');
         const sent = params.get('sent') !== '0';
@@ -118,6 +125,37 @@
       const email = params.get('email');
       if (email) document.getElementById('login-email').value = decodeURIComponent(email);
     });
+
+    function showResend() {
+      document.getElementById('resendBox').style.display = 'block';
+    }
+
+    async function handleResend() {
+      const email = document.getElementById('login-email').value.trim();
+      const feedback = document.getElementById('login-feedback');
+      const btn = document.getElementById('resendBtn');
+      const show = (text, ok) => {
+        feedback.textContent = text;
+        feedback.className = 'auth-feedback ' + (ok ? 'auth-feedback--success' : 'auth-feedback--error');
+        feedback.style.display = 'block';
+      };
+
+      if (!isValidEmail(email)) {
+        show('Enter your email above, then tap “Send it again”.', false);
+        document.getElementById('login-email').focus();
+        return;
+      }
+
+      btn.disabled = true;
+      const { ok, data, status } = await MoshlyAuth.authFetch('/resend-verification', {
+        method: 'POST',
+        body: JSON.stringify({ email })
+      });
+      if (ok) show(data.message, true);
+      else if (status === 429) show('We’ve already sent a few emails. Please wait 15 minutes before asking for another.', false);
+      else show(data.message || 'We couldn’t send the email. Please try again.', false);
+      btn.disabled = false;
+    }
 
     function isValidEmail(email) {
       return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
@@ -159,6 +197,7 @@
           return;
         }
 
+        if (data.error === 'email_unverified' || data.error === 'email_validation_expired') showResend();
         if (status === 403 || status === 401) {
           feedback.textContent = data.message || 'Authentication failed. Please check your details.';
         } else if (status === 429) {
