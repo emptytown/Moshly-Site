@@ -68,10 +68,11 @@ window.requestAppToggle = function(appSlug, connect) {
     const app = window.MoshlyApps.findApp(appSlug);
     if (!app || app.type === 'Free') return toggleAppConnection(appSlug, connect);
     if (!connect) return openAppDisconnectModal(appSlug);
+    const peeking = window._currentUser?.peek_app === appSlug;
     openAppActionModal({
-        title: `Connect ${app.name}?`,
-        text: `It takes one of your slots. If you disconnect it, you can't use it again until ${cycleEndText()}.`,
-        confirmLabel: 'Connect App',
+        title: peeking ? `Move ${app.name} to a paid slot?` : `Connect ${app.name}?`,
+        text: `${peeking ? 'It leaves your Peek slot now and keeps what you made in it. ' : ''}It takes one of your slots. If you disconnect it, you can't use it again until ${cycleEndText()}.`,
+        confirmLabel: peeking ? 'Move App' : 'Connect App',
         onConfirm: () => toggleAppConnection(appSlug, true),
     });
 };
