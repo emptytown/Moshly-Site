@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Moshly Time app icon, Legacy skin (1024x1024 canvas like the other Moshly app icons) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="62" y1="62" x2="962" y2="962" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF8A7A"/>
+      <stop offset="0.5" stop-color="#F0403C"/>
+      <stop offset="1" stop-color="#A3122E"/>
+    </linearGradient>
+  </defs>
+  <rect x="62" y="62" width="900" height="900" rx="190" fill="url(#bg)"/>
+  <!-- screen -->
+  <rect x="170" y="322" width="684" height="380" rx="70" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.62" stroke-width="8"/>
+  <text x="512" y="578" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="210" text-anchor="middle" fill="#FFFFFF" letter-spacing="-6">12:00</text>
+  <!-- stand -->
+  <rect x="452" y="702" width="120" height="58" fill="#FFFFFF" fill-opacity="0.62"/>
+  <rect x="352" y="756" width="320" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.72"/>
+</svg>

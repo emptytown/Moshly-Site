@@ -50,14 +50,14 @@
         },
         {
             slug: 'time', name: 'Time', description: 'Fullscreen clock, timer, stopwatch and countdowns',
-            status: 'live', iconAsset: '/assets/moshly-time-logo-svg.svg', iconBrutal: '/assets/neo-brut-icons/time.png', url: 'https://time.moshly.io',
+            status: 'live', iconAsset: '/assets/moshly-time-legacy.svg', iconBrutal: '/assets/neo-brut-icons/time.png', url: 'https://time.moshly.io',
             // Signs in with MoshlyGate (browser-side SSO verify): every app needs a Moshly login, free apps included.
             shell: true, entry: '/',
             type: 'Free', categories: ['Productivity', 'Tour']
         },
         {
             slug: 'tonic', name: 'Tonic', description: 'Key, scale, chords, BPM and loudness of any track',
-            status: 'live', iconAsset: '/assets/moshly-tonic-logo-svg.svg', iconBrutal: '/assets/neo-brut-icons/tonic.png', url: 'https://tonic.moshly.io',
+            status: 'live', iconAsset: '/assets/moshly-tonic-legacy.svg', iconBrutal: '/assets/neo-brut-icons/tonic.png', url: 'https://tonic.moshly.io',
             // A free app (free slot, never a paid one). Signs in like Days (browser-side SSO verify at /auth/callback) to read the plan:
             // on a paid plan the same free slot gets the Complicated look as a bonus; on free, Simplified.
             // `permissions`: extra iframe features; the Record button needs the microphone.
@@ -66,8 +66,8 @@
         },
         {
             slug: 'hz', name: 'Hz', description: 'Chromatic and string tuner',
-            // No icon of its own yet: the Moshly one until there is.
-            status: 'live', iconAsset: '/assets/neo-brut-icons/moshly.png', iconBrutal: '/assets/neo-brut-icons/moshly.png', url: 'https://hz.moshly.io',
+            // Legacy icon of its own; no Neo Brut one yet, so the Moshly one there.
+            status: 'live', iconAsset: '/assets/moshly-hz-legacy.svg', iconBrutal: '/assets/neo-brut-icons/moshly.png', url: 'https://hz.moshly.io',
             // Signs in with MoshlyGate (browser-side SSO verify at /). The tuner needs the microphone.
             shell: true, entry: '/', permissions: ['microphone'],
             type: 'Free', categories: ['Music', 'Tour']
