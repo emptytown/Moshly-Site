@@ -107,8 +107,11 @@
       }
       if (params.get('registered') === 'true') {
         const fb = document.getElementById('login-feedback');
-        fb.textContent = 'Account created! Please check your email to confirm your account.';
-        fb.className = 'auth-feedback auth-feedback--success';
+        const sent = params.get('sent') !== '0';
+        fb.textContent = sent
+          ? 'Account created! Please check your email to confirm your account.'
+          : 'Account created, but we couldn’t send the confirmation email. Please log in here in a few minutes and we’ll send you a new one.';
+        fb.className = 'auth-feedback ' + (sent ? 'auth-feedback--success' : 'auth-feedback--error');
         fb.style.display = 'block';
       }
       // Pre-fill email if passed via query param

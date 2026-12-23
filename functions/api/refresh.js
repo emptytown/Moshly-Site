@@ -4,7 +4,7 @@ import { SignJWT, importPKCS8 } from 'jose';
 import { eq } from 'drizzle-orm';
 import { applyRateLimit, getClientIp, rateLimitedResponse } from './_rate-limit';
 import { corsOptionsResponse } from './_cors';
-import { resendVerification } from './_email_utils';
+import { resendVerification, EMAIL_NOT_SENT_MESSAGE } from './_email_utils';
 import { settleSubscription } from './_subscription';
 
 export async function onRequestPost({ request, env }) {
@@ -120,11 +120,13 @@ export async function onRequestPost({ request, env }) {
       const now = new Date();
       if (user.verificationExpires && user.verificationExpires < now) {
         // Token expired, send a new one
-        await resendVerification(db, request, env, user);
+        const resent = await resendVerification(db, request, env, user);
 
         return new Response(JSON.stringify({ 
           error: 'email_validation_expired',
-          message: 'Your confirmation link has expired. We’ve sent you a new confirmation email. Please confirm your account using the latest email.' 
+          message: resent
+            ? 'Your confirmation link has expired. We’ve sent you a new confirmation email. Please confirm your account using the latest email.'
+            : `Your account has not been confirmed yet. ${EMAIL_NOT_SENT_MESSAGE}`
         }), {
           status: 403,
           headers: { 'Content-Type': 'application/json' }

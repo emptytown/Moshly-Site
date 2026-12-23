@@ -6,7 +6,7 @@ import { applyRateLimit, getClientIp, rateLimitedResponse } from './_rate-limit'
 import { validatePassword } from './_password';
 import { corsOptionsResponse } from './_cors';
 import { PLAN_LIMITS, GOD_TIER_PLANS, SUBSCRIPTION_PLANS } from './_plans';
-import { sha256Hex, sendVerificationEmail, resendVerification } from './_email_utils';
+import { sha256Hex, sendVerificationEmail, resendVerification, expireVerification, EMAIL_NOT_SENT_MESSAGE } from './_email_utils';
 
 export async function onRequestPost({ request, env }) {
   const db = drizzle(env.MOSHLY_DB);
@@ -30,7 +30,7 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       return new Response(JSON.stringify({ 
         error: 'missing_fields',
         message: 'Email and password are required' 
@@ -39,6 +39,9 @@ export async function onRequestPost({ request, env }) {
         headers: { 'Content-Type': 'application/json' }
       });
     }
+
+    // Normalize before validation and any DB operation so stored email is always canonical.
+    email = email.toLowerCase().trim();
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
@@ -50,9 +53,6 @@ export async function onRequestPost({ request, env }) {
         headers: { 'Content-Type': 'application/json' }
       });
     }
-
-    // Normalize before any DB operations so stored email is always canonical.
-    email = email.toLowerCase().trim();
 
     const passwordError = validatePassword(password);
     if (passwordError) {
@@ -78,11 +78,14 @@ export async function onRequestPost({ request, env }) {
         // proved they own it, and the owner's next click on the link would
         // confirm an account with the other person's password. Someone who
         // forgot their password uses "Forgot password" (which also confirms).
-        await resendVerification(db, request, env, existing);
+        const resent = await resendVerification(db, request, env, existing);
 
         return new Response(JSON.stringify({
           error: 'email_unverified',
-          message: 'Account already exists but is not verified. We’ve sent you a new confirmation email. Please confirm your account using the latest email.'
+          emailSent: resent,
+          message: resent
+            ? 'Account already exists but is not verified. We’ve sent you a new confirmation email. Please confirm your account using the latest email.'
+            : `Account already exists but is not verified. ${EMAIL_NOT_SENT_MESSAGE}`
         }), {
           status: 409,
           headers: { 'Content-Type': 'application/json' }
@@ -194,7 +197,21 @@ export async function onRequestPost({ request, env }) {
       }),
     ];
 
-    await db.batch(batchOps);
+    try {
+      await db.batch(batchOps);
+    } catch (error) {
+      // Double submit: another request created this account after our check above
+      // and has already sent the confirmation email.
+      const created = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email)).get();
+      if (!created) throw error;
+      return new Response(JSON.stringify({
+        error: 'email_unverified',
+        message: 'This account has just been created. Please check your inbox to confirm it.'
+      }), {
+        status: 409,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
 
     // Atomically claim one invite code use NOW — after user creation succeeds.
     // Doing it here means a failed batch can never burn a use slot.
@@ -228,11 +245,15 @@ export async function onRequestPost({ request, env }) {
     }
 
     // Send Verification Email via Resend
-    await sendVerificationEmail(request, env, email, name, verificationToken);
+    const emailSent = await sendVerificationEmail(request, env, email, name, verificationToken);
+    if (!emailSent) await expireVerification(db, userId);
 
     return new Response(JSON.stringify({
       success: true,
-      message: 'Account created! A confirmation link has been sent to your inbox.'
+      emailSent,
+      message: emailSent
+        ? 'Account created! A confirmation link has been sent to your inbox.'
+        : `Account created! ${EMAIL_NOT_SENT_MESSAGE}`
     }), {
       status: 201,
       headers: { 'Content-Type': 'application/json' }
