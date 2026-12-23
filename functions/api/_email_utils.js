@@ -16,7 +16,7 @@ export async function sendVerificationEmail(request, env, email, name, verificat
   }
 
   try {
-    const safeName = (name || 'there').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const safeName = String(name || 'there').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const origin = new URL(request.url).origin;
     const confirmUrl = `${origin}/confirm.html?token=${verificationToken}`;
     const logoUrl = `${origin}/assets/Moshly-Main-Logo-1.svg`;
@@ -81,6 +81,7 @@ export async function sendVerificationEmail(request, env, email, name, verificat
 /**
  * Centrally handle re-sending verification email.
  * Generates a new token, hashes it, updates the DB, and sends the email.
+ * Returns whether the email was accepted for sending.
  */
 export async function resendVerification(db, request, env, user) {
   const verificationToken = crypto.randomUUID();
@@ -95,6 +96,21 @@ export async function resendVerification(db, request, env, user) {
     .where(eq(schema.users.id, user.id))
     .run();
 
-  await sendVerificationEmail(request, env, user.email, user.name, verificationToken);
-  return true;
+  const sent = await sendVerificationEmail(request, env, user.email, user.name, verificationToken);
+  if (!sent) await expireVerification(db, user.id);
+  return sent;
 }
+
+/**
+ * The confirmation email could not be sent, so nobody has the link: mark it as
+ * expired, and the next login sends a new one instead of saying "check your
+ * inbox" for an hour.
+ */
+export async function expireVerification(db, userId) {
+  await db.update(schema.users)
+    .set({ verificationExpires: new Date(0) })
+    .where(eq(schema.users.id, userId))
+    .run();
+}
+
+export const EMAIL_NOT_SENT_MESSAGE = 'We couldn’t send the confirmation email right now. Please try to log in again in a few minutes and we’ll send you a new one.';

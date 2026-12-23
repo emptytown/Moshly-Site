@@ -5,7 +5,7 @@ import { SignJWT, importPKCS8 } from 'jose';
 import { eq } from 'drizzle-orm';
 import { applyRateLimit, getClientIp, rateLimitedResponse } from './_rate-limit';
 import { getAllowedOrigin, corsOptionsResponse } from './_cors';
-import { resendVerification } from './_email_utils';
+import { resendVerification, EMAIL_NOT_SENT_MESSAGE } from './_email_utils';
 import { settleSubscription } from './_subscription';
 
 // bcrypt hash of a random string, compared when the email is unknown so that a
@@ -44,7 +44,7 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       return new Response(JSON.stringify({
         error: 'missing_fields',
         message: 'Email and password are required'
@@ -97,10 +97,12 @@ export async function onRequestPost({ request, env }) {
       const isExpired = !user.verificationExpires || user.verificationExpires < now;
 
       if (isExpired) {
-        await resendVerification(db, request, env, user);
+        const resent = await resendVerification(db, request, env, user);
         return new Response(JSON.stringify({
           error: 'email_validation_expired',
-          message: 'Your confirmation link has expired. We\'ve sent you a new confirmation email — please check your inbox and confirm your account.'
+          message: resent
+            ? 'Your confirmation link has expired. We\'ve sent you a new confirmation email — please check your inbox and confirm your account.'
+            : `Your account has not been confirmed yet. ${EMAIL_NOT_SENT_MESSAGE}`
         }), {
           status: 403,
           headers: { 'Content-Type': 'application/json' }

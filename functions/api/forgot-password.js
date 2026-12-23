@@ -29,7 +29,7 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    if (!email) {
+    if (typeof email !== 'string' || !email.trim()) {
       return new Response(JSON.stringify({
         error: 'missing_fields',
         message: 'Email is required'
@@ -125,7 +125,7 @@ export async function onRequestPost({ request, env }) {
           `,
           text: `Reset your Moshly password by visiting this link: ${resetLink}\n\nThis link will expire in 1 hour.\n\n© 2026 Moshly · moshly.io`
         })
-      });
+      }).catch((err) => new Response(err.message, { status: 503 })); // same answer as an unknown email
       if (!resendRes.ok) {
         const resendBody = await resendRes.text();
         console.error('forgot-password: Resend API error', { status: resendRes.status, to: email, from: fromEmail, body: resendBody });
