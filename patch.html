@@ -46,6 +46,7 @@
     .label { font-size: var(--nb-font-size-label); font-weight: var(--nb-font-weight-label); letter-spacing: calc(var(--nb-font-tracking-label) * 1em); text-transform: uppercase; color: var(--nb-muted); }
 
     /* Header: heavy word + hand-written accent */
+    .back { display: inline-block; margin-bottom: var(--nb-space-xs); color: var(--nb-muted); font-weight: var(--nb-font-weight-strong); text-decoration: none; min-height: var(--nb-size-target); line-height: var(--nb-size-target); }
     header { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--nb-space-sm); margin-bottom: var(--nb-space-md); }
     .brand { font-family: var(--nb-font-family-display); font-weight: var(--nb-font-weight-display); font-size: var(--nb-font-size-display); letter-spacing: calc(var(--nb-font-tracking-display) * 1em); line-height: .9; }
     .brand .script { display: inline-block; font-family: var(--nb-font-family-script); font-weight: 400; letter-spacing: 0; color: var(--nb-purple-ink); font-size: .55em; transform: rotate(-4deg) translateY(-.2em); margin-left: var(--nb-space-xs); }
@@ -171,6 +172,7 @@
   <div class="wrap">
     <header>
       <div>
+        <a class="back" href="/launcher" id="back-link">← Moshly</a>
         <div class="brand">Patch<span class="script">find your people</span></div>
         <span class="label demo-tag hidden" id="demo-tag">Demo · fake people, nothing saved</span>
       </div>
