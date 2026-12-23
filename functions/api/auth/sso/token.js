@@ -90,7 +90,7 @@ export async function onRequestPost({ request, env }) {
           : access.error === 'app_not_connected'
             ? 'Connect this app in your dashboard to open it.'
           : access.error === 'over_plan_slots'
-            ? 'You have more apps connected than your plan has slots. Upgrade your plan to open this one.'
+            ? 'You have more apps connected than your plan includes. Upgrade your plan to open this one.'
             : 'Unauthorized'
       }), {
         status: access.error === 'unauthorized' ? 401 : 403,

@@ -504,7 +504,7 @@
           return `<div class="app-icon-item app-icon-item--soon" title="Coming soon">${iconInner}</div>`;
         }
         if (badge === 'Upgrade') {
-          return `<a class="app-icon-item app-icon-item--soon" href="/pricing" title="Over your plan's slots">${iconInner}</a>`;
+          return `<a class="app-icon-item app-icon-item--soon" href="/pricing" title="Your plan has no room for this app">${iconInner}</a>`;
         }
         // Browshly: apps that run inside the Moshly frame stay on moshly.io.
         const shellUrl = window.MoshlyApps.shellUrlFor?.(app.url);

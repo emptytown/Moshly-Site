@@ -55,8 +55,8 @@ window.openAppDisconnectModal = function(appSlug) {
     openAppActionModal({
         title: `Disconnect ${app.name}?`,
         text: overPlan
-            ? 'This app is over your plan\'s slots. Your data is kept.'
-            : `Its slot is free for another app now. You can use ${app.name} again on ${cycleEndText()}. Your data is kept.`,
+            ? 'Your plan has no room for this app. Your data is kept.'
+            : `This makes room for another app now. You can use ${app.name} again on ${cycleEndText()}. Your data is kept.`,
         confirmLabel: 'Disconnect App',
         danger: true,
         onConfirm: () => toggleAppConnection(appSlug, false),
@@ -70,9 +70,9 @@ window.requestAppToggle = function(appSlug, connect) {
     if (!connect) return openAppDisconnectModal(appSlug);
     const peeking = window._currentUser?.peek_app === appSlug;
     openAppActionModal({
-        title: peeking ? `Move ${app.name} to a paid slot?` : `Connect ${app.name}?`,
-        text: `${peeking ? 'It leaves your Peek slot now and keeps what you made in it. ' : ''}It takes one of your slots. If you disconnect it, you can't use it again until ${cycleEndText()}.`,
-        confirmLabel: peeking ? 'Move App' : 'Connect App',
+        title: peeking ? `Add ${app.name} to your plan?` : `Connect ${app.name}?`,
+        text: `${peeking ? 'Your 24-hour trial ends now and you keep everything you made. ' : ''}It counts as one of the ${window.MoshlyApps.appSlotsFor(window.MoshlyApps.planOf(window._currentUser))} apps in your plan. If you disconnect it, you can't use it again until ${cycleEndText()}.`,
+        confirmLabel: peeking ? 'Add to my plan' : 'Connect App',
         onConfirm: () => toggleAppConnection(appSlug, true),
     });
 };
@@ -81,7 +81,7 @@ window.requestPeek = function(appSlug) {
     const app = window.MoshlyApps.findApp(appSlug);
     openAppActionModal({
         title: `Try ${app.name} for 24 hours?`,
-        text: 'The 24 hours start now. When they end, what you made in the app is deleted, unless you connect it to a paid slot first. You can try each app once per billing cycle.',
+        text: 'The 24 hours start now. When they end, what you made in the app is deleted, unless you add it to your plan first. You can try each app once per billing cycle.',
         confirmLabel: 'Start 24 hours',
         onConfirm: () => savePeek('POST', { app: appSlug }),
     });
@@ -1131,7 +1131,7 @@ function updateAppConnectorUI(user) {
                 ${peekBtn}
                 <button type="button" role="switch" class="db-app-switch"
                     aria-checked="${isConnected}" aria-label="${isConnected ? 'Disconnect' : 'Connect'} ${name}"
-                    ${off ? `disabled title="${lock ? note : 'No free slots: upgrade your plan to connect more apps'}"` : ''}
+                    ${off ? `disabled title="${lock ? note : 'Your plan is full: upgrade it to connect more apps'}"` : ''}
                     onclick="requestAppToggle('${app.slug}', ${!isConnected})"></button>
             </div>
         `;

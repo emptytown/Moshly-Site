@@ -68,8 +68,8 @@ export function planAppChange({ current, wanted, slots, locks, unlimited = false
         error: 'app_slots_exceeded',
         slots,
         message: slots === 0
-          ? 'Your plan has no slots for paid apps. Upgrade your plan to connect them.'
-          : `Your plan has ${slots} slot${slots === 1 ? '' : 's'} for paid apps.`,
+          ? 'This app is not in the Free plan. Upgrade your plan to connect it.'
+          : `Your plan includes ${slots} apps. Take one out or upgrade to connect another.`,
       },
     };
   }
@@ -118,7 +118,7 @@ export async function startPeek(env, { userId, app, connected, access }, now = D
     return refuse(423, 'app_locked', 'You removed this app in this billing cycle. You can use it again when the next one starts.');
   }
   if (access.peeked.some((p) => p.app === app)) {
-    return refuse(423, 'already_peeked', 'You already tried this app in this billing cycle. Connect it to a paid slot to keep using it.');
+    return refuse(423, 'already_peeked', 'You already tried this app in this billing cycle. Add it to your plan to keep using it.');
   }
 
   const db = env.MOSHLY_DB;

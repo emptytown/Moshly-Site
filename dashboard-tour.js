@@ -24,13 +24,13 @@
         {
             targets: ['#apps'],
             title: 'Your apps',
-            body: 'Paid apps sit in your plan\u2019s slots; free apps are open to everyone. Tap an app to open it \u2014 you are already signed in.'
+            body: 'Your plan\u2019s apps and the free ones are all here. Tap an app to open it \u2014 you are already signed in.'
         },
         {
             targets: ['.db-sidebar .db-nav-btn[onclick^="openAppConnectorModal"]', '#dbMobMenuBtn'],
             mobileTitle: 'App Connector (in the menu)',
             title: 'App Connector',
-            body: 'Choose which apps fill your slots. Switch an app on to add it, off to free the slot for another. A paid app you switch off stays locked until the next month.'
+            body: 'Choose the apps in your plan. Switch one on to add it, or off to make room for another. An app you take out of your plan stays locked until the next month.'
         },
         {
             targets: ['#pdfs'],
