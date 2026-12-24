@@ -747,6 +747,9 @@ html.skin-brutal .db-app-switch[aria-checked="true"],
 html.skin-brutal .db-proj-switch input:checked ~ .db-proj-switch-track { background: var(--nb-lime); border-color: var(--nb-line); }
 html.skin-brutal .db-app-switch[aria-checked="true"]::after,
 html.skin-brutal .db-proj-switch input:checked ~ .db-proj-switch-track::after { background: var(--nb-on); border-color: var(--nb-on); }
+html.skin-brutal .db-proj-team-card.is-closed { box-shadow: none; }
+html.skin-brutal .db-proj-team-line { color: var(--nb-ink); }
+html.skin-brutal :is(.db-proj-team-line-who span, .db-proj-team-line-fee) { color: var(--nb-muted); }
 html.skin-brutal .db-proj-switch input:checked ~ .db-proj-switch-label { color: var(--nb-ink); }
 html.skin-brutal .db-app-switch:focus-visible,
 html.skin-brutal .db-proj-switch input:focus-visible ~ .db-proj-switch-track { outline: 3px solid var(--nb-pink); outline-offset: 2px; }

@@ -92,10 +92,11 @@ function fillTeamRows(team, readonly) {
         if (readonly) {
             [nameEl, roleEl, feeEl].forEach(el => { if (el) el.disabled = true; });
             if (toggle) toggle.disabled = true;
-            const removeBtn = row.querySelector('.db-proj-card-remove');
-            if (removeBtn) removeBtn.hidden = true;
+            const line = row.querySelector('.db-proj-team-line');
+            if (line) line.disabled = true;
         }
     });
+    if (window.openProjectTeamRow) window.openProjectTeamRow(null);
     if (window.updateProjectTeamSummary) window.updateProjectTeamSummary();
 }
 

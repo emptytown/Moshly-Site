@@ -430,6 +430,10 @@ window.addProjectTeamRow = () => {
     const row = document.createElement('div');
     row.className = 'db-proj-dyn-row db-proj-team-card';
     row.innerHTML = `
+        <button class="db-proj-team-line" onclick="openProjectTeamRow(this.closest('.db-proj-team-card'))" type="button">
+            <span class="db-proj-team-line-who"><strong></strong><span></span></span>
+            <span class="db-proj-team-line-fee"></span>
+        </button>
         <div class="db-proj-card-row">
             <input type="text" class="db-proj-input db-proj-team-name" placeholder="Member Name">
             <label class="db-proj-switch db-proj-switch--labeled">
@@ -445,13 +449,29 @@ window.addProjectTeamRow = () => {
         </div>
     `;
     list.appendChild(row);
+    openProjectTeamRow(row);
+};
+
+/** Each member is one line; the open one shows its fields. Null closes them all. */
+window.openProjectTeamRow = (open) => {
+    document.querySelectorAll('#dbProjTeamRows .db-proj-team-card').forEach(row => {
+        const value = (field) => row.querySelector(`.db-proj-team-${field}`).value.trim();
+        const name = value('name'), role = value('role'), fee = Number(value('fee'));
+        row.querySelector('.db-proj-team-line strong').textContent = name || role;
+        row.querySelector('.db-proj-team-line-who span').textContent = name ? role : '';
+        row.querySelector('.db-proj-team-line-fee').textContent = fee
+            ? new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(fee) : '';
+        // Someone without a name or role yet stays open
+        row.classList.toggle('is-closed', row !== open && !!(name || role));
+    });
 };
 
 window.updateProjectTeamSummary = () => {
     const rows = document.querySelectorAll('#dbProjTeamRows .db-proj-dyn-row');
     const summary = document.getElementById('dbProjTeamSummary');
+    const readonly = !!summary?.closest('.is-readonly');
     if (summary) {
-        summary.textContent = `${rows.length} member${rows.length === 1 ? '' : 's'} added`;
+        summary.textContent = rows.length ? `${rows.length} member${rows.length === 1 ? '' : 's'}${readonly ? '' : ' · tap one to edit'}` : 'Nobody yet';
     }
 };
 
