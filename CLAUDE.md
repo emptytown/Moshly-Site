@@ -56,7 +56,7 @@ Browser → Cloudflare Pages (static site)
 **3. Internal API** (server-to-server from other Moshly apps)
 - Every route under `api/internal/` authenticates with `authenticateApp()` (`internal/_app-auth.js`), which accepts `Authorization: Bearer <secret>` where the secret is either a per-app secret in KV (`appsecret:<secret>` → app id, preferred) or `MOSHLY_INTERNAL_SECRET` (with `X-Moshly-App: <app id>`).
 - No user JWT involved — the caller passes the **Moshly** `userId` (from SSO verify)
-- Current internal endpoints: `peek/wipes`, `ai/chat`, `quota/balance`, `quota/consume`, `quota/refund`, `projects`
+- Current internal endpoints: `peek/wipes`, `ai/chat`, `quota/balance`, `quota/consume`, `quota/refund`, `projects` (`GET` lists them; `PATCH { userId, projectId, team }` saves only a project's team)
 - The old `ai-credits/*` addresses answer 410 JSON; any unknown `/api/*` answers 404 JSON (`api/[[path]].js`), never the home page
 - Quotas (AI credits, PDF exports, monthly reset, how apps must call them): see `AI-PDF-CSV-QUOTA.md`
 

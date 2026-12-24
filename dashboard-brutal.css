@@ -449,17 +449,16 @@ html.skin-brutal :is(.db-proj-input, .db-proj-textarea, .db-profile-panel-input,
   outline: none; border-color: var(--nb-line);
   box-shadow: var(--nb-shadow-sm); background-color: color-mix(in srgb, var(--nb-yellow) 22%, var(--nb-card));
 }
-html.skin-brutal :is(input, select, textarea)::placeholder { color: var(--nb-muted); opacity: 1; }
+html.skin-brutal :is(input, select, textarea)::placeholder { color: color-mix(in srgb, var(--nb-ink) 38%, transparent); opacity: 1; }
 
 /* Toggles */
-html.skin-brutal :is(.db-toggle-pill, .db-proj-switch-track) {
+html.skin-brutal .db-toggle-pill {
   background: var(--nb-card); border: 2px solid var(--nb-line); border-radius: 4px;
 }
-html.skin-brutal :is(.db-toggle-pill, .db-proj-switch-track)::after {
+html.skin-brutal .db-toggle-pill::after {
   background: var(--nb-ink); border-radius: 2px; top: 2px; left: 2px;
 }
-html.skin-brutal .db-collab-app-check input:checked ~ .db-toggle-pill,
-html.skin-brutal input:checked + .db-proj-switch-track { background: var(--nb-lime); }
+html.skin-brutal .db-collab-app-check input:checked ~ .db-toggle-pill { background: var(--nb-lime); }
 html.skin-brutal .db-collab-app-check input:checked ~ .db-toggle-pill::after { background: var(--nb-on); }
 
 html.skin-brutal .db-visibility-toggle,
@@ -468,15 +467,6 @@ html.skin-brutal.theme-light .db-visibility-toggle {
   box-shadow: var(--nb-shadow-sm);
 }
 html.skin-brutal .db-toggle-label { font-weight: 700; }
-html.skin-brutal .db-toggle {
-  border: 2px solid var(--nb-line); border-radius: 4px; background: var(--nb-card);
-}
-html.skin-brutal .db-toggle::after,
-html.skin-brutal .db-toggle::before { border-radius: 2px; background: var(--nb-ink); box-shadow: none; }
-html.skin-brutal .db-toggle.active,
-html.skin-brutal .db-toggle.on,
-html.skin-brutal .db-toggle[aria-checked="true"],
-html.skin-brutal input:checked + .db-toggle { background: var(--nb-lime); border-color: var(--nb-line); }
 
 /* ══ APPS / SLOTS ════════════════════════════════════════════════ */
 html.skin-brutal .db-app-name { font-family: var(--nb-font); font-weight: 700; font-size: 15px; }
@@ -509,7 +499,7 @@ html.skin-brutal.theme-light .db-backup-alert {
   border: var(--nb-border); border-radius: var(--nb-radius); box-shadow: var(--nb-shadow-sm);
   font-weight: 600;
 }
-html.skin-brutal :is(.db-backup-alert, .db-apps-alert, .db-apps-pending-alert, .db-messenger-alert, .db-invite-banner) * { color: var(--nb-on); }
+html.skin-brutal :is(.db-backup-alert, .db-apps-alert, .db-apps-pending-alert, .db-messenger-alert, .db-invite-banner, .db-proj-ai-warning) * { color: var(--nb-on); }
 html.skin-brutal :is(.db-audit-what, .db-backup-title) { font-weight: 700; }
 
 /* ══ PROJECTS ════════════════════════════════════════════════════ */
@@ -524,6 +514,9 @@ html.skin-brutal .db-proj-row-icon--venue { background: var(--nb-lime); }
 html.skin-brutal .db-proj-row-icon--company { background: var(--nb-blue); }
 html.skin-brutal .db-proj-row-icon--agency { background: var(--nb-yellow); }
 html.skin-brutal :is(.db-proj-row-icon, .db-proj-icon, .db-proj-mgr-icon) svg { color: var(--nb-on); stroke: var(--nb-on); }
+/* project types: the bare line icon, no tile (a tile would look like a button) */
+html.skin-brutal .db-proj-bar .db-proj-icon { background: none; border-color: transparent; }
+html.skin-brutal .db-proj-bar .db-proj-icon .db-type-svg { width: 18px; height: 18px; color: var(--nb-ink); stroke: currentColor; }
 html.skin-brutal :is(.db-proj-row-name, .db-proj-name, .db-proj-mgr-name, .db-projects-empty-title) { font-weight: 700; }
 html.skin-brutal .db-proj-bar--empty { border-style: dashed; box-shadow: none; background: transparent; }
 html.skin-brutal .db-proj-bar-plus { background: var(--nb-pink); color: var(--nb-on); border: 2px solid var(--nb-line); border-radius: 4px; }
@@ -736,15 +729,22 @@ html.skin-brutal .db-app-connector-icon img { border-radius: 8px; }
 html.skin-brutal .db-app-peek-btn {
   border: var(--nb-bw) solid var(--nb-line); color: var(--nb-ink); font-family: var(--nb-font); font-weight: 800;
 }
-html.skin-brutal .db-app-switch {
+html.skin-brutal :is(.db-app-switch, .db-proj-switch-track) {
   background: var(--nb-paper-2); border: var(--nb-bw) solid var(--nb-line);
 }
-html.skin-brutal .db-app-switch::after {
+html.skin-brutal :is(.db-app-switch, .db-proj-switch-track)::after {
   top: 2px; left: 2px; width: 20px; height: 20px;
   background: var(--nb-card); border: var(--nb-bw) solid var(--nb-line); box-shadow: none;
   box-sizing: border-box;
 }
-html.skin-brutal .db-app-switch[aria-checked="true"] { background: var(--nb-lime); border-color: var(--nb-line); }
-html.skin-brutal .db-app-switch[aria-checked="true"]::after { background: var(--nb-on); border-color: var(--nb-on); }
-html.skin-brutal .db-app-switch:focus-visible { outline: 3px solid var(--nb-pink); outline-offset: 2px; }
+html.skin-brutal .db-app-switch[aria-checked="true"],
+html.skin-brutal .db-proj-switch input:checked ~ .db-proj-switch-track { background: var(--nb-lime); border-color: var(--nb-line); }
+html.skin-brutal .db-app-switch[aria-checked="true"]::after,
+html.skin-brutal .db-proj-switch input:checked ~ .db-proj-switch-track::after { background: var(--nb-on); border-color: var(--nb-on); }
+html.skin-brutal .db-proj-team-card.is-closed { box-shadow: none; }
+html.skin-brutal .db-proj-team-line { color: var(--nb-ink); }
+html.skin-brutal :is(.db-proj-team-line-who span, .db-proj-team-line-fee) { color: var(--nb-muted); }
+html.skin-brutal .db-proj-switch input:checked ~ .db-proj-switch-label { color: var(--nb-ink); }
+html.skin-brutal .db-app-switch:focus-visible,
+html.skin-brutal .db-proj-switch input:focus-visible ~ .db-proj-switch-track { outline: 3px solid var(--nb-pink); outline-offset: 2px; }
 
