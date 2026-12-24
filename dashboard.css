@@ -1560,7 +1560,7 @@
     }
     .db-proj-type-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .db-type-icon { display: inline-flex; flex-shrink: 0; }
-    .db-type-svg { width: 18px; height: 18px; display: block; }
+    .db-type-svg { width: 14px; height: 14px; display: block; }
     .db-proj-type-btn:hover { border-color: var(--color-accent-primary); color: var(--color-text-primary); }
     .db-proj-type-btn.active {
       background: var(--color-accent-opacity-12); border-color: var(--color-accent-primary);

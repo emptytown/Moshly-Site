@@ -515,9 +515,8 @@ html.skin-brutal .db-proj-row-icon--company { background: var(--nb-blue); }
 html.skin-brutal .db-proj-row-icon--agency { background: var(--nb-yellow); }
 html.skin-brutal :is(.db-proj-row-icon, .db-proj-icon, .db-proj-mgr-icon) svg { color: var(--nb-on); stroke: var(--nb-on); }
 /* project types: the bare line icon, no tile (a tile would look like a button) */
-html.skin-brutal .db-type-svg { width: 20px; height: 20px; }
 html.skin-brutal .db-proj-bar .db-proj-icon { background: none; border-color: transparent; }
-html.skin-brutal .db-proj-bar .db-proj-icon .db-type-svg { width: 26px; height: 26px; color: var(--nb-ink); stroke: currentColor; }
+html.skin-brutal .db-proj-bar .db-proj-icon .db-type-svg { width: 18px; height: 18px; color: var(--nb-ink); stroke: currentColor; }
 html.skin-brutal :is(.db-proj-row-name, .db-proj-name, .db-proj-mgr-name, .db-projects-empty-title) { font-weight: 700; }
 html.skin-brutal .db-proj-bar--empty { border-style: dashed; box-shadow: none; background: transparent; }
 html.skin-brutal .db-proj-bar-plus { background: var(--nb-pink); color: var(--nb-on); border: 2px solid var(--nb-line); border-radius: 4px; }

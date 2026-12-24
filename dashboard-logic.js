@@ -315,7 +315,7 @@ const PROJECT_TYPES = {
 const PROJECT_FOLDER_ICON = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>';
 
 function getProjectIcon(type) {
-    return `<svg class="db-type-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PROJECT_TYPES[type]?.icon || PROJECT_FOLDER_ICON}</svg>`;
+    return `<svg class="db-type-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PROJECT_TYPES[type]?.icon || PROJECT_FOLDER_ICON}</svg>`;
 }
 
 function getProjectTypeLabel(type) {
