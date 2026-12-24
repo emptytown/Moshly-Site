@@ -354,8 +354,7 @@ async function submitCreateProject() {
     // Collect AI Chips
     const aiContextRules = [];
     document.querySelectorAll('.db-proj-ai-chip').forEach(chip => {
-        const text = chip.textContent.replace('×', '').trim();
-        if (text) aiContextRules.push(text);
+        if (chip.dataset.rule) aiContextRules.push(chip.dataset.rule);
     });
 
     if (!name || !type) {
@@ -468,13 +467,22 @@ window.addAiContextRule = () => {
     const input = document.getElementById('dbProjAiRuleInput');
     const val = input?.value.trim();
     if (val) {
-        const chips = document.getElementById('dbProjAiChips');
-        const chip = document.createElement('div');
-        chip.className = 'db-proj-ai-chip';
-        chip.innerHTML = `${val} <span onclick="this.parentElement.remove()">×</span>`;
-        chips.appendChild(chip);
+        window.addAiContextChip(val);
         input.value = '';
     }
+};
+
+window.addAiContextChip = (rule) => {
+    const chips = document.getElementById('dbProjAiChips');
+    if (!chips) return;
+    const chip = document.createElement('div');
+    chip.className = 'db-proj-ai-chip';
+    chip.dataset.rule = rule;
+    const remove = document.createElement('span');
+    remove.textContent = '×';
+    remove.onclick = () => chip.remove();
+    chip.append(`${rule} `, remove);
+    chips.appendChild(chip);
 };
 
 function initSidebarControls() {
@@ -1151,8 +1159,7 @@ async function submitEditProject(projectId) {
     // Collect AI Chips
     const aiContextRules = [];
     document.querySelectorAll('.db-proj-ai-chip').forEach(chip => {
-        const text = chip.textContent.replace('×', '').trim();
-        if (text) aiContextRules.push(text);
+        if (chip.dataset.rule) aiContextRules.push(chip.dataset.rule);
     });
 
     if (!name || !type) {

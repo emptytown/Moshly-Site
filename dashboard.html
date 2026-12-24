@@ -757,6 +757,32 @@
                         </button>
                     </div>
                 </div>
+                <div class="db-proj-field">
+                    <label id="dbProjTeamLabel">Project Team</label>
+                    <div class="db-proj-extra-note">The people who usually play or work in this project. Quote can load them into a
+                        budget, with their roles and fees.
+                    </div>
+                    <div aria-labelledby="dbProjTeamLabel" class="db-proj-team-wrap open" id="dbProjTeamWrap">
+                        <div class="db-proj-team-head" onclick="toggleProjectTeamSection()">
+                            <div class="db-proj-team-summary" id="dbProjTeamSummary">0 members added</div>
+                            <button class="db-proj-team-toggle" id="dbProjTeamToggleBtn" type="button">Close Team
+                            </button>
+                        </div>
+                        <div class="db-proj-team-body" id="dbProjTeamBody">
+                            <div aria-hidden="true" class="db-proj-team-cols">
+                                <span>Go</span>
+                                <span>Name</span>
+                                <span>Role</span>
+                                <span>Fee/Show</span>
+                                <span></span>
+                            </div>
+                            <div class="db-proj-dyn-list" id="dbProjTeamRows"></div>
+                            <button class="db-proj-inline-btn" onclick="addProjectTeamRow(); updateProjectTeamSummary();"
+                                    type="button">+ Add team member
+                            </button>
+                        </div>
+                    </div>
+                </div>
                 <div class="db-proj-field" id="dbProjMusicFields">
                     <div class="db-proj-two-col">
                         <div>
@@ -797,29 +823,6 @@
                     <div aria-labelledby="dbProjExtraLabel" class="db-proj-dyn-list" id="dbProjExtraFields"></div>
                     <button class="db-proj-inline-btn" onclick="addProjectExtraFieldRow()" type="button">+ Add field
                     </button>
-                </div>
-                <div class="db-proj-field">
-                    <label id="dbProjTeamLabel">Project Team</label>
-                    <div aria-labelledby="dbProjTeamLabel" class="db-proj-team-wrap" id="dbProjTeamWrap">
-                        <div class="db-proj-team-head" onclick="toggleProjectTeamSection()">
-                            <div class="db-proj-team-summary" id="dbProjTeamSummary">0 members added</div>
-                            <button class="db-proj-team-toggle" id="dbProjTeamToggleBtn" type="button">Open Team
-                            </button>
-                        </div>
-                        <div class="db-proj-team-body" id="dbProjTeamBody">
-                            <div aria-hidden="true" class="db-proj-team-cols">
-                                <span>Go</span>
-                                <span>Name</span>
-                                <span>Role</span>
-                                <span>Fee/Show</span>
-                                <span></span>
-                            </div>
-                            <div class="db-proj-dyn-list" id="dbProjTeamRows"></div>
-                            <button class="db-proj-inline-btn" onclick="addProjectTeamRow(); updateProjectTeamSummary();"
-                                    type="button">+ Add team member
-                            </button>
-                        </div>
-                    </div>
                 </div>
                 <!-- AI CONTEXT TRAINER -->
                 <div class="db-proj-field">
