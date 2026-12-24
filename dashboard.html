@@ -32,7 +32,7 @@
     </script>
     <link href="/style.css" rel="stylesheet"/>
     <link href="/dashboard.css" rel="stylesheet"/>
-    <link href="/dashboard-brutal.css?v=40" rel="stylesheet"/>
+    <link href="/dashboard-brutal.css?v=41" rel="stylesheet"/>
     <link href="/dashboard-tour.css?v=38" rel="stylesheet"/>
     <link href="/tokens/moshly.css?v=1" rel="stylesheet"/>
     <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet"/>
@@ -737,24 +737,13 @@
                 <div class="db-proj-field">
                     <label id="dbProjTypeLabel">Type</label>
                     <div aria-labelledby="dbProjTypeLabel" class="db-proj-type-picker" id="dbProjTypePicker">
-                        <button class="db-proj-type-btn active" data-type="artist" onclick="selectProjectType(this)">🎤
-                            Artist
-                        </button>
-                        <button class="db-proj-type-btn" data-type="band" onclick="selectProjectType(this)">🎸 Band
-                        </button>
-                        <button class="db-proj-type-btn" data-type="theatre_company" onclick="selectProjectType(this)">
-                            🎭 Theatre Company
-                        </button>
-                        <button class="db-proj-type-btn" data-type="venue" onclick="selectProjectType(this)">🏟 Venue
-                        </button>
-                        <button class="db-proj-type-btn" data-type="festival" onclick="selectProjectType(this)">🎪
-                            Festival
-                        </button>
-                        <button class="db-proj-type-btn" data-type="production_house" onclick="selectProjectType(this)">
-                            🎬 Production House
-                        </button>
-                        <button class="db-proj-type-btn" data-type="agency" onclick="selectProjectType(this)">🧭 Agency
-                        </button>
+                        <button type="button" class="db-proj-type-btn active" data-type="artist" onclick="selectProjectType(this)"><span>Artist</span></button>
+                        <button type="button" class="db-proj-type-btn" data-type="band" onclick="selectProjectType(this)"><span>Band</span></button>
+                        <button type="button" class="db-proj-type-btn" data-type="theatre_company" onclick="selectProjectType(this)"><span>Theatre Company</span></button>
+                        <button type="button" class="db-proj-type-btn" data-type="venue" onclick="selectProjectType(this)"><span>Venue</span></button>
+                        <button type="button" class="db-proj-type-btn" data-type="festival" onclick="selectProjectType(this)"><span>Festival</span></button>
+                        <button type="button" class="db-proj-type-btn" data-type="production_house" onclick="selectProjectType(this)"><span>Production House</span></button>
+                        <button type="button" class="db-proj-type-btn" data-type="agency" onclick="selectProjectType(this)"><span>Agency</span></button>
                     </div>
                 </div>
                 <div class="db-proj-field">
@@ -822,9 +811,9 @@
                 </div>
                 <!-- AI CONTEXT TRAINER -->
                 <div class="db-proj-field">
-                    <label for="dbProjAiRuleInput">🤖 AI Context Rules <span class="optional">(optional)</span></label>
+                    <label for="dbProjAiRuleInput">AI Context Rules <span class="optional">(optional)</span></label>
                     <div class="db-proj-ai-warning">
-                        <strong>⚠️ Proceed with caution.</strong> These rules are hints passed to AI tools when working
+                        <strong>Proceed with caution.</strong> These rules are hints passed to AI tools when working
                         in the context of this project. AI models do not always follow instructions precisely —
                         hallucinations happen. Always verify AI outputs before acting on them.
                     </div>
