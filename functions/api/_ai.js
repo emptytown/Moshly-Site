@@ -23,7 +23,7 @@ const DEFAULT_MODEL = 'gemini-2.5-flash';
  * `model` can override AI_MODEL for one feature.
  */
 export const AI_FEATURES = {
-  'quote.generate_intro':     { credits: 2,  maxTokens: 600 },
+  'quote.generate_intro':     { credits: 2,  maxTokens: 2048 }, // short text, but the model's thinking counts too
   'quote.chat':               { credits: 2,  maxTokens: 1200 },
   'rank.seo_scan':            { credits: 10, maxTokens: 8192 },
   'rank.keywords_suggest':    { credits: 5,  maxTokens: 8192 },
