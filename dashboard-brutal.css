@@ -280,11 +280,6 @@ html.skin-brutal :is(.btn-ghost, .db-topbar-apps-link, .db-topbar-back-link):hov
   border-color: var(--nb-line); color: var(--nb-ink);
 }
 html.skin-brutal .db-topbar-apps-link:hover { color: var(--nb-on); background: var(--nb-lime); }
-html.skin-brutal .db-topbar-apps-link.is-sticky,
-html.skin-brutal.theme-light .db-topbar-apps-link.is-sticky {
-  background: var(--nb-lime); border-color: var(--nb-line); box-shadow: var(--nb-shadow);
-  animation: none;
-}
 
 /* ══ FLOW RAIL ═══════════════════════════════════════════════════ */
 html.skin-brutal .db-flow-rail,
@@ -316,8 +311,7 @@ html.skin-brutal .db-section-title {
 }
 html.skin-brutal .db-section-subtitle { color: var(--nb-muted); opacity: 1; font-weight: 500; margin-top: 6px; }
 html.skin-brutal .db-card-divider { background: var(--nb-line); height: 2px; opacity: 1; }
-html.skin-brutal .db-card-action,
-html.skin-brutal .db-card-action-btn {
+html.skin-brutal .db-card-action {
   color: var(--nb-ink); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px;
 }
 html.skin-brutal .db-card-action:hover { color: var(--nb-ink); background: var(--nb-yellow); }
@@ -340,10 +334,6 @@ html.skin-brutal .db-deadly-copy,
 html.skin-brutal.theme-light .db-deadly-copy { color: var(--nb-ink); font-weight: 500; }
 
 /* ══ STATS / BADGES ══════════════════════════════════════════════ */
-html.skin-brutal .db-stat,
-html.skin-brutal.theme-light .db-stat { box-shadow: var(--nb-shadow); }
-html.skin-brutal .db-stat-glow { display: none; }
-html.skin-brutal .db-stat-value { font-family: var(--nb-font-display); font-weight: var(--nb-display-weight); letter-spacing: -.01em; }
 html.skin-brutal :is(.db-stat-badge, .db-app-status, .db-app-status-pill, .db-status-tag, .db-category-tag,
                     .db-projects-type-tag, .db-collab-app-badge, .db-connector-info-plan-tag, .db-msg-pin-chip, .db-proj-ai-chip, .db-ctx-chip) {
   border: 2px solid var(--nb-line); border-radius: 4px;
@@ -352,10 +342,8 @@ html.skin-brutal :is(.db-stat-badge, .db-app-status, .db-app-status-pill, .db-st
 }
 html.skin-brutal :is(.db-stat-badge--active, .db-app-status--live, .db-app-status-pill--active) { background: var(--nb-lime); color: var(--nb-on); }
 html.skin-brutal :is(.db-stat-badge--soon, .db-app-status--soon) { background: var(--nb-yellow); color: var(--nb-on); }
-html.skin-brutal .db-app-status-pill--inactive { background: var(--nb-card); color: var(--nb-ink); }
 html.skin-brutal :is(.db-stat-badge, .db-app-status, .db-app-status-pill) * { color: inherit; }
-html.skin-brutal .db-proj-ai-chip,
-html.skin-brutal .db-ctx-chip { color: var(--nb-ink); background: var(--nb-card); }
+html.skin-brutal .db-proj-ai-chip { color: var(--nb-ink); background: var(--nb-card); }
 
 /* ══ PROFILE CARD ════════════════════════════════════════════════ */
 html.skin-brutal .db-profile-avatar {
@@ -452,14 +440,6 @@ html.skin-brutal :is(.db-proj-input, .db-proj-textarea, .db-profile-panel-input,
 html.skin-brutal :is(input, select, textarea)::placeholder { color: color-mix(in srgb, var(--nb-ink) 38%, transparent); opacity: 1; }
 
 /* Toggles */
-html.skin-brutal .db-toggle-pill {
-  background: var(--nb-card); border: 2px solid var(--nb-line); border-radius: 4px;
-}
-html.skin-brutal .db-toggle-pill::after {
-  background: var(--nb-ink); border-radius: 2px; top: 2px; left: 2px;
-}
-html.skin-brutal .db-collab-app-check input:checked ~ .db-toggle-pill { background: var(--nb-lime); }
-html.skin-brutal .db-collab-app-check input:checked ~ .db-toggle-pill::after { background: var(--nb-on); }
 
 html.skin-brutal .db-visibility-toggle,
 html.skin-brutal.theme-light .db-visibility-toggle {
@@ -467,13 +447,6 @@ html.skin-brutal.theme-light .db-visibility-toggle {
   box-shadow: var(--nb-shadow-sm);
 }
 html.skin-brutal .db-toggle-label { font-weight: 700; }
-
-/* ══ APPS / SLOTS ════════════════════════════════════════════════ */
-html.skin-brutal .db-app-name { font-family: var(--nb-font); font-weight: 700; font-size: 15px; }
-html.skin-brutal .db-app-icon {
-  border: var(--nb-bw) solid var(--nb-line); border-radius: var(--nb-radius); background: var(--nb-paper-2);
-}
-html.skin-brutal .db-app-tile--active::before { height: 6px; background: var(--nb-yellow); border-bottom: 2px solid var(--nb-line); }
 
 /* ══ PDF / AI QUOTA RINGS ════════════════════════════════════════ */
 html.skin-brutal .db-pdf-ring-track { stroke: color-mix(in srgb, var(--nb-line) 18%, transparent); }
@@ -486,12 +459,6 @@ html.skin-brutal .db-connector-info-bar { background: var(--nb-paper-2); border:
 html.skin-brutal .db-connector-info-fill { background: var(--nb-pink); border-radius: 0; }
 
 /* ══ BILLING / BACKUP / TIPS / ALERTS ════════════════════════════ */
-html.skin-brutal .db-billing-balance,
-html.skin-brutal.theme-light .db-billing-balance { background: var(--nb-lime); color: var(--nb-on); border: var(--nb-border); border-radius: var(--nb-radius); box-shadow: var(--nb-shadow-sm); }
-html.skin-brutal .db-billing-balance * { color: var(--nb-on); }
-html.skin-brutal .db-billing-balance-amount { font-family: var(--nb-font-display); font-weight: var(--nb-display-weight); }
-html.skin-brutal .db-tip,
-html.skin-brutal.theme-light .db-tip { background: var(--nb-paper-2); }
 html.skin-brutal :is(.db-backup-alert, .db-apps-alert, .db-apps-pending-alert, .db-messenger-alert, .db-invite-banner, .db-proj-ai-warning),
 html.skin-brutal .db-backup-alert,
 html.skin-brutal.theme-light .db-backup-alert {
@@ -507,12 +474,6 @@ html.skin-brutal :is(.db-proj-row-icon, .db-proj-icon, .db-proj-mgr-icon, .db-pr
   border: var(--nb-bw) solid var(--nb-line); border-radius: var(--nb-radius);
   background: var(--nb-yellow); color: var(--nb-on);
 }
-html.skin-brutal .db-proj-row-icon--band { background: var(--nb-pink); }
-html.skin-brutal .db-proj-row-icon--artist { background: var(--nb-violet); }
-html.skin-brutal .db-proj-row-icon--festival { background: var(--nb-orange); }
-html.skin-brutal .db-proj-row-icon--venue { background: var(--nb-lime); }
-html.skin-brutal .db-proj-row-icon--company { background: var(--nb-blue); }
-html.skin-brutal .db-proj-row-icon--agency { background: var(--nb-yellow); }
 html.skin-brutal :is(.db-proj-row-icon, .db-proj-icon, .db-proj-mgr-icon) svg { color: var(--nb-on); stroke: var(--nb-on); }
 /* project types: the bare line icon, no tile (a tile would look like a button) */
 html.skin-brutal .db-proj-bar .db-proj-icon { background: none; border-color: transparent; }
@@ -570,34 +531,15 @@ html.skin-brutal .db-profile-panel-field { border-color: var(--nb-line); }
 html.skin-brutal .db-profile-panel-field-label { color: var(--nb-muted); font-weight: 700; }
 
 /* ══ MESSENGER ═══════════════════════════════════════════════════ */
-html.skin-brutal .db-messenger-box,
-html.skin-brutal.theme-light .db-messenger-box {
-  background: var(--nb-paper); border: var(--nb-border); border-radius: var(--nb-radius); box-shadow: var(--nb-shadow-lg);
-}
-html.skin-brutal .db-messenger-compose,
-html.skin-brutal.theme-light .db-messenger-compose { background: var(--nb-paper-2); border-top: var(--nb-border); }
 html.skin-brutal :is(.db-msg--them, .db-msg--me),
 html.skin-brutal.theme-light :is(.db-msg--them, .db-msg--me) {
   border: 2px solid var(--nb-line); border-radius: var(--nb-radius); box-shadow: var(--nb-shadow-sm);
   color: var(--nb-on);
 }
-html.skin-brutal .db-msg--them,
-html.skin-brutal.theme-light .db-msg--them { background: var(--nb-card); color: var(--nb-ink); }
-html.skin-brutal .db-msg--me,
-html.skin-brutal.theme-light .db-msg--me { background: var(--nb-yellow); }
-html.skin-brutal .db-msg--me * { color: var(--nb-on); }
-html.skin-brutal .db-messenger-open {
-  background: var(--nb-pink); color: var(--nb-on);
-  border: var(--nb-border); border-radius: var(--nb-radius); box-shadow: var(--nb-shadow);
-}
 
 /* ══ MISC ════════════════════════════════════════════════════════ */
 html.skin-brutal :is(.db-backup-row, .db-billing-row, .db-pdf-row, .db-ctx-section, .db-feedback-section, .db-collab-invite-section) {
   border-color: var(--nb-line);
-}
-html.skin-brutal .db-collab-invite-code {
-  background: var(--nb-paper-2); border: var(--nb-bw) dashed var(--nb-line); border-radius: var(--nb-radius);
-  font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 700;
 }
 html.skin-brutal .db-greeting-title span { white-space: nowrap; }
 html.skin-brutal :focus-visible { outline: 3px solid var(--nb-pink); outline-offset: 2px; }
@@ -622,9 +564,6 @@ html.skin-brutal *::after { transition: none !important; }
 html.skin-brutal .db-icon--brutal { display: block !important; }
 html.skin-brutal .db-icon--legacy { display: none !important; }
 /* The neo-brut icon already has its own tile + border, so drop the frame */
-html.skin-brutal .db-app-icon:has(.db-icon--brutal) {
-  background: transparent; border: none; border-radius: 0; overflow: visible;
-}
 html.skin-brutal .db-sidebar-logo img.db-icon--brutal,
 html.skin-brutal .db-mob-drawer-logo img.db-icon--brutal { width: 36px; height: 36px; }
 
@@ -747,4 +686,3 @@ html.skin-brutal :is(.db-proj-team-line-who span, .db-proj-team-line-fee) { colo
 html.skin-brutal .db-proj-switch input:checked ~ .db-proj-switch-label { color: var(--nb-ink); }
 html.skin-brutal .db-app-switch:focus-visible,
 html.skin-brutal .db-proj-switch input:focus-visible ~ .db-proj-switch-track { outline: 3px solid var(--nb-pink); outline-offset: 2px; }
-
