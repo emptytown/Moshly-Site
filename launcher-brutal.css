@@ -107,13 +107,6 @@ html.skin-brutal .app-badge {
 }
 html.skin-brutal .app-badge--peek { background: var(--nb-violet); color: var(--nb-on); border-color: var(--nb-line); }
 
-/* Pending alert */
-html.skin-brutal .pending-alert {
-  background: var(--nb-lime); color: var(--nb-on);
-  border: 2.5px solid var(--nb-line); border-radius: 8px; box-shadow: 3px 3px 0 0 var(--nb-line);
-}
-html.skin-brutal .pending-alert:hover { background: #E6FF8A; }
-
 /* Dock */
 html.skin-brutal .dock {
   background: var(--nb-card); border-top: 2.5px solid var(--nb-line);
@@ -158,7 +151,6 @@ html.skin-legacy.theme-light .app-icon-shape--empty {
 }
 html.skin-legacy.theme-light .app-empty-plus { color: #7B7F93; }
 html.skin-legacy.theme-light .app-icon-label { color: #14151A; text-shadow: none; }
-html.skin-legacy.theme-light .pending-alert { background: rgba(107,92,255,.08); color: #4A3DEE; }
 html.skin-legacy.theme-light .dock { background: rgba(255,255,255,.88); border-top-color: #E2E4EF; }
 html.skin-legacy.theme-light .dock-btn { background: #6B5CFF; border-color: #6B5CFF; color: #fff; }
 html.skin-legacy.theme-light .dock-btn:hover { background: #5B4DFF; }

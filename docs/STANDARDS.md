@@ -8,8 +8,7 @@
 
 ## Clean URL Policy (CRITICAL)
 - **Rule**: Never use `.html` in links. Use path-only: `/login`, not `/login.html`.
-- **Rule**: `_redirects` must map paths to HTML (e.g., `/login /login.html 200`).
-- **Rule**: `_redirects` enforces canonical URLs by redirecting `.html` back to clean paths.
+- **Rule**: Cloudflare Pages serves root `.html` files at clean URLs by itself. Never add `200` rewrites for them in `_redirects`: they loop.
 - **Rule**: Never set `window.location` to a `.html` file.
 
 ## Key Modules

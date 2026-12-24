@@ -122,27 +122,6 @@
       letter-spacing: -0.01em;
     }
 
-    /* ── Pending alert ───────────────────────────────────── */
-    .pending-alert {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 24px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: 1px solid rgba(107,92,255,0.4);
-      background: rgba(107,92,255,0.1);
-      color: #c4b8ff;
-      font-size: 12px;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .pending-alert:hover { background: rgba(107,92,255,0.2); }
-    .pending-alert[hidden] { display: none !important; }
-    .pending-alert-cta { margin-left: auto; opacity: 0.6; font-size: 11px; }
-
     /* ── Section wrapper ─────────────────────────────────── */
     .icon-section {
       margin-bottom: 36px;
@@ -291,7 +270,7 @@
   </style>
   <link href="/tokens/moshly.css?v=1" rel="stylesheet" />
   <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet" />
-  <link href="/launcher-brutal.css?v=38" rel="stylesheet" />
+  <link href="/launcher-brutal.css?v=39" rel="stylesheet" />
 </head>
 <body>
   <div class="wrap">
@@ -324,12 +303,6 @@
         <span class="launcher-time">--:--</span>
       </div>
     </section>
-
-    <a class="pending-alert" id="launcherPendingAlert" href="/dashboard?open_connector=1" hidden aria-live="polite">
-      <span>🕐</span>
-      <span id="launcherPendingAlertText">Tool change pending…</span>
-      <span class="pending-alert-cta">Manage →</span>
-    </a>
 
     <!-- Plan Apps -->
     <div class="icon-section" id="mainAppsSection">
@@ -636,45 +609,6 @@
         document.querySelectorAll('[data-first-name]').forEach((el) => {
           el.textContent = firstName || 'Hey';
         });
-      })();
-
-      // ── Pending app-change alert ──────────────────────────
-      (async function syncPendingAlert() {
-        const alertEl = document.getElementById('launcherPendingAlert');
-        const textEl  = document.getElementById('launcherPendingAlertText');
-        if (!alertEl || !textEl) return;
-
-        function formatTimeLeft(effectiveAt) {
-          const diff = new Date(effectiveAt) - Date.now();
-          if (diff <= 0) return null;
-          const d = Math.floor(diff / 86400000);
-          const h = Math.floor((diff % 86400000) / 3600000);
-          const m = Math.floor((diff % 3600000) / 60000);
-          return [d && `${d}d`, h && `${h}h`, `${m}m`].filter(Boolean).join(' ');
-        }
-
-        try {
-          let pending = null;
-          if (useDevMock) {
-            const u = JSON.parse(localStorage.getItem('moshly_user') || 'null');
-            pending = u?.pending_change ?? null;
-          } else {
-            const res = await window.MoshlyAuth.authFetch('/apps/state');
-            if (res.ok && res.data) pending = res.data.pending_change ?? null;
-          }
-          if (!pending?.effective_at) return;
-
-          const label = formatTimeLeft(pending.effective_at);
-          if (!label) return;
-          textEl.textContent = `Tool change in ${label}`;
-          alertEl.hidden = false;
-
-          setInterval(() => {
-            const l = formatTimeLeft(pending.effective_at);
-            if (!l) { alertEl.hidden = true; return; }
-            textEl.textContent = `Tool change in ${l}`;
-          }, 30000);
-        } catch (_) {}
       })();
 
       // ── Live clock ────────────────────────────────────────

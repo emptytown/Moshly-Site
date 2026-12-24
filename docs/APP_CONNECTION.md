@@ -25,7 +25,7 @@ Replaces `merchpad_instructions.md` and supersedes the app-local `MOSHLY_INTEGRA
 
 ```
 1. Hub: user clicks app slot in dashboard
-2. Hub: calls POST /api/auth/sso/token (authenticated, short-lived JWT)
+2. Hub: calls POST /api/auth/sso/token with { app: "<slug>" } (authenticated, short-lived JWT)
    → Response: { token: "<uuid>", expiresIn: 60 }
 3. Hub: window.location = "https://<app>.moshly.io/auth/callback?token=<TOKEN>"
 4. App browser: AuthCallback component reads token from URL
@@ -33,8 +33,8 @@ Replaces `merchpad_instructions.md` and supersedes the app-local `MOSHLY_INTEGRA
    → Body: { token: "<TOKEN>" }
 6. App Express: POST https://moshly.io/api/auth/sso/verify
    → Body: { token: "<TOKEN>" }
-   → Response: { success: true, user: { id, email, role, plan } }
-7. App Express: sets HttpOnly cookie (mp_session) with user data
+   → Response: { success: true, app: "<slug>", user: { id, email, role, plan } }
+7. App Express: checks `app` is its own slug, sets a signed HttpOnly cookie (mp_session) with user data
 8. App Express: returns { ok: true, user } to browser
 9. App browser: navigates to /
 ```
@@ -45,7 +45,7 @@ Token is 60-second TTL and **single-use** — destroyed on first successful veri
 
 ## Hub-Side Checklist
 
-### 1. Add to APP_CATALOG (`dashboard-logic.js` + `launcher.html`)
+### 1. Add to the catalogue (`moshly-apps.js`) and to `APP_TIERS` (`functions/api/_plans.js`)
 ```js
 {
   slug: 'myapp',
@@ -80,7 +80,14 @@ File: `assets/myapp-logo-icon.svg`
 ## App-Side Checklist
 
 ### 1. Express route: `POST /api/auth/moshly-verify`
+
+The session cookie must be **signed**. Without a signature anyone can write a cookie with
+another user's id and be let in.
+
 ```ts
+// COOKIE_SECRET: 64 random hex characters, set as a Fly secret. Refuse to start without it.
+app.use(cookieParser(process.env.COOKIE_SECRET));
+
 app.post("/api/auth/moshly-verify", async (req, res) => {
   const { token } = req.body ?? {};
   if (!token) { res.status(400).json({ error: "missing_token" }); return; }
@@ -94,7 +101,10 @@ app.post("/api/auth/moshly-verify", async (req, res) => {
     if (!hubRes.ok || !data.success) {
       res.status(401).json({ error: "invalid_token" }); return;
     }
+    // A token issued for another app must not open this one.
+    if (data.app !== "myapp") { res.status(401).json({ error: "invalid_token" }); return; }
     res.cookie("mp_session", JSON.stringify(data.user), {
+      signed: true,
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
@@ -111,7 +121,7 @@ app.post("/api/auth/moshly-verify", async (req, res) => {
 ### 2. Express route: `GET /api/auth/me`
 ```ts
 app.get("/api/auth/me", (req, res) => {
-  const raw = req.cookies?.mp_session;
+  const raw = req.signedCookies?.mp_session; // false when the signature is wrong
   if (!raw) { res.status(401).json({ error: "no_session" }); return; }
   try { res.json({ user: JSON.parse(raw) }); }
   catch { res.status(401).json({ error: "invalid_session" }); }
@@ -160,6 +170,7 @@ export default function AuthCallback() {
 ```
 VITE_MOSHLY_HUB_URL=https://moshly.io
 MOSHLY_SSO_VERIFY_URL=https://moshly.io/api/auth/sso/verify
+COOKIE_SECRET=<64 random hex characters>
 ```
 
 **Dev (`.env.local`, not committed):**
@@ -177,6 +188,8 @@ Set on Fly.io: `fly secrets set MOSHLY_SSO_VERIFY_URL=https://moshly.io/api/auth
 ### `POST https://moshly.io/api/auth/sso/token` (Hub — requires auth JWT)
 ```
 Authorization: Bearer <access_token>
+
+{ "app": "<slug>" }
 ```
 Response 200:
 ```json
@@ -190,7 +203,7 @@ Request:
 ```
 Response 200:
 ```json
-{ "success": true, "user": { "id": "...", "email": "...", "role": "...", "plan": "..." } }
+{ "success": true, "app": "<slug>", "user": { "id": "...", "email": "...", "role": "...", "plan": "..." } }
 ```
 Errors: `400` missing token · `401` invalid/expired · `500` server error
 

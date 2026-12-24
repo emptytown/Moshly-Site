@@ -1020,6 +1020,35 @@ async function toggleAppConnection(appSlug, connected) {
     await refreshAppAccess();
 }
 
+function requestDisconnectAll() {
+    const user = window._currentUser;
+    if (!user) return;
+    const slugs = window.MoshlyApps.activeSlugs(user);
+    if (!slugs.length) return _showLaunchError('You have no connected tools.');
+    openAppActionModal({
+        title: 'Disconnect all tools?',
+        text: `Your data is kept. You can connect free tools again at any time, but tools in your plan stay locked until ${cycleEndText()}.`,
+        confirmLabel: 'Disconnect all',
+        danger: true,
+        onConfirm: () => disconnectAllTools(slugs),
+    });
+}
+
+async function disconnectAllTools(slugs) {
+    // One at a time: each request changes the list the previous one saved.
+    for (const app of slugs) {
+        const { ok, data } = await window.MoshlyAuth.authFetch('/me', {
+            method: 'PATCH',
+            body: JSON.stringify({ appChange: { app, connected: false } })
+        });
+        if (!ok) {
+            _showLaunchError(data?.message || 'Could not disconnect every tool. Please try again.');
+            break;
+        }
+    }
+    await refreshAppAccess();
+}
+
 function closeAppChoices() {
     if (connectorDirect) { window.location.replace('/launcher'); return; }
     window.closeAppConnectorModal?.();
@@ -1038,9 +1067,11 @@ async function handleDangerAction(action) {
     if (action === 'terminate') {
         return terminateAccount();
     }
+    if (action === 'disconnect') {
+        return requestDisconnectAll();
+    }
 
     const messages = {
-        disconnect: "This will disconnect all connected tools and integrations. Continue?",
         erase: "This will clear your local browser cache and sign you out. Continue?",
     };
 
@@ -1061,11 +1092,6 @@ async function handleDangerAction(action) {
 
                 alert("Local cache erased. Redirecting to login...");
                 window.location.href = '/login';
-                break;
-
-            case 'disconnect':
-                const discRes = await window.MoshlyAuth.authFetch('/me/disconnect', { method: 'POST' });
-                if (discRes.ok) alert('All tools disconnected.');
                 break;
 
         }
