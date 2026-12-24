@@ -1558,6 +1558,9 @@
       font-family: var(--font-family-base); font-weight: 500;
       cursor: pointer; transition: all var(--duration-fast); white-space: nowrap;
     }
+    .db-proj-type-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .db-type-icon { display: inline-flex; flex-shrink: 0; }
+    .db-type-svg { width: 14px; height: 14px; display: block; }
     .db-proj-type-btn:hover { border-color: var(--color-accent-primary); color: var(--color-text-primary); }
     .db-proj-type-btn.active {
       background: var(--color-accent-opacity-12); border-color: var(--color-accent-primary);
@@ -1603,37 +1606,37 @@
       opacity: 0;
       pointer-events: none;
     }
+    /* Same switch as the App Connector (.db-app-switch) */
     .db-proj-switch-track {
-      width: 36px;
-      height: 20px;
-      border-radius: 999px;
-      border: 1px solid rgba(19, 24, 54, .18);
-      background: #2f345d;
+      display: block;
       position: relative;
-      transition: background-color var(--duration-fast), border-color var(--duration-fast), box-shadow var(--duration-fast);
-      display: inline-block;
-      box-shadow: inset 0 1px 2px rgba(0,0,0,.14);
+      flex-shrink: 0;
+      box-sizing: border-box;
+      width: 48px;
+      height: 28px;
+      border: 1px solid var(--color-border-strong);
+      border-radius: 999px;
+      background: var(--color-bg-tertiary);
+      transition: background 0.15s, border-color 0.15s;
     }
     .db-proj-switch-track::after {
       content: '';
-      width: 16px;
-      height: 16px;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      box-sizing: border-box;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       background: #fff;
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      box-shadow: 0 2px 8px rgba(5,10,24,.24);
-      transition: transform var(--duration-fast), box-shadow var(--duration-fast);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s;
     }
     .db-proj-switch input:checked ~ .db-proj-switch-track {
-      border-color: rgba(78, 70, 255, .35);
-      background: linear-gradient(135deg, #4e46ff 0%, #7f2bff 100%);
-      box-shadow: inset 0 1px 2px rgba(0,0,0,.14), 0 0 0 3px rgba(78, 70, 255, .14);
+      background: var(--color-accent-primary);
+      border-color: var(--color-accent-primary);
     }
-    .db-proj-switch input:checked ~ .db-proj-switch-track::after {
-      transform: translateX(16px);
-    }
+    .db-proj-switch input:checked ~ .db-proj-switch-track::after { transform: translateX(20px); }
 
     .db-proj-switch-label {
       font-size: 10px;
@@ -1641,14 +1644,14 @@
       letter-spacing: .07em;
       text-transform: uppercase;
       white-space: nowrap;
-      color: rgba(255,255,255,.28);
+      color: var(--color-text-tertiary);
       transition: color .15s;
       margin-right: 6px;
     }
     .db-proj-switch input:checked ~ .db-proj-switch-label {
       color: var(--color-accent-primary);
     }
-    .db-proj-switch--labeled { gap: 0; align-items: center; flex-shrink: 0; }
+    .db-proj-field .db-proj-switch--labeled { display: inline-flex; gap: 0; margin: 0; align-items: center; flex-shrink: 0; }
 
     /* ── Team member card ───────────────────────────────── */
     .db-proj-team-card {
@@ -1657,7 +1660,7 @@
       gap: 8px;
       padding: 12px 14px 10px;
       border-radius: 14px;
-      border: 1px solid rgba(255,255,255,.09);
+      border: 1px solid var(--color-border-subtle);
       background: rgba(255,255,255,.02);
       transition: border-color .2s, opacity .2s;
     }
@@ -1672,14 +1675,40 @@
     .db-proj-card-row .db-proj-input { flex: 1; min-width: 0; }
     .db-proj-card-row .db-proj-team-fee { flex: 0 0 80px; text-align: right; }
 
+    /* One line per member, always readable; the open one shows its fields */
+    .db-proj-team-line { display: none; }
+    .db-proj-team-card.is-closed { padding: 0; }
+    .db-proj-team-card.is-closed .db-proj-card-row { display: none; }
+    .db-proj-team-card.is-closed .db-proj-team-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 14px;
+      border: 0;
+      background: transparent;
+      color: var(--color-text-primary);
+      font-family: inherit;
+      font-size: 14px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .db-proj-team-line:disabled { cursor: default; }
+    .db-proj-team-line-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .db-proj-team-line-who span { margin-left: 8px; color: var(--color-text-tertiary); }
+    .db-proj-team-line-fee { flex-shrink: 0; font-variant-numeric: tabular-nums; color: var(--color-text-secondary); }
+    #dbProjTeamRows { gap: 8px; }
+
     .db-proj-card-remove {
       align-self: center;
-      margin-top: 2px;
-      width: 26px;
-      height: 26px;
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
       border: none;
       background: transparent;
-      color: rgba(255,255,255,.22);
+      color: var(--color-text-tertiary);
       font-size: 17px;
       line-height: 1;
       cursor: pointer;
@@ -1694,8 +1723,11 @@
     /* Hide column header — replaced by card layout */
     .db-proj-team-cols { display: none !important; }
 
+    /* Viewing a project: nothing to add or remove */
+    .db-proj-modal-body.is-readonly :is(.db-proj-inline-btn, .db-proj-card-remove, .db-proj-ai-input-row, .db-proj-remove, .db-proj-ai-chip span) { display: none; }
+
     /* Extra field row — keep horizontal, add labeled toggle */
-    .db-proj-dyn-row--extra .db-proj-switch--labeled { margin-right: 2px; }
+    .db-proj-dyn-row--extra .db-proj-switch--labeled { justify-self: start; }
 
     .db-proj-size-toggle {
       align-items: center;
@@ -1875,38 +1907,11 @@
       background: var(--color-bg-primary);
       padding: 10px;
     }
-    .db-proj-team-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      cursor: pointer;
-    }
     .db-proj-team-summary {
       font-size: 12px;
       color: var(--color-text-secondary);
     }
-    .db-proj-team-toggle {
-      border: 1px solid var(--color-border-strong);
-      border-radius: var(--radius-md);
-      background: transparent;
-      color: var(--color-text-secondary);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 10px;
-      cursor: pointer;
-    }
-    .db-proj-team-toggle:hover {
-      border-color: var(--color-accent-primary);
-      color: var(--color-text-primary);
-    }
-    .db-proj-team-body {
-      margin-top: 10px;
-      display: none;
-    }
-    .db-proj-team-wrap.open .db-proj-team-body {
-      display: block;
-    }
+    .db-proj-team-body { margin-top: 10px; }
     .db-proj-remove {
       border: none;
       background: transparent;
@@ -3044,10 +3049,6 @@
     .db-visibility-toggle { display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 14px;background:var(--color-bg-secondary);border-radius:var(--radius-md);border:1px solid var(--color-border-subtle); }
     .db-toggle-label { font-size:12px;color:var(--color-text-secondary);padding-right:12px; }
     .db-toggle-label strong { display:block;font-size:13px;font-weight:600;color:var(--color-text-primary);margin-bottom:1px; }
-    .db-toggle { width:40px;height:22px;background:var(--color-border-strong);border-radius:100px;position:relative;cursor:pointer;border:none;flex-shrink:0;transition:background .2s; }
-    .db-toggle.on { background:linear-gradient(90deg,#6B5CFF,#C026D3); }
-    .db-toggle::after { content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:left .2s; }
-    .db-toggle.on::after { left:21px; }
 
     /* ══ FEEDBACK ═════════════════════════════════ */
     .db-feedback-form { display:flex;flex-direction:column;gap:10px;margin-top:4px; }
