@@ -300,7 +300,7 @@
         } else {
           const iframe = document.createElement('iframe');
           iframe.title = app.name;
-          iframe.allow = ['clipboard-read', 'clipboard-write', 'fullscreen', ...M.framePermissions(app)].join('; ');
+          iframe.allow = ['clipboard-read', 'clipboard-write', 'fullscreen', 'web-share', ...M.framePermissions(app)].join('; ');
           stage.append(iframe);
           entry = { app, origin, iframe };
           load(entry);
