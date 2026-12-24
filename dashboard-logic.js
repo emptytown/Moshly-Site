@@ -440,9 +440,9 @@ window.addProjectTeamRow = () => {
         </div>
         <div class="db-proj-card-row">
             <input type="text" class="db-proj-input db-proj-team-role" placeholder="Role">
-            <input type="number" class="db-proj-input db-proj-team-fee" placeholder="0" min="0">
+            <input type="number" class="db-proj-input db-proj-team-fee" placeholder="0" min="0" inputmode="decimal" aria-label="Fee per show">
+            <button class="db-proj-card-remove" onclick="this.closest('.db-proj-team-card').remove(); updateProjectTeamSummary();" type="button" aria-label="Remove member">×</button>
         </div>
-        <button class="db-proj-card-remove" onclick="this.closest('.db-proj-team-card').remove(); updateProjectTeamSummary();" type="button">×</button>
     `;
     list.appendChild(row);
 };
@@ -455,14 +455,6 @@ window.updateProjectTeamSummary = () => {
     }
 };
 
-window.toggleProjectTeamSection = () => {
-    const wrap = document.getElementById('dbProjTeamWrap');
-    const btn = document.getElementById('dbProjTeamToggleBtn');
-    if (wrap) {
-        const isOpen = wrap.classList.toggle('open');
-        if (btn) btn.textContent = isOpen ? 'Close Team' : 'Open Team';
-    }
-};
 window.addAiContextRule = () => {
     const input = document.getElementById('dbProjAiRuleInput');
     const val = input?.value.trim();
