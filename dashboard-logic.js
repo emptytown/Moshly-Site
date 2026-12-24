@@ -607,6 +607,7 @@ function initDashboardTheme() {
 
 // --- Visibility switches (Searchable Profile, Join Moshly Metaverse) ---
 // Saved in profile.uxSettings so they survive reloads and devices.
+// Not on the page for now: nothing in Moshly reads these choices yet. Saved values are kept.
 const PREF_TOGGLE_DEFAULTS = { searchable: true, metaverse: false };
 
 function setPrefToggleUI(btn, on) {
