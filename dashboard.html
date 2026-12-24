@@ -32,7 +32,7 @@
     </script>
     <link href="/style.css" rel="stylesheet"/>
     <link href="/dashboard.css" rel="stylesheet"/>
-    <link href="/dashboard-brutal.css?v=39" rel="stylesheet"/>
+    <link href="/dashboard-brutal.css?v=43" rel="stylesheet"/>
     <link href="/dashboard-tour.css?v=38" rel="stylesheet"/>
     <link href="/tokens/moshly.css?v=1" rel="stylesheet"/>
     <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet"/>
@@ -478,33 +478,6 @@
                                 <button aria-checked="false" class="db-skin-opt" data-skin="legacy" role="radio" type="button">Legacy Purple</button>
                             </div>
                         </div>
-                        <div class="db-visibility-toggle">
-                            <div class="db-toggle-label">
-                                <strong>Searchable Profile</strong>
-                                Visible to other crew members
-                            </div>
-                            <button aria-checked="true" aria-label="Searchable profile" class="db-toggle on" data-pref="searchable"
-                                    role="switch" title="Toggle searchable profile" type="button"></button>
-                        </div>
-                        <div class="db-visibility-toggle">
-                            <div class="db-toggle-label">
-                                <strong>Join Moshly Metaverse</strong>
-                                Visible in the future Moshly Metaverse
-                            </div>
-                            <button aria-checked="false" aria-label="Join Moshly Metaverse" class="db-toggle" data-pref="metaverse"
-                                    role="switch" title="Toggle Metaverse visibility" type="button"></button>
-                        </div>
-
-                        <!-- 1/4 (integrated): Fifth Sense -->
-                        <div class="db-visibility-toggle">
-                            <div class="db-toggle-label">
-                                <strong>Fifth Sense</strong>
-                                Sensory experience and Spoke tool
-                            </div>
-                            <button class="db-btn-secondary db-btn-secondary-sm" onclick="window.location.href='/fifthsense'">
-                                Open Tool
-                            </button>
-                        </div>
                     </div>
                 </div>
             </section>
@@ -737,24 +710,35 @@
                 <div class="db-proj-field">
                     <label id="dbProjTypeLabel">Type</label>
                     <div aria-labelledby="dbProjTypeLabel" class="db-proj-type-picker" id="dbProjTypePicker">
-                        <button class="db-proj-type-btn active" data-type="artist" onclick="selectProjectType(this)">🎤
-                            Artist
-                        </button>
-                        <button class="db-proj-type-btn" data-type="band" onclick="selectProjectType(this)">🎸 Band
-                        </button>
-                        <button class="db-proj-type-btn" data-type="theatre_company" onclick="selectProjectType(this)">
-                            🎭 Theatre Company
-                        </button>
-                        <button class="db-proj-type-btn" data-type="venue" onclick="selectProjectType(this)">🏟 Venue
-                        </button>
-                        <button class="db-proj-type-btn" data-type="festival" onclick="selectProjectType(this)">🎪
-                            Festival
-                        </button>
-                        <button class="db-proj-type-btn" data-type="production_house" onclick="selectProjectType(this)">
-                            🎬 Production House
-                        </button>
-                        <button class="db-proj-type-btn" data-type="agency" onclick="selectProjectType(this)">🧭 Agency
-                        </button>
+                        <button type="button" class="db-proj-type-btn active" data-type="artist" onclick="selectProjectType(this)"><span>Artist</span></button>
+                        <button type="button" class="db-proj-type-btn" data-type="band" onclick="selectProjectType(this)"><span>Band</span></button>
+                        <button type="button" class="db-proj-type-btn" data-type="theatre_company" onclick="selectProjectType(this)"><span>Theatre Company</span></button>
+                        <button type="button" class="db-proj-type-btn" data-type="venue" onclick="selectProjectType(this)"><span>Venue</span></button>
+                        <button type="button" class="db-proj-type-btn" data-type="festival" onclick="selectProjectType(this)"><span>Festival</span></button>
+                        <button type="button" class="db-proj-type-btn" data-type="production_house" onclick="selectProjectType(this)"><span>Production House</span></button>
+                        <button type="button" class="db-proj-type-btn" data-type="agency" onclick="selectProjectType(this)"><span>Agency</span></button>
+                    </div>
+                </div>
+                <div class="db-proj-field">
+                    <label id="dbProjTeamLabel">Project Team</label>
+                    <div class="db-proj-extra-note">The people who usually play or work in this project. Quote can load them into a
+                        budget, with their roles and fees.
+                    </div>
+                    <div aria-labelledby="dbProjTeamLabel" class="db-proj-team-wrap" id="dbProjTeamWrap">
+                        <div class="db-proj-team-summary" id="dbProjTeamSummary">Nobody yet</div>
+                        <div class="db-proj-team-body" id="dbProjTeamBody">
+                            <div aria-hidden="true" class="db-proj-team-cols">
+                                <span>Go</span>
+                                <span>Name</span>
+                                <span>Role</span>
+                                <span>Fee/Show</span>
+                                <span></span>
+                            </div>
+                            <div class="db-proj-dyn-list" id="dbProjTeamRows"></div>
+                            <button class="db-proj-inline-btn" onclick="addProjectTeamRow(); updateProjectTeamSummary();"
+                                    type="button">+ Add team member
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div class="db-proj-field" id="dbProjMusicFields">
@@ -798,34 +782,11 @@
                     <button class="db-proj-inline-btn" onclick="addProjectExtraFieldRow()" type="button">+ Add field
                     </button>
                 </div>
-                <div class="db-proj-field">
-                    <label id="dbProjTeamLabel">Project Team</label>
-                    <div aria-labelledby="dbProjTeamLabel" class="db-proj-team-wrap" id="dbProjTeamWrap">
-                        <div class="db-proj-team-head" onclick="toggleProjectTeamSection()">
-                            <div class="db-proj-team-summary" id="dbProjTeamSummary">0 members added</div>
-                            <button class="db-proj-team-toggle" id="dbProjTeamToggleBtn" type="button">Open Team
-                            </button>
-                        </div>
-                        <div class="db-proj-team-body" id="dbProjTeamBody">
-                            <div aria-hidden="true" class="db-proj-team-cols">
-                                <span>Go</span>
-                                <span>Name</span>
-                                <span>Role</span>
-                                <span>Fee/Show</span>
-                                <span></span>
-                            </div>
-                            <div class="db-proj-dyn-list" id="dbProjTeamRows"></div>
-                            <button class="db-proj-inline-btn" onclick="addProjectTeamRow(); updateProjectTeamSummary();"
-                                    type="button">+ Add team member
-                            </button>
-                        </div>
-                    </div>
-                </div>
                 <!-- AI CONTEXT TRAINER -->
                 <div class="db-proj-field">
-                    <label for="dbProjAiRuleInput">🤖 AI Context Rules <span class="optional">(optional)</span></label>
+                    <label for="dbProjAiRuleInput">AI Context Rules <span class="optional">(optional)</span></label>
                     <div class="db-proj-ai-warning">
-                        <strong>⚠️ Proceed with caution.</strong> These rules are hints passed to AI tools when working
+                        <strong>Proceed with caution.</strong> These rules are hints passed to AI tools when working
                         in the context of this project. AI models do not always follow instructions precisely —
                         hallucinations happen. Always verify AI outputs before acting on them.
                     </div>

@@ -224,9 +224,7 @@ async function fetchProjects() {
 
 function buildProjectBar(project) {
     const icon = getProjectIcon(project.type);
-    const typeLabel = project.type
-        ? (project.type.charAt(0).toUpperCase() + project.type.slice(1))
-        : '';
+    const typeLabel = getProjectTypeLabel(project.type);
     const meta = [typeLabel, project.location].filter(Boolean).join(' · ');
     const safeId = escapeHtml(project.id);
 
@@ -295,7 +293,7 @@ function updateProjectsUI(projects) {
                     <div class="db-manager-item-icon">${getProjectIcon(p.type)}</div>
                     <div class="db-manager-item-info">
                         <div class="db-manager-item-name">${escapeHtml(p.name)}</div>
-                        <div class="db-manager-item-meta">${escapeHtml(p.type)} · ${escapeHtml(p.location || 'No location')}</div>
+                        <div class="db-manager-item-meta">${escapeHtml(getProjectTypeLabel(p.type))} · ${escapeHtml(p.location || 'No location')}</div>
                     </div>
                     <button class="db-manager-item-btn" onclick="openProjectModal('${escapeHtml(p.id)}','view')">View</button>
                 </div>
@@ -304,18 +302,29 @@ function updateProjectsUI(projects) {
     }
 }
 
+// Line icons (Lucide, ISC), the same family as the Radial Dial's
+const PROJECT_TYPES = {
+    artist: { label: 'Artist', icon: '<path d="m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12"/><path d="M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2-2.072-.356-2.775-3.369-1.5-4.5"/><circle cx="16" cy="7" r="5"/>' },
+    band: { label: 'Band', icon: '<path d="m11.9 12.1 4.514-4.514"/><path d="M20.1 2.3a1 1 0 0 0-1.4 0l-1.114 1.114A2 2 0 0 0 17 4.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 17.828 7h1.344a2 2 0 0 0 1.414-.586L21.7 5.3a1 1 0 0 0 0-1.4z"/><path d="m6 16 2 2"/><path d="M8.2 9.9C8.7 8.8 9.8 8 11 8c2.8 0 5 2.2 5 5 0 1.2-.8 2.3-1.9 2.8l-.9.4A2 2 0 0 0 12 18a4 4 0 0 1-4 4c-3.3 0-6-2.7-6-6a4 4 0 0 1 4-4 2 2 0 0 0 1.8-1.2z"/><circle cx="11.5" cy="12.5" r=".5" fill="currentColor"/>' },
+    theatre_company: { label: 'Theatre Company', icon: '<path d="M10 11h.01"/><path d="M14 6h.01"/><path d="M18 6h.01"/><path d="M6.5 13.1h.01"/><path d="M22 5c0 9-4 12-6 12s-6-3-6-12c0-2 2-3 6-3s6 1 6 3"/><path d="M17.4 9.9c-.8.8-2 .8-2.8 0"/><path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7"/><path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4"/>' },
+    venue: { label: 'Venue', icon: '<path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="m12 2 8 5H4z"/>' },
+    festival: { label: 'Festival', icon: '<path d="M3.5 21 14 3"/><path d="M20.5 21 10 3"/><path d="M15.5 21 12 15l-3.5 6"/><path d="M2 21h20"/>' },
+    production_house: { label: 'Production House', icon: '<path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>' },
+    agency: { label: 'Agency', icon: '<path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/>' }
+};
+const PROJECT_FOLDER_ICON = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>';
+
 function getProjectIcon(type) {
-    const icons = {
-        artist: '👤',
-        band: '🎸',
-        theatre: '🎭',
-        venue: '🏛️',
-        festival: '🎡',
-        production: '🎬',
-        agency: '🧭'
-    };
-    return icons[type] || '📁';
+    return `<svg class="db-type-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PROJECT_TYPES[type]?.icon || PROJECT_FOLDER_ICON}</svg>`;
 }
+
+function getProjectTypeLabel(type) {
+    return PROJECT_TYPES[type]?.label || (type ? type.charAt(0).toUpperCase() + type.slice(1) : '');
+}
+
+document.querySelectorAll('.db-proj-type-btn[data-type]').forEach(btn => {
+    btn.insertAdjacentHTML('afterbegin', `<span class="db-type-icon">${getProjectIcon(btn.dataset.type)}</span>`);
+});
 
 async function submitCreateProject() {
     const name = document.getElementById('dbProjName').value;
@@ -354,8 +363,7 @@ async function submitCreateProject() {
     // Collect AI Chips
     const aiContextRules = [];
     document.querySelectorAll('.db-proj-ai-chip').forEach(chip => {
-        const text = chip.textContent.replace('×', '').trim();
-        if (text) aiContextRules.push(text);
+        if (chip.dataset.rule) aiContextRules.push(chip.dataset.rule);
     });
 
     if (!name || !type) {
@@ -431,6 +439,10 @@ window.addProjectTeamRow = () => {
     const row = document.createElement('div');
     row.className = 'db-proj-dyn-row db-proj-team-card';
     row.innerHTML = `
+        <button class="db-proj-team-line" onclick="openProjectTeamRow(this.closest('.db-proj-team-card'))" type="button">
+            <span class="db-proj-team-line-who"><strong></strong><span></span></span>
+            <span class="db-proj-team-line-fee"></span>
+        </button>
         <div class="db-proj-card-row">
             <input type="text" class="db-proj-input db-proj-team-name" placeholder="Member Name">
             <label class="db-proj-switch db-proj-switch--labeled">
@@ -441,40 +453,57 @@ window.addProjectTeamRow = () => {
         </div>
         <div class="db-proj-card-row">
             <input type="text" class="db-proj-input db-proj-team-role" placeholder="Role">
-            <input type="number" class="db-proj-input db-proj-team-fee" placeholder="0" min="0">
+            <input type="number" class="db-proj-input db-proj-team-fee" placeholder="0" min="0" inputmode="decimal" aria-label="Fee per show">
+            <button class="db-proj-card-remove" onclick="this.closest('.db-proj-team-card').remove(); updateProjectTeamSummary();" type="button" aria-label="Remove member">×</button>
         </div>
-        <button class="db-proj-card-remove" onclick="this.closest('.db-proj-team-card').remove(); updateProjectTeamSummary();" type="button">×</button>
     `;
     list.appendChild(row);
+    openProjectTeamRow(row);
+};
+
+/** Each member is one line; the open one shows its fields. Null closes them all. */
+window.openProjectTeamRow = (open) => {
+    document.querySelectorAll('#dbProjTeamRows .db-proj-team-card').forEach(row => {
+        const value = (field) => row.querySelector(`.db-proj-team-${field}`).value.trim();
+        const name = value('name'), role = value('role'), fee = Number(value('fee'));
+        row.querySelector('.db-proj-team-line strong').textContent = name || role;
+        row.querySelector('.db-proj-team-line-who span').textContent = name ? role : '';
+        row.querySelector('.db-proj-team-line-fee').textContent = fee
+            ? new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(fee) : '';
+        // Someone without a name or role yet stays open
+        row.classList.toggle('is-closed', row !== open && !!(name || role));
+    });
 };
 
 window.updateProjectTeamSummary = () => {
     const rows = document.querySelectorAll('#dbProjTeamRows .db-proj-dyn-row');
     const summary = document.getElementById('dbProjTeamSummary');
+    const readonly = !!summary?.closest('.is-readonly');
     if (summary) {
-        summary.textContent = `${rows.length} member${rows.length === 1 ? '' : 's'} added`;
+        summary.textContent = rows.length ? `${rows.length} member${rows.length === 1 ? '' : 's'}${readonly ? '' : ' · tap one to edit'}` : 'Nobody yet';
     }
 };
 
-window.toggleProjectTeamSection = () => {
-    const wrap = document.getElementById('dbProjTeamWrap');
-    const btn = document.getElementById('dbProjTeamToggleBtn');
-    if (wrap) {
-        const isOpen = wrap.classList.toggle('open');
-        if (btn) btn.textContent = isOpen ? 'Close Team' : 'Open Team';
-    }
-};
 window.addAiContextRule = () => {
     const input = document.getElementById('dbProjAiRuleInput');
     const val = input?.value.trim();
     if (val) {
-        const chips = document.getElementById('dbProjAiChips');
-        const chip = document.createElement('div');
-        chip.className = 'db-proj-ai-chip';
-        chip.innerHTML = `${val} <span onclick="this.parentElement.remove()">×</span>`;
-        chips.appendChild(chip);
+        window.addAiContextChip(val);
         input.value = '';
     }
+};
+
+window.addAiContextChip = (rule) => {
+    const chips = document.getElementById('dbProjAiChips');
+    if (!chips) return;
+    const chip = document.createElement('div');
+    chip.className = 'db-proj-ai-chip';
+    chip.dataset.rule = rule;
+    const remove = document.createElement('span');
+    remove.textContent = '×';
+    remove.onclick = () => chip.remove();
+    chip.append(`${rule} `, remove);
+    chips.appendChild(chip);
 };
 
 function initSidebarControls() {
@@ -578,23 +607,23 @@ function initDashboardTheme() {
 
 // --- Visibility switches (Searchable Profile, Join Moshly Metaverse) ---
 // Saved in profile.uxSettings so they survive reloads and devices.
+// Not on the page for now: nothing in Moshly reads these choices yet. Saved values are kept.
 const PREF_TOGGLE_DEFAULTS = { searchable: true, metaverse: false };
 
 function setPrefToggleUI(btn, on) {
-    btn.classList.toggle('on', on);
     btn.setAttribute('aria-checked', on ? 'true' : 'false');
 }
 
 function initPrefToggles(user) {
     const ux = user?.profile?.uxSettings || {};
-    document.querySelectorAll('.db-toggle[data-pref]').forEach(btn => {
+    document.querySelectorAll('.db-app-switch[data-pref]').forEach(btn => {
         const key = btn.dataset.pref;
         const value = typeof ux[key] === 'boolean' ? ux[key] : PREF_TOGGLE_DEFAULTS[key];
         setPrefToggleUI(btn, !!value);
         if (btn.dataset.bound) return;
         btn.dataset.bound = '1';
         btn.addEventListener('click', () => {
-            const on = !btn.classList.contains('on');
+            const on = btn.getAttribute('aria-checked') !== 'true';
             setPrefToggleUI(btn, on);
             if (window._currentUser) window.MoshlyPrefs.save(window._currentUser, { [key]: on });
         });
@@ -1177,8 +1206,7 @@ async function submitEditProject(projectId) {
     // Collect AI Chips
     const aiContextRules = [];
     document.querySelectorAll('.db-proj-ai-chip').forEach(chip => {
-        const text = chip.textContent.replace('×', '').trim();
-        if (text) aiContextRules.push(text);
+        if (chip.dataset.rule) aiContextRules.push(chip.dataset.rule);
     });
 
     if (!name || !type) {

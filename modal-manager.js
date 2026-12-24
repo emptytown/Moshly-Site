@@ -92,11 +92,43 @@ function fillTeamRows(team, readonly) {
         if (readonly) {
             [nameEl, roleEl, feeEl].forEach(el => { if (el) el.disabled = true; });
             if (toggle) toggle.disabled = true;
-            const removeBtn = row.querySelector('.db-proj-card-remove');
-            if (removeBtn) removeBtn.hidden = true;
+            const line = row.querySelector('.db-proj-team-line');
+            if (line) line.disabled = true;
         }
     });
+    if (window.openProjectTeamRow) window.openProjectTeamRow(null);
     if (window.updateProjectTeamSummary) window.updateProjectTeamSummary();
+}
+
+function fillExtraRows(extraFields, readonly) {
+    const list = document.getElementById('dbProjExtraFields');
+    if (!list) return;
+    list.innerHTML = '';
+    (Array.isArray(extraFields) ? extraFields : []).forEach(field => {
+        if (window.addProjectExtraFieldRow) window.addProjectExtraFieldRow();
+        const row = list.lastElementChild;
+        if (!row) return;
+        const keyEl = row.querySelector('.db-proj-extra-key');
+        const valEl = row.querySelector('.db-proj-extra-val');
+        const toggle = row.querySelector('.db-proj-switch input');
+        keyEl.value = field.key || '';
+        valEl.value = field.value || '';
+        toggle.checked = field.active !== false;
+        row.classList.toggle('db-proj-card--inactive', !toggle.checked);
+        row.querySelectorAll('.db-proj-size-btn').forEach(b => {
+            b.classList.toggle('active', b.textContent === (field.size || 'S'));
+            b.disabled = readonly;
+        });
+        [keyEl, valEl, toggle].forEach(el => { el.disabled = readonly; });
+    });
+}
+
+function fillAiRules(rules) {
+    const chips = document.getElementById('dbProjAiChips');
+    if (chips) chips.innerHTML = '';
+    const input = document.getElementById('dbProjAiRuleInput');
+    if (input) input.value = '';
+    (Array.isArray(rules) ? rules : []).forEach(rule => window.addAiContextChip && window.addAiContextChip(rule));
 }
 
 function openProjectModal(projectId, mode) {
@@ -110,6 +142,8 @@ function openProjectModal(projectId, mode) {
     const notesInput = document.getElementById('dbProjNotes');
 
     const setFieldsReadonly = (readonly) => {
+        // Hides what adds or removes rows (dashboard.css)
+        document.querySelector('.db-proj-modal-body')?.classList.toggle('is-readonly', readonly);
         [nameInput, genreInput, locationInput, descInput, notesInput].forEach(el => {
             if (el) el.disabled = readonly;
         });
@@ -139,6 +173,8 @@ function openProjectModal(projectId, mode) {
             if (titleEl) titleEl.textContent = project.name;
             setFieldsReadonly(true);
             fillTeamRows(project.team, true);
+            fillExtraRows(project.extraFields, true);
+            fillAiRules(project.aiContextRules);
             if (confirmBtn) {
                 confirmBtn.textContent = 'Edit';
                 confirmBtn.onclick = () => { closeProjectModal(); openProjectModal(projectId, 'edit'); };
@@ -148,6 +184,9 @@ function openProjectModal(projectId, mode) {
             if (titleEl) titleEl.textContent = 'Edit Project';
             setFieldsReadonly(false);
             fillTeamRows(project.team, false);
+            // Saving sends every field: what isn't shown here would be erased
+            fillExtraRows(project.extraFields, false);
+            fillAiRules(project.aiContextRules);
             if (confirmBtn) {
                 confirmBtn.textContent = 'Save Changes';
                 confirmBtn.onclick = () => window.submitEditProject && window.submitEditProject(projectId);
@@ -162,9 +201,9 @@ function openProjectModal(projectId, mode) {
         if (locationInput) locationInput.value = '';
         if (descInput) descInput.value = '';
         if (notesInput) notesInput.value = '';
-        const teamRows = document.getElementById('dbProjTeamRows');
-        if (teamRows) teamRows.innerHTML = '';
-        if (window.updateProjectTeamSummary) window.updateProjectTeamSummary();
+        fillTeamRows([], false);
+        fillExtraRows([], false);
+        fillAiRules([]);
         const defaultType = document.querySelector('.db-proj-type-btn[data-type="artist"]');
         if (defaultType) defaultType.classList.add('active');
         setFieldsReadonly(false);
@@ -176,6 +215,8 @@ function openProjectModal(projectId, mode) {
     }
 
     ModalManager.open('dbProjModalOverlay', { closeOthers: true });
+    const body = document.querySelector('.db-proj-modal-body');
+    if (body) body.scrollTop = 0; // not where the last project was left
 }
 
 function closeProjectModal() {

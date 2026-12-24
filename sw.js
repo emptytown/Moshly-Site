@@ -14,7 +14,7 @@ const SHELL_ASSETS = [
   '/tokens/moshly.css?v=1',
   '/tokens/moshly-kit.css?v=1',
   '/dashboard.css',
-  '/dashboard-brutal.css?v=39',
+  '/dashboard-brutal.css?v=43',
   '/auth-client.js',
   '/moshly-ui.js',
   '/modal-manager.js',
