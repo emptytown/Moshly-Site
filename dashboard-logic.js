@@ -610,20 +610,19 @@ function initDashboardTheme() {
 const PREF_TOGGLE_DEFAULTS = { searchable: true, metaverse: false };
 
 function setPrefToggleUI(btn, on) {
-    btn.classList.toggle('on', on);
     btn.setAttribute('aria-checked', on ? 'true' : 'false');
 }
 
 function initPrefToggles(user) {
     const ux = user?.profile?.uxSettings || {};
-    document.querySelectorAll('.db-toggle[data-pref]').forEach(btn => {
+    document.querySelectorAll('.db-app-switch[data-pref]').forEach(btn => {
         const key = btn.dataset.pref;
         const value = typeof ux[key] === 'boolean' ? ux[key] : PREF_TOGGLE_DEFAULTS[key];
         setPrefToggleUI(btn, !!value);
         if (btn.dataset.bound) return;
         btn.dataset.bound = '1';
         btn.addEventListener('click', () => {
-            const on = !btn.classList.contains('on');
+            const on = btn.getAttribute('aria-checked') !== 'true';
             setPrefToggleUI(btn, on);
             if (window._currentUser) window.MoshlyPrefs.save(window._currentUser, { [key]: on });
         });
