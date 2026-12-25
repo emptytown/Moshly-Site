@@ -32,7 +32,7 @@
     </script>
     <link href="/style.css" rel="stylesheet"/>
     <link href="/dashboard.css" rel="stylesheet"/>
-    <link href="/dashboard-brutal.css?v=44" rel="stylesheet"/>
+    <link href="/dashboard-brutal.css?v=45" rel="stylesheet"/>
     <link href="/dashboard-tour.css?v=38" rel="stylesheet"/>
     <link href="/tokens/moshly.css?v=1" rel="stylesheet"/>
     <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet"/>
@@ -91,17 +91,6 @@
                     <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
                 </svg>
                 Projects
-            </button>
-            <button class="db-mob-drawer-link db-mob-drawer-btn" onclick="closeMobDrawer(); openAuditLogModal();"
-                    type="button">
-                <svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                     viewBox="0 0 24 24" width="16">
-                    <path d="M3 3h18v18H3z"/>
-                    <path d="M7 7h10"/>
-                    <path d="M7 12h10"/>
-                    <path d="M7 17h6"/>
-                </svg>
-                Audit Log
             </button>
             <a class="db-mob-drawer-link" href="/admin" id="db-admin-link-mob" hidden
                title="Admin">
@@ -182,23 +171,6 @@
                     <path d="M2 12l10 5 10-5"/>
                 </svg>
                 <span>Tool Connector</span>
-            </button>
-            <button class="db-nav-btn" onclick="openAuditLogModal()" type="button">
-                <svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                     viewBox="0 0 24 24" width="16">
-                    <path d="M3 3h18v18H3z"/>
-                    <path d="M7 7h10"/>
-                    <path d="M7 12h10"/>
-                    <path d="M7 17h6"/>
-                </svg>
-                <span>Audit Log</span>
-            </button>
-            <button class="db-nav-btn" onclick="openChatModal()" type="button">
-                <svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                     viewBox="0 0 24 24" width="16">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                </svg>
-                <span>Tool Control Center</span>
             </button>
             <a class="db-nav-btn" href="/admin" id="db-admin-link" hidden>
                 <svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -366,7 +338,6 @@
                     </div>
                     <div class="db-billing-actions" id="db-billing-change-cancel">
                         <a class="btn-ghost db-btn-compact" href="/pricing">Change plan</a>
-                        <button class="btn-ghost db-btn-compact db-btn-ghost-danger">Cancel</button>
                     </div>
                     <div class="db-hidden" id="db-billing-invoices"></div>
                 </div>
@@ -413,7 +384,6 @@
                             <div class="db-pdf-info">
                                 <div class="db-pdf-title">PDF exports</div>
                                 <div class="db-pdf-sub" id="db-pdf-sub"></div>
-                                <button class="db-btn-secondary db-btn-secondary-sm">Buy More PDFs</button>
                             </div>
                         </div>
                         <!-- Divider -->
@@ -439,7 +409,6 @@
                             <div class="db-pdf-info">
                                 <div class="db-pdf-title">AI credits</div>
                                 <div class="db-pdf-sub" id="db-ai-sub"></div>
-                                <button class="db-btn-secondary db-btn-secondary-sm">Buy More Credits</button>
                             </div>
                         </div>
                     </div>
@@ -482,68 +451,6 @@
                 </div>
             </section>
 
-            <!-- Backup -->
-            <section class="db-flow-stage db-flow-stage--wide" id="audit-and-backup">
-                <div aria-hidden="true" class="db-flow-node"></div>
-                <div class="db-card">
-                    <div class="db-card-header">
-                        <span class="db-card-title">Audit and Back up Zone</span>
-                    </div>
-
-                    <!-- Audit Section (Recent Actions) -->
-                    <div class="db-audit-container" style="margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid var(--color-border-primary);">
-                        <div class="db-section-header">
-                            <h2 class="db-section-title">Recent Actions</h2>
-                            <p class="db-section-subtitle">Track activity in your workspace.</p>
-                        </div>
-                        <div class="db-card db-card--narrow" style="width: 100%; cursor: pointer;" onclick="openAuditModal()">
-                            <span class="db-collab-item-left">
-                                <span aria-hidden="true" class="db-collab-item-icon">
-                                    <svg fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                         viewBox="0 0 24 24" width="12"><path
-                                            d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                                </span>
-                                <span class="db-collab-item-label">Audit Logs</span>
-                            </span>
-                            <strong>View full history</strong>
-                        </div>
-                    </div>
-
-                    <div class="db-section-header">
-                        <h2 class="db-section-title">Backups</h2>
-                        <p class="db-section-subtitle">Manage your data snapshots.</p>
-                    </div>
-                    <div class="db-backup-alert db-hidden" id="dbBackupAlert">
-                        <svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
-                             stroke-width="2" viewBox="0 0 24 24" width="16">
-                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                            <line x1="12" x2="12" y1="9" y2="13"/>
-                            <line x1="12" x2="12.01" y1="17" y2="17"/>
-                        </svg>
-                        <div id="dbBackupAlertMsg">Your next backup is due soon.</div>
-                    </div>
-                    <div class="db-backup-row">
-                        <div class="db-backup-info">
-                            <div class="db-backup-title">Automatic backup schedule</div>
-                            <div class="db-backup-sub">Select how often Moshly backs up your data.</div>
-                        </div>
-                        <select aria-label="Backup frequency" class="db-backup-select" id="dbBackupFreq"
-                                onchange="updateBackup()" title="Backup frequency">
-                            <option value="weekly">Weekly</option>
-                            <option selected value="monthly">Monthly</option>
-                        </select>
-                    </div>
-                    <div class="db-backup-next" id="dbBackupNext"></div>
-                    <div class="db-backup-actions">
-                        <button class="btn-primary db-btn-compact-lg"
-                                onclick="this.textContent='\u2713 Backed up!';localStorage.setItem('moshly_backup_last',new Date().toISOString());setTimeout(()=>{this.textContent='Back up now';updateBackup();},3000);">
-                            Back up now
-                        </button>
-                        <button class="btn-ghost db-btn-compact-lg">View backup history</button>
-                    </div>
-                </div>
-            </section>
-
             <!-- Deadly Zone -->
             <section class="db-flow-stage db-flow-stage--wide" id="deadly-zone">
                 <div aria-hidden="true" class="db-flow-node"></div>
@@ -561,7 +468,7 @@
                             cache
                         </button>
                         <button class="db-danger-btn db-danger-btn--strong" onclick="handleDangerAction('terminate')"
-                                type="button">Terminate account
+                                type="button">Delete account
                         </button>
                     </div>
                 </div>
@@ -904,43 +811,6 @@
                         <button class="db-proj-cancel db-connector-close" onclick="closeAppChoices()" type="button">Close</button>
                     </div>
             </div>
-    </div>
-
-    <!-- ─── AUDIT LOG MODAL ────────────────────── -->
-    <div class="db-manager-modal-overlay" id="dbAuditLogOverlay">
-        <div class="db-manager-modal-backdrop" onclick="closeAuditLogModal()"></div>
-        <div class="db-manager-modal">
-            <div class="db-manager-modal-header">
-                <h3 class="db-manager-modal-title">Audit Log</h3>
-                <button aria-label="Close" class="db-proj-modal-close" onclick="closeAuditLogModal()" type="button">×
-                </button>
-            </div>
-            <div class="db-manager-modal-body">
-                <p class="db-manager-modal-copy">Workspace-wide activity timeline with filters by tool and
-                    user/collab.</p>
-                <div class="db-audit-toolbar">
-                    <select aria-label="Filter by tool" class="db-audit-select" id="dbAuditFilterApp"
-                            onchange="renderAuditLog()" title="Filter by tool">
-                        <option value="all">All tools</option>
-
-                        <option value="quote">Quote</option>
-                        <option value="merchpad">MerchPad</option>
-                        <option value="rank">Rank</option>
-                    </select>
-                    <label for="dbAuditFilterActor"></label>
-                    <input class="db-audit-input" id="dbAuditFilterActor" oninput="renderAuditLog()"
-                                                                   placeholder="Filter by user/collab" type="text"/>
-                    <button class="db-audit-refresh" onclick="refreshAuditLog()" type="button">Refresh</button>
-                </div>
-                <div class="db-audit-note" id="dbAuditDataHint">Showing latest events available from connected
-                    sources.
-                </div>
-                <div class="db-audit-list" id="dbAuditLogList"></div>
-            </div>
-            <div class="db-manager-modal-footer">
-                <button class="db-proj-cancel" onclick="closeAuditLogModal()" type="button">Close</button>
-            </div>
-        </div>
     </div>
 
     <!-- ─── PROJECT CONTEXT MODAL ───────────────── -->

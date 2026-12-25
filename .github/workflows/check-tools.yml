@@ -1,0 +1,47 @@
+name: Check that Moshly is up
+
+# Every 30 minutes. When something is down it opens an issue assigned to the owner, so
+# GitHub sends an email; when everything is back it closes it. One issue per outage.
+# It also wakes the tools' servers, which then delete the data of deleted accounts.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: check-tools
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check, and tell the owner when it changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Moshly is not answering
+        run: |
+          down=$(bash .github/scripts/check-tools.sh | sort)
+          open=$(gh issue list --state open --author 'app/github-actions' --json number,title,body \
+            --jq "[.[] | select(.title == env.TITLE)][0] // empty")
+          number=$(jq -r '.number // empty' <<<"$open")
+
+          if [ -n "$down" ]; then
+            echo "$down"
+            if [ -z "$number" ]; then
+              gh issue create --title "$TITLE" --body "$down" --assignee "$GITHUB_REPOSITORY_OWNER"
+            elif [ "$down" != "$(jq -r .body <<<"$open")" ]; then
+              gh issue edit "$number" --body "$down"
+              gh issue comment "$number" --body "Now down:
+          $down"
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "Everything answers again."
+          else
+            echo "Everything answers."
+          fi

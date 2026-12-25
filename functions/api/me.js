@@ -6,6 +6,7 @@ import { applyRateLimit, getClientIp, rateLimitedResponse } from './_rate-limit'
 import { corsOptionsResponse } from './_cors';
 import { settleSubscription } from './_subscription';
 import { APP_TIERS, normalizeAppSlug, paidAppSlots } from './_plans';
+import { deleteAccount, wakeTools } from './_account-deletion';
 import { getAppAccess, keepPeekData, lockRemovedApps, parseAppList, planAppChange } from './_slots';
 
 const MAX_FIELD_LENGTH = 200;
@@ -297,7 +298,7 @@ export async function onRequestPatch({ request, env }) {
   }
 }
 
-export async function onRequestDelete({ request, env }) {
+export async function onRequestDelete({ request, env, waitUntil }) {
   const payload = await verifyJWT(request, env);
   if (!payload) {
     return new Response(JSON.stringify({ 
@@ -327,75 +328,36 @@ export async function onRequestDelete({ request, env }) {
     });
   }
 
-  const { timing } = body;
-  if (timing !== 'now' && timing !== 'end_of_cycle') {
-    return new Response(JSON.stringify({ 
+  // The account goes now. Older pages could also ask for 'end_of_cycle', which never deleted anything.
+  if (body?.timing !== 'now') {
+    return new Response(JSON.stringify({
       error: 'invalid_timing',
-      message: 'Invalid timing option' 
+      message: 'This page is out of date. Reload it and try again.'
     }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' }
     });
   }
 
-  const db = drizzle(env.MOSHLY_DB);
-
   try {
-    if (timing === 'now') {
-      // Immediate deletion - Cascade handles the rest
-      await db.delete(schema.users)
-        .where(eq(schema.users.id, payload.userId))
-        .run();
-
-      if (env.AUTH_KV) {
-        await env.AUTH_KV.put(`rv:${payload.userId}`, String(Date.now()), { expirationTtl: 31 * 24 * 3600 });
-      }
-      console.info('Account terminated NOW', { userId: payload.userId });
-
-      return new Response(JSON.stringify({ success: true, message: 'Account terminated immediately' }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    } else {
-      // Terminate at end of cycle
-      // We set expiresAt to the end of the current billing period. 
-      // For now, if we don't have a real billing engine, we might just set it to 30 days from now
-      // or use the existing expiresAt if it exists.
-      const existingSub = await db.select()
-        .from(schema.subscriptions)
-        .innerJoin(schema.workspaces, eq(schema.workspaces.id, schema.subscriptions.workspaceId))
-        .where(eq(schema.workspaces.ownerId, payload.userId))
-        .get();
-
-      if (!existingSub) {
-        return new Response(JSON.stringify({
-          error: 'no_subscription',
-          message: 'No active subscription found for this account.'
-        }), {
-          status: 404,
-          headers: { 'Content-Type': 'application/json' }
-        });
-      }
-
-      const endOfCycle = existingSub.subscriptions.expiresAt || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-
-      await db.update(schema.subscriptions)
-        .set({ expiresAt: endOfCycle })
-        .where(eq(schema.subscriptions.workspaceId, existingSub.subscriptions.workspaceId))
-        .run();
-
-      console.info('Account scheduled for termination', { userId: payload.userId, expiresAt: endOfCycle });
-
-      return new Response(JSON.stringify({ success: true, message: 'Account scheduled for termination', expiresAt: endOfCycle }), {
-        status: 200,
+    if (!await deleteAccount(env, payload.userId)) {
+      return new Response(JSON.stringify({ error: 'user_not_found', message: 'User not found' }), {
+        status: 404,
         headers: { 'Content-Type': 'application/json' }
       });
     }
+    waitUntil(wakeTools());
+    console.info('Account deleted', { userId: payload.userId });
+
+    return new Response(JSON.stringify({ success: true, message: 'Account deleted' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    });
   } catch (error) {
     console.error('Delete account error:', { error: error.message, userId: payload.userId });
-    return new Response(JSON.stringify({ 
+    return new Response(JSON.stringify({
       error: 'server_error',
-      message: 'Server error during account termination' 
+      message: 'Server error while deleting the account. Please try again.'
     }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }

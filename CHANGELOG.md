@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25 (ready to sell plans: operations)
+- **Deleting an account** now reaches every tool: `DELETE /api/me` leaves a wipe for Quote, MerchPad, Rank and Run in the Peek wipe list (`_account-deletion.js`, table `account_wipes`, created on first use), and removes Days data and push subscriptions itself. A deleted Run account takes its published roadbooks with it.
+- **"End of billing cycle" deletion removed**: it moved the account to Free and never deleted it.
+- **Account page**: buttons that did nothing are gone (Cancel plan, Buy more PDFs / credits, Audit Log, Tool Control Center, Back up now, backup history).
+- **Alerts**: `GET /api/health`, and the `Check tools` workflow opens an issue when the hub or a tool stops answering and closes it when it is back.
+- **Privacy policy**: names every provider that handles personal data, the cookies tools use, and what deletion covers.
+- `CACHE_VERSION` `v52`.
+
 ## 2026-12-23 (send the confirmation email again)
 - **Login**: "Send it again" after sign-up and whenever the account is not confirmed yet, with a link to sign up again after a mistyped address. New `POST /api/resend-verification` (5 per address and per IP every 15 minutes; same answer whether or not the address has an account).
 - **Confirm page**: an old or expired link offers "Get a new link".

@@ -239,14 +239,6 @@ function closeAppConnectorModal() {
     ModalManager.close('dbAppConnectorOverlay');
 }
 
-function openAuditLogModal() {
-    ModalManager.open('dbAuditLogOverlay', { closeOthers: true });
-}
-
-function closeAuditLogModal() {
-    ModalManager.close('dbAuditLogOverlay');
-}
-
 function openProjectContextModal() {
     ModalManager.open('dbProjectContextOverlay', { closeOthers: true });
 }
@@ -326,8 +318,6 @@ window.openProjectsManagerModal = openProjectsManagerModal;
 window.closeProjectsManagerModal = closeProjectsManagerModal;
 window.openAppConnectorModal = openAppConnectorModal;
 window.closeAppConnectorModal = closeAppConnectorModal;
-window.openAuditLogModal = openAuditLogModal;
-window.closeAuditLogModal = closeAuditLogModal;
 window.openMobDrawer = openMobDrawer;
 window.closeMobDrawer = closeMobDrawer;
 window.openProjectContextModal = openProjectContextModal;
