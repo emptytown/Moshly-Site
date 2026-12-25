@@ -15,7 +15,7 @@ project management, and SSO launch for all `*.moshly.io` apps.
 | Database | Cloudflare D1 (SQLite) via Drizzle ORM |
 | Email | Resend API |
 | KV | Cloudflare KV (`AUTH_KV`) — refresh tokens, rate limits |
-| Styling | `dashboard.css`, `style.css`, `pricing.css` |
+| Styling | `tokens/`, `site.css` (public pages), `style.css`, `dashboard.css` and the `*-brutal.css` skins |
 | UI | `moshly-ui.js`, `dashboard-logic.js`, `modal-manager.js` |
 
 ---
@@ -36,21 +36,23 @@ Dashboard: http://localhost:8788/dashboard
 ## Clean URL Policy (CRITICAL)
 
 - **Never** use `.html` in links or `window.location`. Use path-only: `/login`, `/dashboard`.
-- `_redirects` maps clean paths to HTML files at the edge.
-- `_redirects` also redirects `.html` back to clean paths (canonical enforcement).
+- Cloudflare Pages serves root `.html` files at clean URLs by itself; do not add rewrites for them in `_redirects`.
+- `_redirects` also keeps repository files (docs, tests, config) off the site.
 - AI agents: never generate `.html` links.
 
 ---
 
 ## Plan Tiers
 
-| Plan | Price | App Slots | PDF Exports | AI Credits | Projects |
+Limits live in `functions/api/_plans.js`; this table is a copy.
+
+| Plan | Price | Paid tools | PDF exports | AI credits | Projects |
 |---|---|---|---|---|---|
-| Free | €0 | 0 | 0 | topable | 1 |
-| Solo | €5/mo | 2 | 12/mo | 500/mo | 1 |
-| Collective | €10/mo | 4 | 50/mo | 1,250/mo | 3 |
-| Business | €25/mo | 10 | 100/mo | 2,500/mo | 6 |
-| Major | €80/mo | 150 | 250/mo | 6,000/mo | 15 |
+| Free | €0 | 0 | 0 | 50/mo | 1 |
+| Solo | €5/mo | 3 | 12/mo | 500/mo | 2 |
+| Collective | €10/mo | 6 | 50/mo | 1,250/mo | 4 |
+| Business | €25/mo | 12 | 100/mo | 2,500/mo | 6 |
+| Major | €80/mo | 24 | 250/mo | 6,000/mo | 15 |
 
 ---
 
@@ -89,7 +91,7 @@ npx wrangler pages deploy . --project-name moshly-site
 |---|---|
 | `docs/APP_CONNECTION.md` | Master checklist for connecting any `*.moshly.io` app |
 | `docs/STANDARDS.md` | Architecture, clean URLs, routing, deployment |
-| `docs/AUTH.md` | Session management, JWT strategy, protected routes |
+| `docs/auth.md` | Session management, JWT strategy, protected routes |
 | `docs/CODEX.md` | AI agent operational protocol |
 | `docs/BUGS.md` | Known issues and workarounds |
 | `docs/TODO.md` | Roadmap and pending work |
@@ -114,7 +116,7 @@ npx wrangler pages deploy . --project-name moshly-site
 | Redirect loops | Verify `_redirects` and `window.location` use clean paths |
 | SSO 500 / DNS error | Check `MOSHLY_SSO_VERIFY_URL` — must be `https://moshly.io/api/auth/sso/verify` |
 | Stale JS/CSS | Hard-refresh: `Cmd+Shift+R` |
-| D1 migration errors | Run `npm run db:migrate` and confirm columns exist |
+| D1 migration errors | Run `npx wrangler d1 migrations apply moshly-db --local` (`--remote` for production) and confirm columns exist |
 
 ---
 

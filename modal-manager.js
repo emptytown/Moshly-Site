@@ -311,7 +311,6 @@ document.addEventListener('keydown', e => {
         } else {
             ModalManager.closeAll();
         }
-        if (typeof window.closeModal === 'function') window.closeModal(); // Support legacy auth modals
         if (typeof window.closeMobileMenu === 'function') window.closeMobileMenu(); // Support landing mobile menu
     }
 });
