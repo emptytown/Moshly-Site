@@ -10,6 +10,7 @@ MerchPad|https://merchpad.moshly.io/api/health|\"ok\":true
 Run|https://run.moshly.io/health|\"database\":\"up\"
 Rank|https://rank.moshly.io/api/trpc/system.health|\"ok\":true
 Days|https://days.moshly.io/|<html
+Brain|https://brain.moshly.io/|<html
 Time|https://time.moshly.io/|<html
 Tonic|https://tonic.moshly.io/|<html
 Hz|https://hz.moshly.io/|<html

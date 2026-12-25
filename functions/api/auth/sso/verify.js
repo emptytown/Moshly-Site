@@ -1,28 +1,22 @@
 import { getAllowedOrigin, corsOptionsResponse } from '../../_cors';
-import { SignJWT, importPKCS8 } from 'jose';
-import { isDaysOrigin } from '../../days/_auth';
+import { mintAppToken } from '../../_app-token';
+import { DAYS_SYNC_AUDIENCE, isDaysOrigin } from '../../days/_auth';
+import { BRAIN_AUDIENCE, BRAIN_TOKEN_DAYS, isBrainOrigin } from '../../brain/_auth';
 
-// Moshly Days keeps its data on the Hub (/api/days/sync). When Days completes
-// SSO it also gets a sync token: RS256, scoped to that endpoint only, 30 days.
-// Only for a token the hub issued for Days, redeemed from the Days page itself
+// Tools with no server of their own also get a token for their endpoints on the
+// Hub: Days for its data (/api/days/*), Brain for its AI (/api/brain/*). Only for a
+// one-time token the hub issued for that tool, redeemed from the tool's own page
 // (the browser sets Origin; localhost only when the hub runs locally).
-// In the Peek slot it ends with the 24 hours.
-async function mintDaysSyncToken(env, userId, peekEndsAt) {
-  if (!env.JWT_PRIVATE_KEY || !userId) return undefined;
-  try {
-    const key = await importPKCS8(env.JWT_PRIVATE_KEY, 'RS256');
-    return await new SignJWT({ scope: 'days:sync' })
-      .setProtectedHeader({ alg: 'RS256' })
-      .setIssuer('https://moshly.io')
-      .setAudience('moshly-days-sync')
-      .setSubject(String(userId))
-      .setIssuedAt()
-      .setExpirationTime(peekEndsAt ? Math.floor(peekEndsAt / 1000) : '30d')
-      .sign(key);
-  } catch (err) {
-    console.error('Days sync token error:', err.message);
-    return undefined; // SSO still succeeds without sync
+async function toolTokens(env, request, { app, userId, peekEndsAt }) {
+  if (app === 'days' && isDaysOrigin(request)) {
+    const syncToken = await mintAppToken(env, { userId, audience: DAYS_SYNC_AUDIENCE, scope: 'days:sync', days: 30, peekEndsAt });
+    return syncToken ? { syncToken } : {};
   }
+  if (app === 'brain' && isBrainOrigin(request)) {
+    const appToken = await mintAppToken(env, { userId, audience: BRAIN_AUDIENCE, scope: 'brain:ai', days: BRAIN_TOKEN_DAYS, peekEndsAt });
+    return appToken ? { appToken } : {};
+  }
+  return {};
 }
 
 export async function onRequestPost({ request, env }) {
@@ -69,10 +63,8 @@ export async function onRequestPost({ request, env }) {
     // 3. One-time use: Delete the token immediately after verification
     await env.AUTH_KV.delete(kvKey);
 
-    // 4. Days only: a token for its data sync endpoint
-    const syncToken = ssoData.app === 'days' && isDaysOrigin(request)
-      ? await mintDaysSyncToken(env, ssoData.userId, ssoData.peekEndsAt)
-      : undefined;
+    // 4. The tool's own token, for the tools that need one
+    const tokens = await toolTokens(env, request, ssoData);
 
     return new Response(JSON.stringify({
       success: true,
@@ -86,7 +78,7 @@ export async function onRequestPost({ request, env }) {
       app: ssoData.app ?? null,
       // Opened from the Peek slot: the app must end its session at this time (ms).
       ...(ssoData.peekEndsAt ? { peekEndsAt: ssoData.peekEndsAt } : {}),
-      ...(syncToken ? { syncToken } : {})
+      ...tokens
     }), {
       status: 200,
       headers: {
