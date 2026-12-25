@@ -5,6 +5,7 @@
 // Identifiers: "ip:{CF-Connecting-IP}"  and/or  "email:{normalised-email}"
 
 const WINDOW_SECONDS = 900; // 15-minute window
+const LONGER_WINDOWS = { 'contact-all': 24 * 60 * 60 };
 
 const MAX_ATTEMPTS_PER_WINDOW = {
   login: 10,
@@ -25,6 +26,10 @@ const MAX_ATTEMPTS_PER_WINDOW = {
   'patch-feed': 120,
   'patch-swipe': 150,
   'patch-report': 10,
+  contact: 5,
+  // Everyone's contact messages in a day. They share the email provider's daily quota with
+  // sign-up and password emails, which must never run out because of this form.
+  'contact-all': 40,
 };
 
 /**
@@ -48,6 +53,7 @@ export function getClientIp(request) {
 export async function applyRateLimit(kv, endpoint, identifier) {
   if (!kv) return null; // graceful degradation — KV not bound in dev
 
+  const windowSeconds = LONGER_WINDOWS[endpoint] ?? WINDOW_SECONDS;
   const maxAttempts = MAX_ATTEMPTS_PER_WINDOW[endpoint] ?? 10;
   const now = Math.floor(Date.now() / 1000);
   const key = `rl:${endpoint}:${identifier}`;
@@ -58,18 +64,18 @@ export async function applyRateLimit(kv, endpoint, identifier) {
     : { count: 0, windowStart: now };
 
   // Reset counter if current window has expired
-  if (now - state.windowStart >= WINDOW_SECONDS) {
+  if (now - state.windowStart >= windowSeconds) {
     state.count = 0;
     state.windowStart = now;
   }
 
   state.count += 1;
   await kv.put(key, JSON.stringify(state), {
-    expirationTtl: WINDOW_SECONDS + 60,
+    expirationTtl: windowSeconds + 60,
   });
 
   if (state.count > maxAttempts) {
-    const retryAfter = state.windowStart + WINDOW_SECONDS - now;
+    const retryAfter = state.windowStart + windowSeconds - now;
     return retryAfter > 0 ? retryAfter : 1;
   }
 
