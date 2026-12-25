@@ -14,7 +14,7 @@ const SHELL_ASSETS = [
   '/tokens/moshly.css?v=1',
   '/tokens/moshly-kit.css?v=1',
   '/dashboard.css',
-  '/dashboard-brutal.css?v=43',
+  '/dashboard-brutal.css?v=44',
   '/auth-client.js',
   '/moshly-ui.js',
   '/modal-manager.js',
@@ -23,7 +23,7 @@ const SHELL_ASSETS = [
   '/dashboard-tour.css?v=38',
   '/moshly-apps.js',
   '/moshly-prefs.js',
-  '/launcher-brutal.css?v=38', // same URL as in launcher.html
+  '/launcher-brutal.css?v=39', // same URL as in launcher.html
   '/assets/Moshly-Main-Logo-1.svg',
   '/assets/favicon.ico',
   '/assets/moshly-mark.svg',

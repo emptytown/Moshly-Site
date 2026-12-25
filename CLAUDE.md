@@ -77,7 +77,7 @@ Browser → Cloudflare Pages (static site)
 | `MOSHLY_DB` | D1 database binding |
 | `AI_API_KEY` | AI provider key (secret). The only AI key in Moshly |
 | `AI_API_URL` / `AI_MODEL` | Optional: OpenAI-compatible endpoint (default Gemini) and model (default `gemini-2.5-flash`) |
-| `SMTP_*` | Email sending (verification, password reset) |
+| `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Email sending through Resend (verification, password reset, contact) |
 
 ## App slots and the Peek slot
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>Join a Workspace — Moshly</title>
+  <title>Use an invite code — Moshly</title>
   <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
   <link rel="icon" type="image/svg+xml" href="/assets/moshly-mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -41,8 +41,8 @@
         <img src="assets/Moshly-Main-Logo-1.svg" alt="Moshly" class="auth-logo-img" />
       </div>
 
-      <h2 class="auth-panel-title" style="margin-bottom:6px;">Join a Workspace</h2>
-      <p class="auth-panel-desc" style="margin-bottom:24px;">Enter the invite code shared by your workspace owner.</p>
+      <h2 class="auth-panel-title" style="margin-bottom:6px;">Use an invite code</h2>
+      <p class="auth-panel-desc" style="margin-bottom:24px;">Enter your code to create a Moshly account with it.</p>
 
       <div class="auth-field" style="margin-bottom:16px;">
         <label class="auth-label" for="invite-code-input">Invite Code</label>
@@ -73,7 +73,6 @@
     async function handleJoin() {
       const code     = document.getElementById('invite-code-input').value.trim();
       const feedback = document.getElementById('join-feedback');
-      const btn      = document.getElementById('joinBtn');
 
       feedback.style.display = 'none';
 
@@ -83,25 +82,11 @@
         return;
       }
 
-      // If logged in, apply the code directly; otherwise send to signup with code pre-filled
+      // Codes are redeemed when an account is created (functions/api/register.js)
       const user = await MoshlyAuth.getSession();
       if (user) {
-        btn.disabled = true;
-        btn.textContent = 'Checking…';
-
-        const { ok, data } = await MoshlyAuth.authFetch('/waitlist', {
-          method: 'POST',
-          body: JSON.stringify({ code })
-        });
-
-        if (ok && data.success) {
-          window.location.href = '/dashboard';
-        } else {
-          feedback.textContent = data.error || 'Invalid or expired invite code.';
-          feedback.style.display = 'block';
-          btn.disabled = false;
-          btn.textContent = 'Continue';
-        }
+        feedback.textContent = 'You are already signed in. Invite codes only work when you create a new account.';
+        feedback.style.display = 'block';
       } else {
         // Send to signup with the code pre-filled
         window.location.href = '/signup?code=' + encodeURIComponent(code);

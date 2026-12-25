@@ -16,3 +16,23 @@
 /faq.html       /apps    301
 /app-tour       /apps    301
 /app-tour.html  /apps    301
+
+# The site is published from the repository root: keep repository files off it.
+/docs/*                 /    302
+/drizzle/*              /    302
+/tests/*                /    302
+/workers/*              /    302
+/workflows/*            /    302
+/.claude/*              /    302
+/.cursor/*              /    302
+/.github/*              /    302
+/.env.example           /    302
+/.gitignore             /    302
+/README.md              /    302
+/CHANGELOG.md           /    302
+/CLAUDE.md              /    302
+/AI-PDF-CSV-QUOTA.md    /    302
+/package.json           /    302
+/package-lock.json      /    302
+/wrangler.toml          /    302
+/drizzle.config.ts      /    302

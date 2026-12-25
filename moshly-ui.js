@@ -94,65 +94,7 @@ function initTheme() {
     }
 }
 
-// --- 4. MODALS & TABS ---
-function openModal(tab) {
-    switchTab(tab || 'login');
-    const overlay = document.getElementById('authOverlay');
-    if (!overlay) return;
-
-    if (window.ModalManager) {
-        window.ModalManager.open('authOverlay');
-    } else {
-        overlay.classList.add('open');
-        overlay.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
-    }
-}
-
-function closeModal() {
-    const overlay = document.getElementById('authOverlay');
-    if (!overlay) return;
-
-    if (window.ModalManager) {
-        window.ModalManager.close('authOverlay');
-    } else {
-        overlay.classList.remove('open');
-        overlay.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
-    }
-
-    // Reset eye icons
-    document.querySelectorAll('.auth-pw-toggle').forEach(btn => {
-        const eye = btn.querySelector('.pw-eye');
-        const eyeOff = btn.querySelector('.pw-eye-off');
-        if (eye) eye.style.display = '';
-        if (eyeOff) eyeOff.style.display = 'none';
-    });
-}
-
-function switchTab(tab) {
-    ['login','register','insertCode','forgot'].forEach(t => {
-        const panelId = 'panel' + t.charAt(0).toUpperCase() + t.slice(1);
-        const el = document.getElementById(panelId);
-        if (el) el.classList.toggle('auth-panel--hidden', t !== tab);
-    });
-    ['login','register','insertCode'].forEach(t => {
-        const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
-        if (btn) btn.classList.toggle('auth-tab--active', t === tab);
-    });
-    // Reset forgot panel state
-    if (tab === 'forgot') {
-        const success = document.getElementById('forgotSuccess');
-        const form = document.querySelector('#panelForgot .auth-form');
-        const emailInput = document.getElementById('forgot-email');
-        if (success) success.style.display = 'none';
-        if (form) form.style.display = '';
-        if (emailInput) emailInput.value = '';
-        const btn = document.querySelector('#panelForgot .auth-submit');
-        if (btn) { btn.disabled = false; btn.textContent = 'Send Reset Link'; }
-    }
-}
-
+// --- 4. PASSWORD FIELDS ---
 function togglePwVisibility(btn) {
     const input = btn.closest('.auth-pw-wrap').querySelector('input');
     const isHidden = input.type === 'password';
@@ -168,17 +110,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initMobileMenu();
     initTheme();
     syncAuthUI();
-
-    // Auto-open logic
-    const p = new URLSearchParams(location.search);
-    const collabInvite = p.get('collab_invite');
-    if (collabInvite) {
-        openModal('insertCode');
-        const inp = document.getElementById('insert-code-input');
-        if (inp) inp.value = collabInvite.toUpperCase();
-    } else if (p.get('auth') === 'login') {
-        openModal('login');
-    }
 });
 
 document.addEventListener('keydown', e => {
@@ -186,7 +117,6 @@ document.addEventListener('keydown', e => {
         if (window.ModalManager) {
             window.ModalManager.closeAll();
         } else {
-            closeModal();
             closeMobileMenu();
         }
     }
@@ -195,9 +125,6 @@ document.addEventListener('keydown', e => {
 // Export globals for HTML onclick handlers
 window.toggleMobileMenu = toggleMobileMenu;
 window.closeMobileMenu = closeMobileMenu;
-window.openModal = openModal;
-window.closeModal = closeModal;
 window.toggleTheme = toggleTheme;
-window.switchTab = switchTab;
 window.togglePwVisibility = togglePwVisibility;
 window.syncAuthUI = syncAuthUI;
