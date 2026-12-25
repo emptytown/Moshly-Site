@@ -90,6 +90,14 @@ The rules live in `functions/api/_slots.js` and are enforced by the server; the 
 - Projects per plan (`projectsLimit`) are enforced in `POST /api/projects`.
 - Tests: `npm run test:slots`.
 
+## Deleting an account
+
+`DELETE /api/me` (`functions/api/_account-deletion.js`) removes the user from D1 (the rest goes by cascade; `days_sync` and the push tables have no foreign key and are deleted by name) and queues one wipe per tool in `account_wipes`. Tools read them through the same `GET /api/internal/peek/wipes` as Peek, with `dataSince: 1` (everything) and `accountDeleted: true`, and confirm with `POST { id }`. Quote, MerchPad and Rank get a second wipe 8 days later, because their sessions outlive the account. A new tool that stores data on its own server must be added to `TOOLS_WITH_DATA`, and a new D1 table with a `user_id` needs `ON DELETE CASCADE`.
+
+## Is everything up?
+
+`.github/workflows/check-tools.yml` runs `.github/scripts/check-tools.sh` every 30 minutes. It opens the issue "Moshly is not answering" (GitHub emails the owner), and closes it when everything is back. `GET /api/health` checks D1 and KV. Add a new tool to the list in the script. It sees a tool that is down, not single errors inside a tool.
+
 ## Homepage News
 
 The `#news` section of `index.html` ("Latest stops") holds auto-numbered news cards, newest first; only the first 3 are shown. `news.html` (`/news`) is the full archive with the same cards. Add each new item at the top of **both** lists and never hard-code numbers. Items with more to say get an article at `news/<slug>.html`, copied from `docs/templates/news-article.html`. See "Homepage News" in `docs/STANDARDS.md`.

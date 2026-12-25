@@ -133,7 +133,7 @@ html.skin-brutal :is(
   .db-card, .db-stat, .db-app-tile, .db-proj-bar, .db-proj-item,
   .db-proj-row, .db-proj-mgr-card, .db-proj-team-card, .db-invite-card,
   .db-connector-info-card, .db-app-connector-list, .db-collab-row, .db-collab-app-row,
-  .db-manager-row, .db-audit-row, .db-ctx-field-cell, .db-ctx-member-row, .db-tip
+  .db-manager-row, .db-ctx-field-cell, .db-ctx-member-row, .db-tip
 ) {
   background: var(--nb-card);
   border: var(--nb-border);
@@ -367,7 +367,7 @@ html.skin-brutal .db-profile-metric > div:last-child { font-family: var(--nb-fon
 /* ══ BUTTONS ═════════════════════════════════════════════════════ */
 html.skin-brutal :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-profile-panel-btn-save, .db-proj-confirm,
                     .db-invite-accept-btn, .db-messenger-send, .db-pdf-buy, .db-app-action-btn--connect,
-                    .db-projects-add-btn, .db-proj-bar-btn, .db-profile-panel-btn-edit, .db-audit-refresh) {
+                    .db-projects-add-btn, .db-proj-bar-btn, .db-profile-panel-btn-edit) {
   background: var(--nb-yellow); color: var(--nb-on);
   border: var(--nb-border); border-radius: var(--nb-radius);
   box-shadow: var(--nb-shadow-sm);
@@ -376,7 +376,7 @@ html.skin-brutal :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-p
 }
 html.skin-brutal :is(.db-btn-secondary, .db-btn-secondary-sm, .db-proj-cancel, .db-profile-panel-btn-cancel,
                     .db-invite-dismiss-btn, .db-proj-inline-btn, .db-proj-row-btn, .db-proj-type-btn, .db-proj-size-btn,
-                    .db-app-action-btn, .db-collab-revoke-btn, .db-btn-ghost-danger, .db-msg-pin-btn,
+                    .db-app-action-btn, .db-collab-revoke-btn, .db-msg-pin-btn,
                     .db-profile-panel-change-photo) {
   background: var(--nb-card); color: var(--nb-ink);
   border: var(--nb-border); border-radius: var(--nb-radius);
@@ -386,10 +386,10 @@ html.skin-brutal :is(.db-btn-secondary, .db-btn-secondary-sm, .db-proj-cancel, .
 }
 html.skin-brutal :is(.db-btn-primary, .db-btn-compact, .db-btn-compact-lg, .db-profile-panel-btn-save, .db-proj-confirm,
                     .db-invite-accept-btn, .db-messenger-send, .db-pdf-buy, .db-app-action-btn,
-                    .db-projects-add-btn, .db-proj-bar-btn, .db-profile-panel-btn-edit, .db-audit-refresh,
+                    .db-projects-add-btn, .db-proj-bar-btn, .db-profile-panel-btn-edit,
                     .db-btn-secondary, .db-btn-secondary-sm, .db-proj-cancel, .db-profile-panel-btn-cancel,
                     .db-invite-dismiss-btn, .db-proj-inline-btn, .db-proj-row-btn, .db-proj-type-btn, .db-proj-size-btn,
-                    .db-collab-revoke-btn, .db-btn-ghost-danger, .db-msg-pin-btn,
+                    .db-collab-revoke-btn, .db-msg-pin-btn,
                     .db-danger-btn, .db-btn-danger, .db-profile-panel-change-photo):hover {
   transform: translate(-1px, -1px); box-shadow: var(--nb-shadow);
   border-color: var(--nb-line);
@@ -422,7 +422,7 @@ html.skin-brutal.theme-light .db-danger-btn--strong:hover { background: var(--nb
 
 /* ══ FORM FIELDS ═════════════════════════════════════════════════ */
 html.skin-brutal :is(.db-proj-input, .db-proj-textarea, .db-profile-panel-input, .db-messenger-input, .db-feedback-textarea,
-                    .db-backup-select, .db-connector-select, .db-audit-select, .db-collab-priv-select, .db-proj-type-select,
+                    .db-backup-select, .db-connector-select, .db-collab-priv-select, .db-proj-type-select,
                     .db-content input[type="text"], .db-content input[type="email"], .db-content input[type="number"],
                     .db-content select, .db-content textarea),
 html.skin-brutal :is(.db-backup-select, .db-feedback-textarea),
@@ -459,15 +459,13 @@ html.skin-brutal .db-connector-info-bar { background: var(--nb-paper-2); border:
 html.skin-brutal .db-connector-info-fill { background: var(--nb-pink); border-radius: 0; }
 
 /* ══ BILLING / BACKUP / TIPS / ALERTS ════════════════════════════ */
-html.skin-brutal :is(.db-backup-alert, .db-apps-alert, .db-apps-pending-alert, .db-messenger-alert, .db-invite-banner, .db-proj-ai-warning),
-html.skin-brutal .db-backup-alert,
-html.skin-brutal.theme-light .db-backup-alert {
+html.skin-brutal :is(.db-apps-alert, .db-apps-pending-alert, .db-messenger-alert, .db-invite-banner, .db-proj-ai-warning) {
   background: var(--nb-yellow); color: var(--nb-on);
   border: var(--nb-border); border-radius: var(--nb-radius); box-shadow: var(--nb-shadow-sm);
   font-weight: 600;
 }
-html.skin-brutal :is(.db-backup-alert, .db-apps-alert, .db-apps-pending-alert, .db-messenger-alert, .db-invite-banner, .db-proj-ai-warning) * { color: var(--nb-on); }
-html.skin-brutal :is(.db-audit-what, .db-backup-title) { font-weight: 700; }
+html.skin-brutal :is(.db-apps-alert, .db-apps-pending-alert, .db-messenger-alert, .db-invite-banner, .db-proj-ai-warning) * { color: var(--nb-on); }
+html.skin-brutal .db-backup-title { font-weight: 700; }
 
 /* ══ PROJECTS ════════════════════════════════════════════════════ */
 html.skin-brutal :is(.db-proj-row-icon, .db-proj-icon, .db-proj-mgr-icon, .db-projects-empty-icon) {

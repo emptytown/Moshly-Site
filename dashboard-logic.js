@@ -1115,7 +1115,7 @@ function formatNumber(num) {
  */
 async function handleDangerAction(action) {
     if (action === 'terminate') {
-        return terminateAccount();
+        return requestAccountDeletion();
     }
     if (action === 'disconnect') {
         return requestDisconnectAll();
@@ -1151,47 +1151,22 @@ async function handleDangerAction(action) {
     }
 }
 
-/**
- * Handles the "Terminate Account" action with mandatory confirmation and timing choice.
- */
-async function terminateAccount() {
-    // 1. Initial Warning
-    const initialWarning = "DANGER: This will permanently delete your ENTIRE account. This action is NOT REVOKABLE even if you choose to terminate at the end of the cycle.";
-    if (!confirm(initialWarning)) return;
+// Deletes the account and everything in it, in Moshly and in every tool (see _account-deletion.js).
+function requestAccountDeletion() {
+    openAppActionModal({
+        title: 'Delete your account?',
+        text: 'Your account, your projects and everything you made in every tool are deleted now, and roadbooks you published go offline. This can\'t be undone.',
+        confirmLabel: 'Delete my account',
+        danger: true,
+        typeToConfirm: 'DELETE',
+        onConfirm: deleteAccount,
+    });
+}
 
-    // 2. Choice of Timing
-    // OK = Terminate NOW, Cancel = End of Cycle
-    const choice = confirm("Press OK to terminate NOW (Immediate effect) or CANCEL to terminate at the END OF THE CYCLE.");
-    const timing = choice ? 'now' : 'end_of_cycle';
-
-    // 3. Mandatory Confirmation String
-    const verify = prompt(`To confirm ${timing.replace(/_/g, ' ')} termination, please type "DELETE ACCOUNT":`);
-    if (verify !== 'DELETE ACCOUNT') {
-        alert("Confirmation failed. Action cancelled.");
-        return;
-    }
-
-    try {
-        const { ok, data: result } = await window.MoshlyAuth.authFetch('/me', {
-            method: 'DELETE',
-            body: JSON.stringify({ timing: timing })
-        });
-
-        if (ok) {
-            if (timing === 'now') {
-                alert("Account terminated immediately. Logging out.");
-                await window.MoshlyAuth.logout();
-            } else {
-                alert("Account scheduled for termination at the end of the cycle. This action cannot be undone.");
-                window.location.reload();
-            }
-        } else {
-            alert(`Error: ${result?.error || 'Failed to terminate account'}`);
-        }
-    } catch (err) {
-        console.error("Termination Error:", err);
-        alert("An error occurred during account termination.");
-    }
+async function deleteAccount() {
+    const { ok, data } = await window.MoshlyAuth.authFetch('/me', { method: 'DELETE', body: JSON.stringify({ timing: 'now' }) });
+    if (!ok) return _showLaunchError(data?.message || 'Your account was not deleted. Please try again.');
+    await window.MoshlyAuth.logout();
 }
 
 async function submitEditProject(projectId) {
