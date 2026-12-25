@@ -2,7 +2,7 @@
 //
 // Quote, MerchPad, Run and Rank keep data in their own databases. For each one the hub
 // leaves a row in `account_wipes`, listed in GET /api/internal/peek/wipes next to the
-// finished peeks: every tool already reads that list (when it starts, then every hour),
+// finished peeks: every tool already reads that list (when it starts, then every 2 minutes),
 // deletes what the user created from `dataSince` on, and confirms. For a deleted account
 // `dataSince` is the beginning of time, so everything goes. The row is deleted when the
 // tool confirms: nothing about the account is kept.
