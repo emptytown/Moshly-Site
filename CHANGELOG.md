@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-25 (alerts that run by themselves)
+- **Alerts**: the check that Moshly and the tools are up moves from a scheduled GitHub Action, which GitHub never started, to the Cloudflare cron Worker `workers/check-tools`. It sends an email instead of opening an issue.
+
 ## 2026-12-25 (weak network and the contact form)
 - **MerchPad without network**: `/app` opens it with the session it already has when the hub does not answer (`opensOffline` in `moshly-apps.js`). Pages, styles and scripts fall back to the copy on the device after 3 seconds on a weak network, not only when there is no network.
 - **Contact form**: the message goes to Moshly only. The copy to the address typed in the form is gone, as anybody could type somebody else's. At most 40 messages a day from everyone, so the form cannot use up the email quota that sign-up needs. Errors now show their message instead of their code.
