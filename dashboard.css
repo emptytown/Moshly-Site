@@ -2329,6 +2329,13 @@
         transition: background .2s, transform .2s;
     }
     .db-btn-danger:hover { background: #ff5252; transform: translateY(-1px); }
+    .db-btn-danger:disabled { opacity: .4; cursor: not-allowed; pointer-events: none; }
+
+    /* Dialogs that ask for a word to be typed sit near the top, clear of the phone keyboard. */
+    .db-modal-overlay.db-modal--typed { align-items: flex-start; padding-top: max(24px, 8vh); }
+    .db-type-confirm { margin-top: 18px; }
+    .db-type-confirm label { display: block; margin-bottom: 8px; color: var(--color-text-primary); }
+    .db-type-confirm .db-profile-panel-input { font-size: 16px; text-align: center; letter-spacing: .08em; text-transform: uppercase; }
 
 /* App Connector Enhancements */
 .db-connector-info {

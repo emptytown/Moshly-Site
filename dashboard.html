@@ -997,6 +997,11 @@
             </div>
             <div class="db-modal-body">
                 <p id="dbAppActionText"></p>
+                <div class="db-type-confirm" id="dbAppActionType" hidden>
+                    <label for="dbAppActionInput">Type <strong id="dbAppActionWord"></strong> to confirm</label>
+                    <input autocapitalize="characters" autocomplete="off" autocorrect="off" class="db-profile-panel-input" enterkeyhint="done"
+                        id="dbAppActionInput" oninput="updateAppActionConfirm()" onkeydown="if(event.key==='Enter')confirmAppAction()" spellcheck="false" type="text"/>
+                </div>
             </div>
             <div class="db-modal-footer">
                 <button class="db-btn-secondary" onclick="closeAppActionModal()" type="button">Cancel</button>

@@ -17,8 +17,9 @@ function formatTimeLeft(ms) {
 }
 
 let _pendingAppAction = null;
+let _appActionWord = null; // word to type before the confirm button works, if any
 
-function openAppActionModal({ title, text, confirmLabel, danger, onConfirm }) {
+function openAppActionModal({ title, text, confirmLabel, danger, typeToConfirm = null, onConfirm }) {
     const overlay = document.getElementById('dbAppActionOverlay');
     if (!overlay) return;
     document.getElementById('dbAppActionTitle').textContent = title;
@@ -26,10 +27,24 @@ function openAppActionModal({ title, text, confirmLabel, danger, onConfirm }) {
     const btn = document.getElementById('dbAppActionConfirmBtn');
     btn.textContent = confirmLabel;
     btn.className = danger ? 'db-btn-danger' : 'db-btn-secondary';
+    _appActionWord = typeToConfirm;
+    document.getElementById('dbAppActionWord').textContent = typeToConfirm || '';
+    document.getElementById('dbAppActionInput').value = '';
+    document.getElementById('dbAppActionType').hidden = !typeToConfirm;
+    overlay.classList.toggle('db-modal--typed', !!typeToConfirm);
+    updateAppActionConfirm();
     _pendingAppAction = onConfirm;
     overlay.classList.add('open');
     document.body.style.overflow = 'hidden';
 }
+
+function isAppActionWordTyped() {
+    return !_appActionWord || document.getElementById('dbAppActionInput').value.trim().toUpperCase() === _appActionWord;
+}
+
+window.updateAppActionConfirm = function() {
+    document.getElementById('dbAppActionConfirmBtn').disabled = !isAppActionWordTyped();
+};
 
 window.closeAppActionModal = function() {
     document.getElementById('dbAppActionOverlay')?.classList.remove('open');
@@ -39,6 +54,7 @@ window.closeAppActionModal = function() {
 };
 
 window.confirmAppAction = function() {
+    if (!isAppActionWordTyped()) return;
     const action = _pendingAppAction;
     closeAppActionModal();
     if (action) action();
@@ -53,12 +69,13 @@ window.openAppDisconnectModal = function(appSlug) {
     const app = window.MoshlyApps.findApp(appSlug);
     const overPlan = window.MoshlyApps.layout(window._currentUser).overPlan.includes(appSlug);
     openAppActionModal({
-        title: `Disconnect ${app.name}?`,
+        title: overPlan ? `Disconnect ${app.name}?` : `Remove ${app.name} from your plan?`,
         text: overPlan
             ? 'Your plan has no room for this tool. Your data is kept.'
-            : `This makes room for another tool now. You can use ${app.name} again on ${cycleEndText()}. Your data is kept.`,
-        confirmLabel: 'Disconnect Tool',
+            : `${app.name} will be locked until ${cycleEndText()}. Until then you can't use it, add it back or try it for 24 hours. Your data is kept, and its place in your plan is free for another tool.`,
+        confirmLabel: overPlan ? 'Disconnect Tool' : `Lock until ${cycleEndText()}`,
         danger: true,
+        typeToConfirm: overPlan ? null : 'REMOVE',
         onConfirm: () => toggleAppConnection(appSlug, false),
     });
 };
@@ -1054,11 +1071,15 @@ function requestDisconnectAll() {
     if (!user) return;
     const slugs = window.MoshlyApps.activeSlugs(user);
     if (!slugs.length) return _showLaunchError('You have no connected tools.');
+    // Free tools can come back at any time; only tools in the plan get locked.
+    const { overPlan } = window.MoshlyApps.layout(user);
+    const locksTools = slugs.some(s => window.MoshlyApps.findApp(s)?.type !== 'Free' && !overPlan.includes(s));
     openAppActionModal({
         title: 'Disconnect all tools?',
         text: `Your data is kept. You can connect free tools again at any time, but tools in your plan stay locked until ${cycleEndText()}.`,
         confirmLabel: 'Disconnect all',
         danger: true,
+        typeToConfirm: locksTools ? 'REMOVE' : null,
         onConfirm: () => disconnectAllTools(slugs),
     });
 }

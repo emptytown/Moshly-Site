@@ -216,6 +216,17 @@ export async function onRequestPatch({ request, env }) {
           headers: { 'Content-Type': 'application/json' }
         });
       }
+      // A page from before the lock rule sends the whole list, without telling the user
+      // that a removed app is locked. Only appChange, which asks first, may lock one.
+      if (!appChange && change.toLock.length) {
+        return new Response(JSON.stringify({
+          error: 'page_out_of_date',
+          message: 'This page is out of date. Reload it and try again.'
+        }), {
+          status: 409,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
       await lockRemovedApps(env, payload.userId, change.toLock);
       appList = change.list;
       addedApps = change.added;
