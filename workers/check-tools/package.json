@@ -1,0 +1,8 @@
+{
+  "name": "moshly-check-tools",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Cron Worker: emails the owner when Moshly or a tool stops answering",
+  "scripts": { "deploy": "wrangler deploy", "test": "node --test check.test.mjs" }
+}

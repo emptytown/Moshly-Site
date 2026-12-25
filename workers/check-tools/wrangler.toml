@@ -1,0 +1,19 @@
+name = "moshly-check-tools"
+main = "src/index.js"
+compatibility_date = "2024-09-23"
+workers_dev = false
+
+# Twice an hour. It also wakes the tools' servers, which then delete the data of deleted accounts.
+[triggers]
+crons = ["7,37 * * * *"]
+
+# Its own namespace: remembers what was down at the last check.
+[[kv_namespaces]]
+binding = "STATE"
+
+[observability]
+enabled = true
+
+# Secrets (wrangler secret put ...):
+#   RESEND_API_KEY  a Resend key with "Sending access" only
+#   ALERT_TO        the address that gets the alerts

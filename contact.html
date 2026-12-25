@@ -97,6 +97,8 @@
               <label for="cf-message">Message</label>
               <textarea class="input" id="cf-message" placeholder="Tell us what you need…" rows="5" required></textarea>
             </div>
+            <!-- Not for people: bots fill it in, and their message is dropped -->
+            <div hidden><label for="cf-website">Leave empty</label><input id="cf-website" type="text" tabindex="-1" autocomplete="off" /></div>
             <div><button type="submit" class="btn btn--primary contact-submit">Send message</button></div>
             <p class="form-note u-hidden" id="contactSuccess" role="status">Message sent. We'll get back to you soon.</p>
           </form>
@@ -160,7 +162,7 @@
         const res  = await fetch('/api/contact', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, email, subject, message }),
+          body: JSON.stringify({ name, email, subject, message, website: document.getElementById('cf-website').value }),
         });
         const data = await res.json();
 
@@ -171,7 +173,7 @@
         } else {
           btn.textContent = 'Send message';
           btn.disabled = false;
-          alert(data.error || 'Something went wrong. Please try again.');
+          alert(data.message || 'Something went wrong. Please try again.');
         }
       } catch {
         btn.textContent = 'Send message';

@@ -1,5 +1,5 @@
 // GET /api/health — is the hub up, with its database and session store? Public, no user data.
-// Read by the check in .github/workflows/check-tools.yml.
+// Read by the check in workers/check-tools.
 export async function onRequestGet({ env }) {
   const check = (promise) => promise.then(() => 'up', () => 'down');
   const [database, sessions] = await Promise.all([

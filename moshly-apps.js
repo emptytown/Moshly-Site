@@ -27,7 +27,7 @@
         {
             slug: 'merchpad', name: 'MerchPad', description: 'Merch management',
             status: 'live', iconAsset: '/assets/moshly-merchpad-logo-svg.svg', iconBrutal: '/assets/neo-brut-icons/merchpad.png', url: 'https://merchpad.moshly.io',
-            shell: true, entry: '/auth/callback',
+            shell: true, entry: '/auth/callback', opensOffline: true,
             type: 'Plan app', categories: ['Business', 'Booking']
         },
         {
@@ -178,6 +178,8 @@
     // Browshly (app.html): apps flagged `shell: true` open inside the Moshly frame instead of
     // leaving moshly.io. `origin` is the app's own site when `url` is a page on moshly.io;
     // `entry` is the path that receives the one-time sign-in `?token=` (none: no sign-in).
+    // `opensOffline`: it keeps a copy of itself on the device, so it is opened even when the
+    // hub cannot be reached for a token, with the session it already has.
     // Returns the app's origin, or null if it must not be framed.
     function shellOrigin(app) {
         if (!app || app.shell !== true) return null;

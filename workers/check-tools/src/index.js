@@ -1,0 +1,68 @@
+// Cron Worker: opens Moshly and every tool, and emails the owner when what is down changes.
+// It does not depend on moshly.io, so it can also tell when moshly.io itself is down.
+
+// Tools with a database answer only when the database does too.
+export const CHECKS = [
+  ['Moshly', 'https://moshly.io/api/health', '"ok":true'],
+  ['Quote', 'https://quote.moshly.io/api/health', '"ok":true'],
+  ['MerchPad', 'https://merchpad.moshly.io/api/health', '"ok":true'],
+  ['Run', 'https://run.moshly.io/health', '"database":"up"'],
+  ['Rank', 'https://rank.moshly.io/api/trpc/system.health', '"ok":true'],
+  ['Days', 'https://days.moshly.io/', '<html'],
+  ['Time', 'https://time.moshly.io/', '<html'],
+  ['Tonic', 'https://tonic.moshly.io/', '<html'],
+  ['Hz', 'https://hz.moshly.io/', '<html'],
+  ['Brain', 'https://brain.moshly.io/', '<html'],
+  ['FifthSense', 'https://fifthsense.moshly.io/', '<html'],
+];
+
+const STATE_KEY = 'down';
+
+// Returns null when the tool answers, or a line that says what is wrong.
+// The servers sleep when nobody uses them: give them time, and three chances.
+async function check([name, url, expected], retryWait) {
+  let problem;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(40_000) });
+      const body = await res.text();
+      if (res.status === 200 && body.toLowerCase().includes(expected.toLowerCase())) return null;
+      problem = res.status === 200 ? 'unexpected answer' : `code ${res.status}`;
+    } catch {
+      problem = 'no answer';
+    }
+    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, retryWait));
+  }
+  return { name, line: `${name} (${url}): ${problem}` };
+}
+
+async function sendEmail(env, subject, text) {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: 'Moshly <hello@moshly.io>', to: [env.ALERT_TO], subject, text }),
+  });
+  if (!res.ok) throw new Error(`Resend answered ${res.status}`);
+}
+
+export async function runChecks(env, retryWait = 20_000) {
+  const down = (await Promise.all(CHECKS.map((c) => check(c, retryWait)))).filter(Boolean);
+  const now = down.map((d) => d.name).join(', ');
+  const before = (await env.STATE.get(STATE_KEY)) ?? '';
+  if (now === before) return { down: now, emailed: false };
+
+  if (now) {
+    await sendEmail(env, `Not answering: ${now}`, down.map((d) => d.line).join('\n'));
+  } else {
+    await sendEmail(env, 'Moshly: everything answers again', `Back: ${before}`);
+  }
+  // Only after the email left: if sending fails, the next check tries again.
+  await env.STATE.put(STATE_KEY, now);
+  return { down: now, emailed: true };
+}
+
+export default {
+  async scheduled(_event, env) {
+    console.log(JSON.stringify(await runChecks(env)));
+  },
+};

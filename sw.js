@@ -1,5 +1,5 @@
 // Bump CACHE_VERSION on every deploy to force cache refresh.
-const CACHE_VERSION = 'v52';
+const CACHE_VERSION = 'v53';
 const CACHE_NAME = `moshly-shell-${CACHE_VERSION}`;
 
 // Hub shell only — spoke pages (quote, fifthsense) are NOT pre-cached here
@@ -69,6 +69,16 @@ function storeInCache(request, response) {
   caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
 }
 
+// On a weak network a request can hang for a minute. After this long, use the copy if there is one.
+const SLOW_NETWORK_MS = 3000;
+
+function networkOrSlow(network, request) {
+  const slow = new Promise((resolve) => setTimeout(resolve, SLOW_NETWORK_MS))
+    .then(() => caches.match(request))
+    .then((cached) => cached || network);
+  return Promise.race([network, slow]);
+}
+
 // ── Fetch ─────────────────────────────────────────────────────────────────────
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -105,13 +115,15 @@ self.addEventListener('fetch', (event) => {
   // cache only when offline. This prevents stale pages after deploys.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request, { cache: 'no-store' })
-        .then((response) => {
+      networkOrSlow(
+        fetch(request, { cache: 'no-store' }).then((response) => {
           if (response.ok && !response.redirected) {
             storeInCache(request, response);
           }
           return response;
-        })
+        }),
+        request
+      )
         .catch(() =>
           caches.match(request).then(
             (cached) =>
@@ -134,11 +146,13 @@ self.addEventListener('fetch', (event) => {
   // come from the same deploy. The cache is only the offline fallback.
   if (request.destination === 'style' || request.destination === 'script') {
     event.respondWith(
-      fetch(request, { cache: 'no-cache' })
-        .then((response) => {
+      networkOrSlow(
+        fetch(request, { cache: 'no-cache' }).then((response) => {
           storeInCache(request, response);
           return response;
-        })
+        }),
+        request
+      )
         .catch(() => caches.match(request).then((cached) => cached || new Response('', { status: 408 })))
     );
     return;

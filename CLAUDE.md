@@ -97,7 +97,7 @@ The rules live in `functions/api/_slots.js` and are enforced by the server; the 
 
 ## Is everything up?
 
-`.github/workflows/check-tools.yml` runs `.github/scripts/check-tools.sh` every 30 minutes. It opens the issue "Moshly is not answering" (GitHub emails the owner), and closes it when everything is back. `GET /api/health` checks D1 and KV. Add a new tool to the list in the script. It sees a tool that is down, not single errors inside a tool.
+`workers/check-tools` is a Cloudflare cron Worker (every 30 minutes, deployed by hand, see its README). It emails the owner through Resend when a tool stops answering and when everything is back, and does not depend on moshly.io. `GET /api/health` checks D1 and KV. Add a new tool to `CHECKS` in its `src/index.js`. It sees a tool that is down, not single errors inside a tool.
 
 ## Homepage News
 
