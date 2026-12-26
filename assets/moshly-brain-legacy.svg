@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Moshly Brain app icon, Legacy skin (1024x1024 canvas like the other Moshly app icons) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="62" y1="62" x2="962" y2="962" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFD66B"/>
+      <stop offset="0.5" stop-color="#F2A20C"/>
+      <stop offset="1" stop-color="#A85F00"/>
+    </linearGradient>
+  </defs>
+  <rect x="62" y="62" width="900" height="900" rx="190" fill="url(#bg)"/>
+  <g stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-opacity="0.75">
+    <path d="M495 495 470 250 M495 495 715 345 M495 495 715 640 M495 495 270 340 M495 495 290 730 M270 340 470 250 715 345 715 640" fill="none"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="495" cy="495" r="100"/>
+    <circle cx="470" cy="250" r="60"/><circle cx="715" cy="345" r="60"/><circle cx="715" cy="640" r="60"/>
+    <circle cx="270" cy="340" r="60"/><circle cx="290" cy="730" r="60"/>
+  </g>
+</svg>
