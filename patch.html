@@ -11,12 +11,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@700;800;900&family=Caveat+Brush&display=swap" rel="stylesheet" />
-  <link href="/tokens/neo-brut.css" rel="stylesheet" />
+  <link href="/tokens/moshly.css?v=1" rel="stylesheet" />
   <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet" />
   <script>
     (function () {
       var root = document.documentElement;
-      root.classList.add('skin-brutal');
+      // Same skin + theme as the launcher (Neo Brut or Legacy, day or night), applied before paint.
+      var skin = 'brutal';
+      try { if ((function(){var m=document.cookie.match(/(?:^|;\s*)moshly_skin=(neo|legacy)/);return m?m[1]==='legacy':localStorage.getItem('moshly-skin')==='legacy'})()) skin = 'legacy'; } catch (_) {}
+      root.classList.add('skin-' + skin);
       try { if ((function(){var m=document.cookie.match(/(?:^|;\s*)moshly_theme=(light|dark)/);return m?m[1]==='light':localStorage.getItem('moshly-theme')==='light'})()) root.classList.add('theme-light'); } catch (_) {}
     })();
   </script>
@@ -29,7 +32,9 @@
     API: /api/patch/* (functions/api/patch). Data lives in the hub's D1.
   -->
   <style>
-    /* Neo Brut: tokens only (/tokens/neo-brut.css). Purple = identity (people), lime = actions and matches. */
+    /* Tokens only (/tokens/moshly.css): the same --nb-* names carry Neo Brut and Legacy, day and night.
+       --nb-purple = identity (people), --nb-lime = actions and matches (violet in Legacy).
+       What Legacy draws differently is at the end. */
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { min-height: 100%; }
     body {
@@ -163,6 +168,22 @@
     #match-text { margin-bottom: var(--nb-space-sm); }
     dialog .contacts a { background: var(--nb-on); color: var(--nb-lime); border-color: var(--nb-on); }
     dialog button.primary { background: var(--nb-on); color: var(--nb-lime); border-color: var(--nb-on); }
+
+    /* ── Legacy: soft glow instead of grid paper, gradients on identity, nothing tilted at rest ── */
+    html.skin-legacy { background: var(--nb-paper); }
+    html.skin-legacy body {
+      min-height: 100dvh;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 15% 8%, color-mix(in srgb, var(--nb-lime) 16%, transparent), transparent 55%),
+        radial-gradient(ellipse 60% 50% at 85% 90%, rgba(0,209,255,.07), transparent 55%);
+      background-size: auto; background-attachment: fixed;
+    }
+    html.skin-legacy :is(.hero, .tile, .hero.has-pic .who, dialog) { background: linear-gradient(135deg, #6B5CFF 0%, #C026D3 100%); }
+    html.skin-legacy .brand .script { font-size: .4em; font-weight: var(--nb-font-weight-strong); transform: none; margin-left: var(--nb-space-sm); }
+    html.skin-legacy .card.behind { transform: scale(.95) translateY(var(--nb-space-md)); }
+    html.skin-legacy .stamp { border-color: transparent; }
+    html.skin-legacy .stamp.yes, html.skin-legacy .stamp.no { transform: none; }
+    html.skin-legacy dialog { border-color: transparent; }
   </style>
 </head>
 <body>
@@ -280,6 +301,7 @@
 
   <script src="/auth-client.js"></script>
   <script>
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--nb-paper').trim();
   (async () => {
     // Keep in sync with ROLES / CITIES in functions/api/patch/_shared.js.
     const ROLES = {
