@@ -48,6 +48,14 @@
             type: 'Plan app', categories: ['Business', 'Productivity']
         },
         {
+            slug: 'brain', name: 'Brain', description: 'A round table of AI specialists for your plans',
+            // Beta: in the hub only, not on the public pages yet.
+            status: 'beta', iconAsset: '/assets/moshly-brain-legacy.svg', iconBrutal: '/assets/neo-brut-icons/brain.png', url: 'https://brain.moshly.io',
+            // No server: signs in with MoshlyGate at / and pays its AI with the user's credits (/api/brain/ask).
+            shell: true, entry: '/',
+            type: 'Plan app', categories: ['Business', 'Tour']
+        },
+        {
             slug: 'time', name: 'Time', description: 'Fullscreen clock, timer, stopwatch and countdowns',
             status: 'live', iconAsset: '/assets/moshly-time-legacy.svg', iconBrutal: '/assets/neo-brut-icons/time.png', url: 'https://time.moshly.io',
             // Signs in with MoshlyGate (browser-side SSO verify): every app needs a Moshly login, free apps included.

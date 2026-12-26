@@ -12,6 +12,7 @@ export const CHECKS = [
   ['Time', 'https://time.moshly.io/', '<html'],
   ['Tonic', 'https://tonic.moshly.io/', '<html'],
   ['Hz', 'https://hz.moshly.io/', '<html'],
+  ['Brain', 'https://brain.moshly.io/', '<html'],
   ['FifthSense', 'https://fifthsense.moshly.io/', '<html'],
 ];
 
