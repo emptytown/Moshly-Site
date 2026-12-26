@@ -1,7 +1,7 @@
 // GET    /api/patch/profile → { profile | null, contacts }
 // PUT    /api/patch/profile → create or update (consent: true required)
 // DELETE /api/patch/profile → deletes the profile and everything Patch keeps about the user
-import { ROLES, CITIES, SEEK_GROUPS, PASS_FOR, SHOW_CONTACTS, MAX_ROLES, json, fail, requireUser, readBody, publicProfile, contactsOf, ownProfile } from './_shared';
+import { ROLES, CITIES, SEEK_GROUPS, PASS_FOR, SHOW_CONTACTS, MAX_ROLES, json, fail, requireUser, readBody, publicProfile, contactsOf, ownProfile, hiddenKey } from './_shared';
 
 const LIMITS = { name: 60, bio: 140, email: 120, phone: 30, instagram: 40, link: 200 };
 
@@ -63,10 +63,12 @@ export async function onRequestPut({ request, env }) {
   const link = cleanLink(c.link);
   if (link === null) return fail('invalid_link', 'That link does not look right.');
 
+  // Deleting a profile an admin hid and making a new one does not bring it back.
+  const hidden = (await env.AUTH_KV?.get(hiddenKey(auth.userId))) ? 1 : 0;
   await env.MOSHLY_DB.prepare(
     `INSERT INTO patch_profiles (user_id, display_name, city, does, seeks, bio,
-       contact_email, contact_phone, contact_instagram, contact_link, pass_for, show_contacts, consent_at, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+       contact_email, contact_phone, contact_instagram, contact_link, pass_for, show_contacts, hidden, consent_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
      ON CONFLICT(user_id) DO UPDATE SET
        display_name = excluded.display_name, city = excluded.city, does = excluded.does,
        seeks = excluded.seeks, bio = excluded.bio, contact_email = excluded.contact_email,
@@ -74,7 +76,7 @@ export async function onRequestPut({ request, env }) {
        contact_link = excluded.contact_link, pass_for = excluded.pass_for, show_contacts = excluded.show_contacts, updated_at = CURRENT_TIMESTAMP`
   ).bind(
     auth.userId, name, body.city, JSON.stringify(does), JSON.stringify(seeks),
-    cleanText(body.bio, LIMITS.bio), email, phone, instagram, link, passFor, showContacts
+    cleanText(body.bio, LIMITS.bio), email, phone, instagram, link, passFor, showContacts, hidden
   ).run();
 
   const row = await ownProfile(env.MOSHLY_DB, auth.userId);
@@ -85,6 +87,8 @@ export async function onRequestDelete({ request, env }) {
   const auth = await requireUser(request, env, 'patch-profile');
   if (auth.response) return auth.response;
   const id = auth.userId;
+  const row = await ownProfile(env.MOSHLY_DB, id);
+  if (row?.hidden) await env.AUTH_KV?.put(hiddenKey(id), '1', { expirationTtl: 365 * 24 * 3600 });
   // Reports the user received stay (with the profile gone they hide nothing),
   // so an admin can still see that an account was reported.
   await env.MOSHLY_DB.batch([

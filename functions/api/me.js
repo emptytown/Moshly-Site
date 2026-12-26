@@ -1,3 +1,4 @@
+import { cleanAvatar, usableAvatar } from './_avatar';
 import { drizzle } from 'drizzle-orm/d1';
 import * as schema from '../db/schema';
 import { verifyJWT } from './_middleware_auth';
@@ -73,7 +74,7 @@ export async function onRequestGet({ request, env }) {
         email: user.email,
         name: user.name,
         role: user.role,
-        avatarUrl: user.avatarUrl,
+        avatarUrl: usableAvatar(user.avatarUrl),
         profile: profile ? {
           firstName: profile.firstName,
           lastName: profile.lastName,
@@ -156,7 +157,8 @@ export async function onRequestPatch({ request, env }) {
                     : undefined;
   const location  = body.location !== undefined ? String(body.location || '').trim().slice(0, MAX_FIELD_LENGTH) : undefined;
   const skills    = body.skills !== undefined ? String(body.skills || '').trim().slice(0, MAX_FIELD_LENGTH) : undefined;
-  const avatarUrl = body.avatarUrl !== undefined ? String(body.avatarUrl).trim().slice(0, 2048) : undefined;
+  const avatarUrl = body.avatarUrl !== undefined ? cleanAvatar(body.avatarUrl) : undefined;
+  if (avatarUrl === null) return badRequest('invalid_avatar', 'That photo is too large or not a picture we can use.');
   const uxSettings = body.uxSettings !== undefined ? JSON.stringify(body.uxSettings) : undefined;
   if (uxSettings !== undefined && uxSettings.length > MAX_UX_SETTINGS_BYTES) {
     return badRequest('invalid_ux_settings', 'Settings are too large');
