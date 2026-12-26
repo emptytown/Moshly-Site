@@ -141,6 +141,8 @@ async function callDefault(env, config, { messages, responseFormat, maxTokens })
       const data = await res.json().catch(() => null);
       const content = data?.choices?.[0]?.message?.content;
       if (typeof content !== 'string' || !content.trim()) return { ok: false, detail: 'empty answer' };
+      // Standing in for Claude: an answer cut short is no answer to charge for, as in callClaude.
+      if (config.model && data.choices[0].finish_reason === 'length') return { ok: false, detail: 'cut short' };
       return { ok: true, content, usage: data.usage ?? null, model: data.model ?? payload.model };
     }
     const body = (await res.text().catch(() => '')).slice(0, 300);

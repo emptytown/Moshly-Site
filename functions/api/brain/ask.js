@@ -68,7 +68,7 @@ export async function onRequestPost({ request, env }) {
   const userId = await appTokenUserId(request, env, BRAIN_AUDIENCE);
   if (!userId) return respond(request, 401, { error: 'unauthorized' });
 
-  const retryAfter = await applyRateLimit(env.AUTH_KV, 'ai-chat', `user:${userId}`);
+  const retryAfter = await applyRateLimit(env.AUTH_KV, 'ai-chat', `user:${userId}`, { tolerateBusyKv: true });
   if (retryAfter) return respond(request, 429, { error: 'too_many_requests' }, { 'Retry-After': String(retryAfter) });
 
   const { action, system, prompt } = (await request.json().catch(() => null)) ?? {};

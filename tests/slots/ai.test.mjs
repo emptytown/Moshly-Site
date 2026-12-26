@@ -25,17 +25,18 @@ const claude = (extra = {}) => Response.json({
   content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: 'From Claude' }],
   usage: { input_tokens: 10, output_tokens: 5 }, ...extra,
 });
-const gemini = () => Response.json({ model: 'gemini-2.5-flash', choices: [{ message: { content: 'From Gemini' } }], usage: {} });
+const gemini = (finish_reason = 'stop') => Response.json({ model: 'gemini-2.5-flash', choices: [{ finish_reason, message: { content: 'From Gemini' } }], usage: {} });
 
-let calls, answerClaude;
+let calls, answerClaude, answerGemini;
 beforeEach(() => {
   calls = [];
   globalThis.spent = 0;
   answerClaude = () => claude();
+  answerGemini = () => gemini();
   globalThis.fetch = async (url, init) => {
     const isClaude = String(url).includes('api.anthropic.com');
     calls.push({ to: isClaude ? 'claude' : 'gemini', body: JSON.parse(init.body) });
-    return isClaude ? answerClaude() : gemini();
+    return isClaude ? answerClaude() : answerGemini();
   };
 });
 
@@ -88,4 +89,11 @@ test('nobody answers: the credits come back', async () => {
   const answer = await ask({ ANTHROPIC_API_KEY: 'a' });
   assert.equal(answer.status, 503);
   assert.equal(globalThis.spent, 0);
+});
+
+test('the other provider cut short: Brain gets its credits back, the other tools stay as they were', async () => {
+  answerGemini = () => gemini('length');
+  assert.equal((await ask({ AI_API_KEY: 'g' })).status, 503);
+  assert.equal(globalThis.spent, 0);
+  assert.equal((await ask({ AI_API_KEY: 'g' }, 'quote.chat')).content, 'From Gemini');
 });
