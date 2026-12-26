@@ -36,7 +36,8 @@ export async function onRequestPost({ request, env }) {
 
   await db.prepare(
     `INSERT INTO patch_swipes (user_id, target_id, decision, hide_until) VALUES (?1, ?2, ?3, ?4)
-     ON CONFLICT(user_id, target_id) DO UPDATE SET decision = excluded.decision,
+     ON CONFLICT(user_id, target_id) DO UPDATE SET
+       decision = CASE WHEN excluded.decision = 'maybe' AND decision = 'want' THEN 'want' ELSE excluded.decision END,
        hide_until = excluded.hide_until, created_at = CURRENT_TIMESTAMP`
   ).bind(auth.userId, targetId, decision, hideUntil).run();
 

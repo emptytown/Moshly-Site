@@ -2,6 +2,7 @@
 // POST /api/admin/patch-reports { id, action: 'hide' | 'unhide' | 'dismiss' }
 //   hide: hides the reported profile from everyone and closes the report; dismiss: closes it.
 import { requireGod, json } from './_guard';
+import { hiddenKey } from '../patch/_shared';
 
 export async function onRequestGet({ request, env }) {
   const { response } = await requireGod(request, env);
@@ -38,5 +39,6 @@ export async function onRequestPost({ request, env }) {
     ops.push(db.prepare('UPDATE patch_profiles SET hidden = ? WHERE user_id = ?').bind(action === 'hide' ? 1 : 0, report.target_id));
   }
   await db.batch(ops);
+  if (action === 'unhide') await env.AUTH_KV?.delete(hiddenKey(report.target_id));
   return json({ success: true });
 }

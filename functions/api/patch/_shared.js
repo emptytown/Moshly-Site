@@ -2,6 +2,7 @@
 // Auth is the normal moshly.io session (RS256 access token, cookie or Bearer).
 import { verifyJWT } from '../_middleware_auth';
 import { applyRateLimit, rateLimitedResponse } from '../_rate-limit';
+import { usableAvatar } from '../_avatar';
 
 // Fixed role list: matching needs exact values, not free text.
 // Keep in sync with ROLES in /patch.html.
@@ -60,7 +61,7 @@ export async function requireUser(request, env, rateLimitKey) {
   const payload = await verifyJWT(request, env);
   if (!payload?.userId) return { response: fail('unauthorized', 'Log in first.', 401) };
   if (rateLimitKey) {
-    const retryAfter = await applyRateLimit(env.AUTH_KV, rateLimitKey, `user:${payload.userId}`);
+    const retryAfter = await applyRateLimit(env.AUTH_KV, rateLimitKey, `user:${payload.userId}`, { tolerateBusyKv: true });
     if (retryAfter) return { response: rateLimitedResponse(retryAfter) };
   }
   return { userId: payload.userId };
@@ -94,7 +95,7 @@ export function publicProfile(row) {
     seeks: parseList(row.seeks),
     bio: row.bio || '',
     // The Moshly account picture, when there is one (no uploads in Patch: keeps storage and D1 light).
-    pic: typeof row.avatar === 'string' && row.avatar.startsWith('https://') ? row.avatar : '',
+    pic: usableAvatar(row.avatar),
   };
 }
 
@@ -116,6 +117,11 @@ export async function isBlocked(db, a, b) {
   return !!row;
 }
 
+/** KV mark on an account whose hidden profile was deleted, so a new profile starts hidden too. */
+export const hiddenKey = (userId) => `patch:hidden:${userId}`;
+
+/** One profile (mine or somebody else's) with the account picture. */
 export async function ownProfile(db, userId) {
-  return db.prepare('SELECT * FROM patch_profiles WHERE user_id = ?').bind(userId).first();
+  return db.prepare('SELECT p.*, (SELECT avatar_url FROM users WHERE id = p.user_id) AS avatar FROM patch_profiles p WHERE p.user_id = ?')
+    .bind(userId).first();
 }
