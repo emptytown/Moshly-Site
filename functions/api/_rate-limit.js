@@ -49,8 +49,11 @@ export function getClientIp(request) {
  *
  * One call both records the attempt AND enforces the limit — intentional so that
  * every attempt counts regardless of outcome (prevents probing via timing).
+ *
+ * KV takes one write per second per key and throws beyond that. By default the throw stops the
+ * request (right for login); `tolerateBusyKv` lets it through, for quick taps by a signed-in user.
  */
-export async function applyRateLimit(kv, endpoint, identifier) {
+export async function applyRateLimit(kv, endpoint, identifier, { tolerateBusyKv = false } = {}) {
   if (!kv) return null; // graceful degradation — KV not bound in dev
 
   const windowSeconds = LONGER_WINDOWS[endpoint] ?? WINDOW_SECONDS;
@@ -70,9 +73,13 @@ export async function applyRateLimit(kv, endpoint, identifier) {
   }
 
   state.count += 1;
-  await kv.put(key, JSON.stringify(state), {
-    expirationTtl: windowSeconds + 60,
-  });
+  try {
+    await kv.put(key, JSON.stringify(state), {
+      expirationTtl: windowSeconds + 60,
+    });
+  } catch (err) {
+    if (!tolerateBusyKv) throw err;
+  }
 
   if (state.count > maxAttempts) {
     const retryAfter = state.windowStart + windowSeconds - now;

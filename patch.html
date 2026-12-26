@@ -85,6 +85,7 @@
       width: 100%; font: inherit; color: var(--nb-ink); background: var(--nb-paper);
       border: var(--nb-border-width) solid var(--nb-line-strong); border-radius: var(--nb-radius-control);
       min-height: var(--nb-size-target-touch); padding: var(--nb-space-sm) var(--nb-space-md);
+      font-size: 16px; /* below 16px the iPhone zooms in when you tap a field */
     }
     textarea { resize: vertical; min-height: 72px; }
     .chips { display: flex; flex-wrap: wrap; gap: var(--nb-space-xs); }
@@ -119,7 +120,7 @@
     .menu { position: absolute; top: calc(var(--nb-size-target) + var(--nb-space-sm)); right: var(--nb-space-sm); z-index: 2; display: flex; flex-direction: column; background: var(--nb-card); border: var(--nb-border-width) solid var(--nb-line); border-radius: var(--nb-radius-control); box-shadow: var(--nb-shadow-md); overflow: hidden; }
     .menu button { border: 0; border-radius: 0; justify-content: flex-start; text-align: left; }
     .menu button + button { border-top: var(--nb-border-width) solid var(--nb-line); }
-    .body { flex: 1; display: flex; flex-direction: column; gap: var(--nb-space-md); padding: var(--nb-space-md); overflow-y: auto; }
+    .body { flex: 1; display: flex; flex-direction: column; gap: var(--nb-space-md); padding: var(--nb-space-md); overflow-y: auto; touch-action: pan-y; }
     .seek { display: flex; flex-direction: column; gap: var(--nb-space-sm); }
     .seek .label { color: var(--nb-ink); }
     .tag { display: inline-flex; align-items: center; min-height: 30px; padding: 0 var(--nb-space-sm); border-radius: var(--nb-radius-pill); border: var(--nb-border-width) solid var(--nb-line-strong); font-size: var(--nb-font-size-body); font-weight: var(--nb-font-weight-strong); }
@@ -205,7 +206,8 @@
       <button id="nav-profile" type="button" aria-label="Edit profile">Me</button>
     </nav>
 
-    <p id="loading" class="muted">Loading…</p>
+    <div id="loading" class="muted">Loading…</div>
+    <p id="notice" class="msg hidden" role="alert"></p>
 
     <!-- Profile -->
     <section id="view-profile" class="hidden" aria-labelledby="profile-title">
@@ -254,7 +256,7 @@
         <div class="field">
           <label class="consent">
             <input id="f-consent" type="checkbox" />
-            <span>Show my profile (name, city, roles and bio) to other Moshly members. My contacts are only shown as I choose above. I can delete my Patch profile at any time.</span>
+            <span>Show my profile (account photo, name, city, roles and bio) to other Moshly members. My contacts are only shown as I choose above. I can delete my Patch profile at any time.</span>
           </label>
         </div>
 
@@ -322,6 +324,7 @@
     };
     const MAX_ROLES = 3;
     const $ = (id) => document.getElementById(id);
+    const make = (tag, props) => Object.assign(document.createElement(tag), props);
     // /patch?demo=1: fake people in this tab only (patch-demo.js), no sign-in, nothing saved.
     const DEMO = new URLSearchParams(location.search).get('demo') === '1';
     if (DEMO) {
@@ -342,9 +345,19 @@
     function show(view) {
       for (const v of ['profile', 'deck', 'shortlist', 'matches']) $('view-' + v).classList.toggle('hidden', v !== view);
       $('loading').classList.add('hidden');
+      notice('');
       window.scrollTo(0, 0);
       $('nav').classList.toggle('hidden', !profile);
       for (const v of ['deck', 'shortlist', 'matches', 'profile']) $('nav-' + v).classList.toggle('active', v === view);
+    }
+    function notice(text) { $('notice').textContent = text; $('notice').classList.toggle('hidden', !text); }
+    // A list that could not load must never look like an empty one.
+    function loadError(res, retry, className) {
+      const box = make('div', { className: className || '' });
+      const again = make('button', { type: 'button', textContent: 'Try again' });
+      again.onclick = retry;
+      box.append(make('p', { className: 'muted', textContent: res.data?.message || 'We could not reach Moshly. Check your connection.' }), again);
+      return box;
     }
     $('nav-deck').onclick = () => openDeck();
     $('nav-shortlist').onclick = () => openShortlist();
@@ -440,7 +453,6 @@
       });
     }
 
-    const make = (tag, props) => Object.assign(document.createElement(tag), props);
     const initialsOf = (name) => (name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
     function tileEl(p) {
       const el = make('div', { className: 'tile' });
@@ -521,8 +533,23 @@
       $('deck').replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Looking for people…' }));
       const res = await api('/feed');
       if (res.status === 409) return openProfile();
-      cards = res.ok ? res.data.cards : [];
+      if (!res.ok) {
+        cards = [];
+        renderDeck();
+        $('deck').replaceChildren(loadError(res, openDeck, 'empty'));
+        return;
+      }
+      cards = res.data.cards;
       renderDeck();
+    }
+
+    // Fetch the next page before the deck runs out.
+    async function topUp() {
+      if (cards.length >= 2) return;
+      const more = await api('/feed');
+      if (!more.ok) return;
+      const known = new Set(cards.map((x) => x.id));
+      cards.push(...more.data.cards.filter((x) => !known.has(x.id)));
     }
 
     let busy = false;
@@ -530,21 +557,22 @@
     async function decide(decision) {
       if (busy || !cards.length) return;
       busy = true;
+      notice('');
       const c = cards[0];
       const top = $('deck').lastElementChild;
       if (top) { top.style.transform = FLY[decision]; top.style.opacity = '0'; }
       const res = await api('/swipe', { method: 'POST', body: JSON.stringify({ targetId: c.id, decision }) });
       await new Promise((r) => setTimeout(r, 200));
-      cards.shift();
-      busy = false;
-      if (res.ok && res.data.match) showMatch(res.data.person);
-      if (cards.length < 2) {
-        const more = await api('/feed');
-        if (more.ok) {
-          const known = new Set(cards.map((x) => x.id)); known.add(c.id);
-          cards.push(...more.data.cards.filter((x) => !known.has(x.id)));
-        }
+      // Not saved: the card comes back. 404 = this person left Patch, so the card goes.
+      if (!res.ok && res.status !== 404) {
+        busy = false;
+        renderDeck();
+        notice(res.data?.message || 'That was not saved. Check your connection and try again.');
+        return;
       }
+      cards = cards.filter((x) => x.id !== c.id);
+      await topUp();
+      busy = false;
       renderDeck();
     }
     $('btn-like').onclick = () => decide('maybe');
@@ -629,7 +657,8 @@
       const list = $('matches-list');
       list.replaceChildren(make('p', { className: 'muted', textContent: 'Loading…' }));
       const res = await api('/matches');
-      const matches = res.ok ? res.data.matches : [];
+      if (!res.ok) return list.replaceChildren(loadError(res, openMatches));
+      const matches = res.data.matches;
       if (!matches.length) {
         list.replaceChildren(make('p', { className: 'muted', textContent: 'No matches yet. When someone you want wants you too, they show up here with their contacts.' }));
         return;
@@ -654,7 +683,8 @@
       const list = $('shortlist-list');
       list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Loading…' }));
       const res = await api('/shortlist');
-      const people = res.ok ? res.data.people : [];
+      if (!res.ok) return list.replaceChildren(loadError(res, openShortlist));
+      const people = res.data.people;
       if (!people.length) {
         list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nobody here yet. Swipe right (★) on people who might interest you.' }));
         return;
@@ -682,7 +712,7 @@
     }
 
     // ── Safety ────────────────────────────────────────────
-    function dropCard(id) { cards = cards.filter((x) => x.id !== id); renderDeck(); }
+    async function dropCard(id) { cards = cards.filter((x) => x.id !== id); await topUp(); renderDeck(); }
     async function blockPerson(p) {
       if (!confirm(`Block ${p.name}? You will not see each other on Patch again.`)) return false;
       const res = await api('/block', { method: 'POST', body: JSON.stringify({ targetId: p.id }) });
@@ -698,9 +728,14 @@
     }
 
     // ── Start: straight into "looking for" mode if there is a profile ──
-    const res = await api('/profile');
-    profile = res.ok ? res.data.profile : null;
-    if (profile) openDeck(); else openProfile();
+    // Without an answer we don't know if there is one: an empty form here would overwrite it.
+    async function start() {
+      const res = await api('/profile');
+      if (!res.ok) return $('loading').replaceChildren(loadError(res, start));
+      profile = res.data.profile;
+      if (profile) openDeck(); else openProfile();
+    }
+    start();
   })();
   </script>
 </body>

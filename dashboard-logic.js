@@ -878,46 +878,67 @@ function updateSubscriptionUI(sub) {
     }
 }
 
+// The photo is kept in the account row, so it is stored small: 320 px square, cut from the middle.
+async function shrinkPhoto(file) {
+    const SIZE = 320;
+    const img = new Image();
+    // A data URL, not a blob: one, which the site's Content-Security-Policy refuses.
+    img.src = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+    });
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = SIZE;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; // JPEG has no transparency
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, SIZE, SIZE);
+    // The server takes up to 80,000 characters (functions/api/_avatar.js); only very busy pictures need more squeezing.
+    const small = [0.8, 0.6, 0.4].map((q) => canvas.toDataURL('image/jpeg', q)).find((d) => d.length <= 80000);
+    if (!small) throw new Error('Picture too large');
+    return small;
+}
+
 async function handlePhotoFileChange(input) {
     const file = input.files[0];
     if (!file) return;
 
-    // 1. Client-side preview & size check
-    if (file.size > 2 * 1024 * 1024) {
-        alert('Image too large. Please select a file under 2MB.');
+    input.value = ''; // so the same file can be chosen again
+    let photo;
+    try {
+        photo = await shrinkPhoto(file);
+    } catch (err) {
+        console.error('Photo read error:', err);
+        alert('We could not read that picture. Try a JPEG or PNG.');
         return;
     }
 
-    // 2. Convert to Base64 (Temporary solution if no R2)
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-        const base64Data = e.target.result;
+    try {
+        const { ok, data } = await window.MoshlyAuth.authFetch('/me', {
+            method: 'PATCH',
+            body: JSON.stringify({ avatarUrl: photo })
+        });
 
-        // 3. Upload to /api/me
-        try {
-            const { ok, data } = await window.MoshlyAuth.authFetch('/me', {
-                method: 'PATCH',
-                body: JSON.stringify({ avatarUrl: base64Data })
+        if (ok) {
+            // Update all avatars in UI
+            const avatarEls = document.querySelectorAll('.db-user-avatar, .db-mob-drawer-avatar, .db-profile-avatar, #dbPanelAvatar');
+            avatarEls.forEach(el => {
+                el.style.backgroundImage = `url(${photo})`;
+                el.style.backgroundSize = 'cover';
+                el.textContent = '';
             });
-
-            if (ok) {
-                // Update all avatars in UI
-                const avatarEls = document.querySelectorAll('.db-user-avatar, .db-mob-drawer-avatar, .db-profile-avatar, #dbPanelAvatar');
-                avatarEls.forEach(el => {
-                    el.style.backgroundImage = `url(${base64Data})`;
-                    el.style.backgroundSize = 'cover';
-                    el.textContent = '';
-                });
-                alert('Photo updated successfully!');
-            } else {
-                alert('Failed to upload photo.');
-            }
-        } catch (err) {
-            console.error('Photo upload error:', err);
-            alert('An error occurred during upload.');
+            alert('Photo updated successfully!');
+        } else {
+            alert(data?.message || 'Failed to upload photo.');
         }
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+        console.error('Photo upload error:', err);
+        alert('An error occurred during upload.');
+    }
 }
 
 function updateAppConnectorUI(user) {
