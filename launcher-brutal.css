@@ -14,7 +14,7 @@
 /* Icon sets: only the active skin's icon is shown (hidden lazy images are not fetched) */
 .nb-icon--brutal { display: none !important; }
 html.skin-brutal .nb-icon--brutal { display: block !important; }
-html.skin-brutal :is(.brand, .app-icon-shape):has(.nb-icon--brutal) .nb-icon--legacy { display: none !important; }
+html.skin-brutal :is(.sync, .brand, .app-icon-shape):has(.nb-icon--brutal) .nb-icon--legacy { display: none !important; }
 
 /* ── Tokens ── */
 html.skin-brutal {
@@ -54,6 +54,13 @@ html.skin-brutal body {
     linear-gradient(90deg, var(--nb-grid) 1px, transparent 1px);
   background-size: 32px 32px;
 }
+
+/* ── Start-up sync bar ── */
+html.skin-brutal .sync-bar { height: 18px; background: var(--nb-card); border: 2.5px solid var(--nb-line); border-radius: 8px; }
+html.skin-brutal .sync-fill { background: var(--nb-lime); border-radius: 0; }
+html.skin-brutal .sync-text { font-weight: 800; }
+html.skin-legacy.theme-light .sync-bar { background: #DDE0EE; }
+html.skin-legacy.theme-light .sync-text { color: #0E0F14; }
 
 /* ── Topbar ── */
 html.skin-brutal .brand { color: var(--nb-ink); font-weight: 900; font-size: 17px; letter-spacing: -.03em; }
