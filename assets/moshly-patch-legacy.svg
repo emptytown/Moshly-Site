@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Moshly Patch icon, Legacy skin: two profile cards -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="bg" x1="62" y1="62" x2="962" y2="962" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFB36B"/><stop offset=".5" stop-color="#F0567A"/><stop offset="1" stop-color="#A3206B"/></linearGradient></defs>
+  <rect x="62" y="62" width="900" height="900" rx="190" fill="url(#bg)"/>
+  <g transform="translate(62 62) scale(4.369) translate(-8 -10)"><g transform="rotate(14 130 110)"><rect x="92" y="52" width="82" height="112" rx="14" fill="#fff" fill-opacity=".45"/></g><g transform="rotate(-8 92 112)"><rect x="48" y="54" width="86" height="116" rx="14" fill="#fff"/><circle cx="91" cy="92" r="15" fill="#E0457B"/><path d="M64 142 v-6 a22 22 0 0 1 22-22 h10 a22 22 0 0 1 22 22 v6 z" fill="#E0457B"/></g></g>
+</svg>

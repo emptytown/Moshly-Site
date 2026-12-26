@@ -23,7 +23,11 @@
         var root = document.documentElement;
         root.classList.add('skin-' + ((function(){var m=document.cookie.match(/(?:^|;\s*)moshly_skin=(neo|legacy)/);return m?m[1]==='legacy':localStorage.getItem('moshly-skin')==='legacy'})() ? 'legacy' : 'brutal'));
         if ((function(){var m=document.cookie.match(/(?:^|;\s*)moshly_theme=(light|dark)/);return m?m[1]==='light':localStorage.getItem('moshly-theme')==='light'})()) root.classList.add('theme-light');
+        // moshly-ui.js reads this copy: without it, a theme chosen inside a tool flips back to night while loading.
+        localStorage.setItem('moshly-theme', root.classList.contains('theme-light') ? 'light' : 'dark');
       } catch (_) { document.documentElement.classList.add('skin-brutal'); }
+      // Only the sync bar shows until everything is ready (see launcherSync below).
+      document.documentElement.classList.add('is-syncing');
     })();
   </script>
   <style>
@@ -265,14 +269,39 @@
       line-height: 1.2;
     }
 
+    /* Start-up: a sync bar alone, then the whole launcher at once */
+    .sync { display: none; }
+    html.is-syncing { overflow: hidden; }
+    html.is-syncing .wrap, html.is-syncing .account-fab { visibility: hidden; }
+    html.is-syncing .sync {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      padding: 24px;
+    }
+    .sync-logo { width: 64px; height: 64px; object-fit: contain; }
+    .sync-bar {
+      width: min(220px, 70vw); height: 8px; overflow: hidden;
+      background: rgba(255,255,255,0.12); border-radius: 99px;
+    }
+    .sync-fill { height: 100%; width: 8%; background: #6b5cff; border-radius: inherit; transition: width .3s ease-out; }
+    .sync-text { font-size: 14px; font-weight: 600; text-align: center; }
+    @media (prefers-reduced-motion: reduce) { .sync-fill { transition: none; } }
+
     /* Account: round button bottom right (kit .m-fab), where the Radial Dial sits in the apps */
     .account-fab { text-decoration: none; }
   </style>
   <link href="/tokens/moshly.css?v=1" rel="stylesheet" />
   <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet" />
-  <link href="/launcher-brutal.css?v=39" rel="stylesheet" />
+  <link href="/launcher-brutal.css?v=40" rel="stylesheet" />
 </head>
 <body>
+  <div class="sync" id="launcherSync">
+    <img class="sync-logo nb-icon--legacy" src="/assets/Moshly-Main-Logo-1.svg" alt="" />
+    <img class="sync-logo nb-icon--brutal" src="/assets/neo-brut-icons/moshly.png" alt="" />
+    <div class="sync-bar" id="syncBar" role="progressbar" aria-label="Syncing" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div class="sync-fill" id="syncFill"></div></div>
+    <p class="sync-text" id="syncText" role="status">Syncing your tools…</p>
+  </div>
+
   <div class="wrap">
 
     <header class="topbar">
@@ -321,7 +350,7 @@
       <div class="section-label">Community</div>
       <div class="icon-grid">
         <a class="app-icon-item" href="/patch" onclick="markLaunchOrigin()">
-          <div class="app-icon-shape" style="background:none"><img src="/assets/moshly-patch-icon.svg" alt="Patch" loading="lazy"></div>
+          <div class="app-icon-shape" style="background:none"><img class="nb-icon--legacy" src="/assets/moshly-patch-legacy.svg" alt="Patch"><img class="nb-icon--brutal" src="/assets/moshly-patch-icon.svg" alt="Patch"></div>
           <span class="app-icon-label">Patch</span>
         </a>
       </div>
@@ -416,6 +445,33 @@
       paint();
     })();
 
+    // Sync bar: follows the real steps (session, account, icons), then shows the launcher whole.
+    const SLOW_MS = 8000;
+    const launcherSync = (() => {
+      const root = document.documentElement;
+      const slow = setTimeout(() => {
+        document.getElementById('syncText').textContent = 'Still syncing. Check your connection.';
+      }, SLOW_MS);
+      function step(pct) {
+        document.getElementById('syncFill').style.width = pct + '%';
+        document.getElementById('syncBar').setAttribute('aria-valuenow', String(Math.round(pct)));
+      }
+      async function finish() {
+        // Wait for the icons in use, but never let a slow or missing picture hold the page.
+        const icons = [...document.querySelectorAll('.wrap img')].filter((img) => getComputedStyle(img).display !== 'none');
+        let done = 0;
+        const loaded = icons.map((img) => {
+          img.loading = 'eager';
+          return img.decode().catch(() => {}).then(() => step(70 + (30 * ++done) / icons.length));
+        });
+        await Promise.race([Promise.all(loaded), new Promise((res) => setTimeout(res, 3000))]);
+        clearTimeout(slow);
+        step(100);
+        root.classList.remove('is-syncing');
+      }
+      return { step, finish };
+    })();
+
     // Auth guard
     (async () => {
       const isLocalDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
@@ -425,6 +481,7 @@
         const ok = await window.MoshlyAuth.requireSession('/login');
         if (!ok) return;
       }
+      launcherSync.step(35);
 
       // ── Sync "View Full Dashboard" links ─────────────────
       const DASH_RETURN_KEY = 'moshly_dash_return_dashboard_v1';
@@ -557,7 +614,11 @@
       (async function initLauncher() {
         let user = null;
         try {
-          const { ok, data } = await window.MoshlyAuth.authFetch('/me');
+          // With a saved copy of the account, a dead connection must not keep the launcher closed.
+          const me = window.MoshlyAuth.authFetch('/me');
+          const { ok, data } = await (window.MoshlyAuth.getUser()
+            ? Promise.race([me, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), SLOW_MS))])
+            : me);
           if (ok && data.user) {
             user = data.user;
             launcherUser = user;
@@ -577,6 +638,7 @@
           try { user = JSON.parse(localStorage.getItem('moshly_user') || 'null'); } catch (_) {}
           if (!user) return;
         }
+        launcherSync.step(70);
         const firstName = (user.name || '').split(' ')[0] || (user.profile?.firstName) || '';
         if (firstName) {
           document.querySelectorAll('[data-first-name]').forEach((el) => { el.textContent = firstName; });
@@ -595,6 +657,7 @@
             grid.appendChild(msg);
           }
         }
+        await launcherSync.finish();
       })();
 
       // ── Sync user name ────────────────────────────────────
