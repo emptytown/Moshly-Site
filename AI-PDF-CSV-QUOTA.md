@@ -16,8 +16,9 @@ iOS / web  ── POST /api/ai/chat           (user token)  ─┴→ functions/
                                                               4. failed → refund, 503 ai_unavailable
 ```
 
-- **Provider config (Cloudflare Pages secrets/vars):** `AI_API_KEY` (required), `AI_API_URL` (OpenAI-compatible chat-completions URL; default Gemini), `AI_MODEL` (default `gemini-2.5-flash`). Changing model or provider is configuration only.
-- **Feature registry:** `AI_FEATURES` in `functions/api/_ai.js`: `<app>.<action>` → `{ credits, maxTokens }`. Unknown features are refused (400 `unknown_feature`), so every price is set here. The balance endpoints return the costs as `aiFeatures`.
+- **Claude:** features with `model: HAIKU` in `AI_FEATURES` (today `brain.*`) go to Claude Haiku 5.5 through the Anthropic SDK when the secret `ANTHROPIC_API_KEY` is set. Without it, or when Claude fails, refuses or is cut short, the default provider below answers. The credits are the same.
+- **Provider config (Cloudflare Pages secrets/vars):** `AI_API_KEY`, `AI_API_URL` (OpenAI-compatible chat-completions URL; default Gemini), `AI_MODEL` (default `gemini-2.5-flash`). Changing model or provider is configuration only.
+- **Feature registry:** `AI_FEATURES` in `functions/api/_ai.js`: `<app>.<action>` → `{ credits, maxTokens, model?, effort? }`. Unknown features are refused (400 `unknown_feature`), so every price is set here. The balance endpoints return the costs as `aiFeatures`.
 - **Body:** `{ userId (internal only), feature, messages: [{ role: system|user|assistant, content }], responseFormat?, maxTokens? }`. Limits: 60 messages, 200 000 characters.
 - **Answer:** `{ success, content, usage, model, charged: { resource, amount }, quota }`. If the app's own processing of the answer fails, it refunds with `POST /api/internal/quota/refund` and `charged`.
 - **User-token route** (`/api/ai/chat`) is rate limited (120 calls / 15 min per user).

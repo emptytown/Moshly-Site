@@ -76,7 +76,8 @@ Browser → Cloudflare Pages (static site)
 | `MOSHLY_INTERNAL_SECRET` | Shared secret for server-to-server calls from other Moshly apps (per-app secrets in KV are preferred) |
 | `AUTH_KV` | KV namespace binding — SSO tokens, refresh tokens, rate limits, per-app secrets (`appsecret:*`) |
 | `MOSHLY_DB` | D1 database binding |
-| `AI_API_KEY` | AI provider key (secret). The only AI key in Moshly |
+| `AI_API_KEY` | Default AI provider key (secret) |
+| `ANTHROPIC_API_KEY` | Claude key (secret). Features with a Claude `model` use it; without it they use the default provider |
 | `AI_API_URL` / `AI_MODEL` | Optional: OpenAI-compatible endpoint (default Gemini) and model (default `gemini-2.5-flash`) |
 | `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Email sending through Resend (verification, password reset, contact) |
 
