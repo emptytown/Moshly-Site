@@ -12,6 +12,19 @@ const FEATURES = { turn: 'brain.turn', summary: 'brain.summary' };
 // A debate only grows so far; this keeps one call close to what its credits pay for.
 const MAX_CHARS = 60_000;
 
+const text = { type: 'string' };
+const object = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
+const DIRECTIONS = {
+  type: 'json_schema',
+  json_schema: {
+    name: 'directions',
+    strict: true,
+    schema: object({
+      directions: { type: 'array', items: object({ title: text, summary: text, firstStep: text, votes: { type: 'array', items: text } }) },
+    }),
+  },
+};
+
 function respond(request, status, body, headers = {}) {
   return new Response(body === null ? null : JSON.stringify(body), {
     status,
@@ -69,7 +82,7 @@ export async function onRequestPost({ request, env }) {
       userId,
       feature: FEATURES[action],
       messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
-      responseFormat: action === 'summary' ? { type: 'json_object' } : undefined,
+      responseFormat: action === 'summary' ? DIRECTIONS : undefined,
       caller: 'brain',
     });
     if (!answer.ok) {

@@ -8,19 +8,23 @@
 //   App server → POST /api/internal/ai/chat  (app secret)        → runAI()
 //   iOS / web  → POST /api/ai/chat           (user access token) → runAI()
 //
-// Provider: any OpenAI-compatible chat-completions endpoint. Defaults to
-// Google Gemini; switching provider or model is configuration only:
+// Two providers:
+//   Claude (Anthropic), for features whose `model` is a Claude one. ANTHROPIC_API_KEY (secret).
+//   Any OpenAI-compatible chat-completions endpoint, Google Gemini by default, for the rest, and
+//   for Claude's features while there is no Anthropic key or when Claude does not answer.
 //   AI_API_KEY (secret)  AI_API_URL (optional)  AI_MODEL (optional)
+import Anthropic from '@anthropic-ai/sdk';
 import { consumeQuota, refundQuota } from './_quota';
 
 const DEFAULT_API_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 const DEFAULT_MODEL = 'gemini-2.5-flash';
+const HAIKU = 'claude-haiku-5-5';
 
 /**
  * Feature registry: what each AI action costs in credits, and its answer size
  * limit. Name features `<app>.<action>`. A new AI feature in any app needs an
  * entry here (unknown features are refused), so prices live in one place.
- * `model` can override AI_MODEL for one feature.
+ * `model` + `effort`: the Claude model that answers it and how much it thinks (counts in maxTokens).
  */
 export const AI_FEATURES = {
   'quote.generate_intro':     { credits: 2,  maxTokens: 2048 }, // short text, but the model's thinking counts too
@@ -30,8 +34,8 @@ export const AI_FEATURES = {
   'rank.serp_analyze':        { credits: 3,  maxTokens: 8192 },
   'rank.competitors_compare': { credits: 8,  maxTokens: 8192 },
   'rank.assistant_chat':      { credits: 2,  maxTokens: 4096 },
-  'brain.turn':               { credits: 1,  maxTokens: 2048 }, // one person speaks: about 90 words, plus the model's thinking
-  'brain.summary':            { credits: 2,  maxTokens: 4096 }, // the three directions
+  'brain.turn':               { credits: 1,  maxTokens: 2048, model: HAIKU, effort: 'low' }, // one person speaks: about 90 words, plus the model's thinking
+  'brain.summary':            { credits: 2,  maxTokens: 4096, model: HAIKU, effort: 'medium' }, // the three directions
 };
 
 /** { feature: credits } — for apps to show "uses N credits" without hard-coding it. */
@@ -72,9 +76,47 @@ function validate({ feature, messages, responseFormat }) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function callProvider(env, config, { messages, responseFormat, maxTokens }) {
+async function callClaude(env, config, { messages, responseFormat, maxTokens }) {
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 45_000, maxRetries: 1 });
+  const schema = responseFormat?.type === 'json_schema' ? responseFormat.json_schema?.schema : undefined;
+  try {
+    const answer = await client.messages.create({
+      model: config.model,
+      max_tokens: Math.min(maxTokens || config.maxTokens, config.maxTokens),
+      system: messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n') || undefined,
+      messages: messages.filter((m) => m.role !== 'system').map(({ role, content }) => ({ role, content })),
+      output_config: { effort: config.effort, ...(schema && { format: { type: 'json_schema', schema } }) },
+    });
+    // Refused, cut short or not in the asked shape: not an answer to charge for.
+    if (answer.stop_reason !== 'end_turn') return { ok: false, detail: `claude stopped: ${answer.stop_reason}` };
+    const content = answer.content.filter((block) => block.type === 'text').map((block) => block.text).join('');
+    if (!content.trim()) return { ok: false, detail: 'claude: empty answer' };
+    const { input_tokens: prompt_tokens, output_tokens: completion_tokens } = answer.usage;
+    return {
+      ok: true, content, model: answer.model,
+      usage: { prompt_tokens, completion_tokens, total_tokens: prompt_tokens + completion_tokens },
+    };
+  } catch (err) {
+    return { ok: false, detail: `claude: ${err.status ?? 'network'} ${String(err.message).slice(0, 300)}` };
+  }
+}
+
+/** Claude when the feature asks for it, else (or if it fails) the default provider. */
+async function answerWith(env, config, request) {
+  if (!config.model) return callDefault(env, config, request);
+  if (env.ANTHROPIC_API_KEY) {
+    const answer = await callClaude(env, config, request);
+    if (answer.ok || !env.AI_API_KEY) return answer;
+    console.warn('[ai] Claude failed, using the default provider', { model: config.model, detail: answer.detail });
+  }
+  // Not every OpenAI-compatible provider takes our schemas; the prompt describes the shape too.
+  const responseFormat = request.responseFormat?.type === 'json_schema' ? { type: 'json_object' } : request.responseFormat;
+  return callDefault(env, config, { ...request, responseFormat });
+}
+
+async function callDefault(env, config, { messages, responseFormat, maxTokens }) {
   const payload = {
-    model: config.model || env.AI_MODEL || DEFAULT_MODEL,
+    model: env.AI_MODEL || DEFAULT_MODEL,
     messages: messages.map(({ role, content }) => ({ role, content })),
     max_tokens: Math.min(maxTokens || config.maxTokens, config.maxTokens),
   };
@@ -121,12 +163,12 @@ export async function runAI(db, env, { userId, feature, messages, responseFormat
   const invalid = validate({ feature, messages, responseFormat });
   if (invalid) return invalid;
 
-  if (!env.AI_API_KEY) {
-    console.error('[ai] AI_API_KEY is not set');
+  const config = AI_FEATURES[feature];
+  if (!env.AI_API_KEY && !(config.model && env.ANTHROPIC_API_KEY)) {
+    console.error('[ai] no provider key is set');
     return { ok: false, status: 503, error: 'ai_unavailable' };
   }
 
-  const config = AI_FEATURES[feature];
   const spent = await consumeQuota(db, userId, 'ai_credits', config.credits);
   if (!spent.ok) {
     const { ok, status, ...details } = spent;
@@ -134,7 +176,7 @@ export async function runAI(db, env, { userId, feature, messages, responseFormat
   }
 
   const started = Date.now();
-  const answer = await callProvider(env, config, { messages, responseFormat, maxTokens });
+  const answer = await answerWith(env, config, { messages, responseFormat, maxTokens });
   if (!answer.ok) {
     await refundQuota(db, userId, 'ai_credits', config.credits);
     console.error('[ai] provider failed, credits refunded', { caller, userId, feature, detail: answer.detail });
