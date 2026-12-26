@@ -73,8 +73,7 @@
         },
         {
             slug: 'hz', name: 'Hz', description: 'Chromatic and string tuner',
-            // Legacy icon of its own; no Neo Brut one yet, so the Moshly one there.
-            status: 'live', iconAsset: '/assets/moshly-hz-legacy.svg', iconBrutal: '/assets/neo-brut-icons/moshly.png', url: 'https://hz.moshly.io',
+            status: 'live', iconAsset: '/assets/moshly-hz-legacy.svg', iconBrutal: '/assets/neo-brut-icons/hz.png', url: 'https://hz.moshly.io',
             // Signs in with MoshlyGate (browser-side SSO verify at /). The tuner needs the microphone.
             shell: true, entry: '/', permissions: ['microphone'],
             type: 'Free', categories: ['Music', 'Tour']
