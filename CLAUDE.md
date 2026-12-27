@@ -100,7 +100,7 @@ The rules live in `functions/api/_slots.js` and are enforced by the server; the 
 
 ## Is everything up?
 
-`workers/check-tools` is a Cloudflare cron Worker (every 30 minutes, deployed by hand, see its README). It emails the owner through Resend when a tool stops answering and when everything is back, and does not depend on moshly.io. `GET /api/health` checks D1 and KV. Add a new tool to `CHECKS` in its `src/index.js`. It sees a tool that is down, not single errors inside a tool.
+`workers/check-tools` is a Cloudflare cron Worker (every 30 minutes, deployed by hand, see its README). It emails the owner when a tool stops answering and when everything is back, through `POST /api/internal/alert` (own secret, KV `alertsecret:*`). While moshly.io itself is down no email leaves, unless the Worker has its own `RESEND_API_KEY`. `GET /api/health` checks D1 and KV. Add a new tool to `CHECKS` in its `src/index.js`. It sees a tool that is down, not single errors inside a tool.
 
 ## Homepage News
 
@@ -134,7 +134,7 @@ Apply a new migration to production **before** deploying code that reads its col
 - An app opens in the frame when its `moshly-apps.js` entry has `shell: true`; `origin` is its site when `url` is a page here, `entry` the path that takes the one-time `?token=` (none: no sign-in). Launcher and dashboard links go through `MoshlyApps.shellUrlFor()`.
 - Every app needs a Moshly login, free apps included. Apps without a server (FifthSense, Time, Tonic, Hz) redeem the one-time token in the browser (`MoshlyGate` from `emptytown/moshly-modules`, or Tonic's own `signInWithToken`), so their origin must be in `_cors.js` and their slug in `APP_TIERS`
 - Every framed app must send `Content-Security-Policy: frame-ancestors 'self' https://moshly.io` and use `MoshlyShell` from `emptytown/moshly-modules` (never navigate the frame to moshly.io). `_headers` allows `frame-src https://*.moshly.io`.
-- Messages accepted from the live apps only (own origin and window): `moshly:home`, `moshly:switcher`, `moshly:reauth`, `moshly:quota-changed`, `moshly:theme` (the bar takes the app's skin colours, remembered per app in `localStorage` `browshly-theme:<slug>`).
+- Messages accepted from the live apps only (own origin and window): `moshly:home`, `moshly:switcher`, `moshly:reauth`, `moshly:quota-changed`, `moshly:theme` (the bar takes the app's skin colours, remembered per app in `localStorage` `browshly-theme:<slug>` and dropped when the look changes). Shapes, font and icons follow the skin and theme chosen in Moshly (`MoshlyPrefs.local()`), never a fixed skin.
 - `permissions` on a catalog entry adds iframe features to that app's frame only (`MoshlyApps.framePermissions`, allowlist: `microphone`).
 
 ## Patch (match musicians and crew)
