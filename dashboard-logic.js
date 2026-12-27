@@ -239,8 +239,13 @@ async function fetchProjects() {
     }
 }
 
+/** The project's own image, or the icon of its type. */
+function projectPicture(project) {
+    return project.image ? `<img alt="" class="db-proj-pic" src="${escapeHtml(project.image)}">` : getProjectIcon(project.type);
+}
+
 function buildProjectBar(project) {
-    const icon = getProjectIcon(project.type);
+    const icon = projectPicture(project);
     const typeLabel = getProjectTypeLabel(project.type);
     const meta = [typeLabel, project.location].filter(Boolean).join(' · ');
     const safeId = escapeHtml(project.id);
@@ -307,7 +312,7 @@ function updateProjectsUI(projects) {
         } else {
             managerListEl.innerHTML = projects.map(p => `
                 <div class="db-manager-item">
-                    <div class="db-manager-item-icon">${getProjectIcon(p.type)}</div>
+                    <div class="db-manager-item-icon">${projectPicture(p)}</div>
                     <div class="db-manager-item-info">
                         <div class="db-manager-item-name">${escapeHtml(p.name)}</div>
                         <div class="db-manager-item-meta">${escapeHtml(getProjectTypeLabel(p.type))} · ${escapeHtml(p.location || 'No location')}</div>
@@ -405,7 +410,8 @@ async function submitCreateProject() {
                 notes,
                 team,
                 extraFields,
-                aiContextRules
+                aiContextRules,
+                image: _projectImageChange
             })
         });
 
@@ -414,7 +420,7 @@ async function submitCreateProject() {
             closeProjectModal();
             fetchProjects(); // Refresh the list
         } else {
-            alert(data.error || 'Failed to create project.');
+            alert(data.message || data.error || 'Failed to create project.');
         }
     } catch (err) {
         console.error('Project creation error:', err);
@@ -878,9 +884,7 @@ function updateSubscriptionUI(sub) {
     }
 }
 
-// The photo is kept in the account row, so it is stored small: 320 px square, cut from the middle.
-async function shrinkPhoto(file) {
-    const SIZE = 320;
+async function readPicture(file) {
     const img = new Image();
     // A data URL, not a blob: one, which the site's Content-Security-Policy refuses.
     img.src = await new Promise((resolve, reject) => {
@@ -890,18 +894,71 @@ async function shrinkPhoto(file) {
         reader.readAsDataURL(file);
     });
     await img.decode();
-    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    return img;
+}
+
+/** The picture as a square canvas, cut from the middle. */
+function squareCanvas(img, size, background) {
+    const w = img.naturalWidth || size, h = img.naturalHeight || size; // an SVG may have no size
+    const side = Math.min(w, h);
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = SIZE;
+    canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff'; // JPEG has no transparency
-    ctx.fillRect(0, 0, SIZE, SIZE);
-    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, SIZE, SIZE);
+    if (background) {
+        ctx.fillStyle = background;
+        ctx.fillRect(0, 0, size, size);
+    }
+    ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
+    return canvas;
+}
+
+// The photo is kept in the account row, so it is stored small: 320 px square.
+async function shrinkPhoto(file) {
+    const canvas = squareCanvas(await readPicture(file), 320, '#fff'); // JPEG has no transparency
     // The server takes up to 80,000 characters (functions/api/_avatar.js); only very busy pictures need more squeezing.
     const small = [0.8, 0.6, 0.4].map((q) => canvas.toDataURL('image/jpeg', q)).find((d) => d.length <= 80000);
     if (!small) throw new Error('Picture too large');
     return small;
 }
+
+// A project's image travels with every show loaded from it, so it is smaller: 128 px, 42,000 characters
+// at most (functions/api/_project-image.js). PNG keeps a logo's transparent background when it fits.
+async function shrinkProjectImage(file) {
+    const MAX = 42000;
+    const img = await readPicture(file);
+    if (file.type !== 'image/jpeg') {
+        const png = [128, 96].map((size) => squareCanvas(img, size).toDataURL('image/png')).find((d) => d.length <= MAX);
+        if (png) return png;
+    }
+    return squareCanvas(img, 128, '#fff').toDataURL('image/jpeg', 0.8);
+}
+
+// The image in the open project form. `undefined` when it wasn't changed, so saving leaves it alone.
+let _projectImageChange;
+
+function setProjectImage(image, changed = false) {
+    _projectImageChange = changed ? image : undefined;
+    const preview = document.getElementById('dbProjImagePreview');
+    if (!preview) return;
+    preview.style.backgroundImage = image ? `url("${image}")` : '';
+    preview.classList.toggle('has-image', !!image);
+    document.getElementById('dbProjImagePick').textContent = image ? 'Change' : 'Add image';
+    document.getElementById('dbProjImageRemove').hidden = !image;
+}
+window.setProjectImage = setProjectImage;
+
+async function handleProjectImageChange(input) {
+    const file = input.files[0];
+    input.value = ''; // so the same file can be chosen again
+    if (!file) return;
+    try {
+        setProjectImage(await shrinkProjectImage(file), true);
+    } catch (err) {
+        console.error('Project image read error:', err);
+        alert('We could not read that picture. Try a JPEG or PNG.');
+    }
+}
+window.handleProjectImageChange = handleProjectImageChange;
 
 async function handlePhotoFileChange(input) {
     const file = input.files[0];
@@ -1238,13 +1295,13 @@ async function submitEditProject(projectId) {
     try {
         const { ok, data } = await window.MoshlyAuth.authFetch(`/projects/${encodeURIComponent(projectId)}`, {
             method: 'PATCH',
-            body: JSON.stringify({ name, type, genre, location, description, notes, team, extraFields, aiContextRules })
+            body: JSON.stringify({ name, type, genre, location, description, notes, team, extraFields, aiContextRules, image: _projectImageChange })
         });
         if (ok) {
             closeProjectModal();
             fetchProjects();
         } else {
-            alert(data?.error || 'Failed to update project.');
+            alert(data?.message || data?.error || 'Failed to update project.');
         }
     } catch (err) {
         console.error('Edit project error:', err);

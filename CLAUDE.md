@@ -57,7 +57,7 @@ Browser → Cloudflare Pages (static site)
 **3. Internal API** (server-to-server from other Moshly apps)
 - Every route under `api/internal/` authenticates with `authenticateApp()` (`internal/_app-auth.js`), which accepts `Authorization: Bearer <secret>` where the secret is either a per-app secret in KV (`appsecret:<secret>` → app id, preferred) or `MOSHLY_INTERNAL_SECRET` (with `X-Moshly-App: <app id>`).
 - No user JWT involved — the caller passes the **Moshly** `userId` (from SSO verify)
-- Current internal endpoints: `peek/wipes`, `ai/chat`, `quota/balance`, `quota/consume`, `quota/refund`, `projects` (`GET` lists them; `PATCH { userId, projectId, team }` saves only a project's team)
+- Current internal endpoints: `peek/wipes`, `ai/chat`, `quota/balance`, `quota/consume`, `quota/refund`, `projects` (`GET` lists them; `PATCH { userId, projectId, team }` saves only a project's team), `library` (`GET ?userId=`: projects and shows for the window every tool loads from, without team or notes)
 - The old `ai-credits/*` addresses answer 410 JSON; any unknown `/api/*` answers 404 JSON (`api/[[path]].js`), never the home page
 - Quotas (AI credits, PDF exports, monthly reset, how apps must call them): see `AI-PDF-CSV-QUOTA.md`
 
@@ -65,7 +65,7 @@ Browser → Cloudflare Pages (static site)
 - Apps: `POST /api/internal/ai/chat` (app secret) via the shared `MoshlyAI` client from moshly-modules. iOS/web: `POST /api/ai/chat` with the user's access token.
 - Credits per feature in `AI_FEATURES` (`<app>.<action>`); unknown features are refused. Spends before the call, refunds if the provider fails.
 
-**5. Projects and shows** belong to Moshly, not to a tool, and every tool loads them in the same window (`MoshlyLoad` from `emptytown/moshly-modules`). Projects are in D1; shows are in the shared Supabase database (schema `core`), read by `_shows.js` through the Edge Function `moshly-shows` (`supabase/functions/`, deployed by hand with `verify_jwt` off) with a one-minute RS256 token checked against `GET /api/auth/jwks`. Brain gets both from `GET /api/brain/projects`: what it loads goes to the AI, so the team's names and fees are left out there.
+**5. Projects and shows** belong to Moshly, not to a tool, and every tool loads them in the same window (`MoshlyLoad` from `emptytown/moshly-modules`). Projects are in D1; shows are in the shared Supabase database (schema `core`), read by `_shows.js` through the Edge Function `moshly-shows` (`supabase/functions/`, deployed by hand with `verify_jwt` off) with a one-minute RS256 token checked against `GET /api/auth/jwks`. Tools with a server get both from `GET /api/internal/library`; Brain from `GET /api/brain/projects`: what it loads goes to the AI, so the team's names and fees are left out there.
 
 **Rule:** `_middleware_auth.js` verifyJWT expects an RS256 token issued by this app. Never pass SSO UUIDs, HS256 tokens from other apps, or internal secrets to user-facing endpoints — they will always return 401.
 
@@ -91,6 +91,7 @@ The rules live in `functions/api/_slots.js` and are enforced by the server; the 
 - After a downgrade, only the oldest connected apps that fit in the plan open. The others stay connected but closed.
 - Peek slot (`POST` / `DELETE /api/peek`, table `app_peeks`): one paid app at a time for 24 hours, on any plan, once per app and cycle. The plan's own quotas still apply. `sso/verify` returns `peekEndsAt` (ms): the app must end its session then.
 - When a peek ends, what was made in it is wiped, unless the app was connected to a paid slot first. Days is wiped by the hub; other apps read `GET /api/internal/peek/wipes`, delete what that user created from `dataSince` on (never projects or events shared between apps) and confirm with `POST { id }`.
+- A project can have an image (`project_images`, 128 px square, 42,000 characters at most, rules in `functions/api/_project-image.js`). It comes in `GET /api/projects` and `GET /api/internal/library`, and is only written when `image` is in the request. The table is created with the first image; until then reading gives no images.
 - Projects per plan (`projectsLimit`) are enforced in `POST /api/projects`.
 - Tests: `npm run test:slots`.
 

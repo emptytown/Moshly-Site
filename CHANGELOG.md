@@ -4,6 +4,11 @@
 - **Tools** in `/admin`: opens Moshly and every tool when the page loads and says which are up or down, plus the last alert emailed (`GET /api/admin/tools`, same list as `workers/check-tools`).
 - **Patch reports** in `/admin`: open reports with Hide profile and Dismiss, and the hidden profiles with Show again.
 
+## 2026-12-27 (projects and shows for every tool, project image)
+- **Projects and shows**: `GET /api/internal/library` gives a tool's server the user's projects and shows for the common loading window.
+- **Project image**: a project can have a logo or photo, added in the Account's project form. Tools get it with the project, and Run puts it on the show. Its table is created with the first image.
+- `CACHE_VERSION` `v61`.
+
 ## 2026-12-27 (bottom menus at the bottom on the iPhone)
 - **Tools in the installed app** (`/app`): iOS left the page about 59px short of the screen, so every tool's bottom menu sat too high with an empty band below. The page now asks for the whole screen (`100vh` when installed), which makes iOS give it.
 - `CACHE_VERSION` `v60`.
