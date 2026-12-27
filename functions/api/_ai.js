@@ -35,6 +35,8 @@ export const AI_FEATURES = {
   'rank.competitors_compare': { credits: 8,  maxTokens: 8192 },
   'rank.assistant_chat':      { credits: 2,  maxTokens: 4096 },
   'brain.turn':               { credits: 1,  maxTokens: 2048, model: HAIKU, effort: 'low' }, // one person speaks: about 90 words, plus the model's thinking
+  'brain.questions':          { credits: 2,  maxTokens: 2048, model: HAIKU, effort: 'low' }, // one question from each person, before the debate
+  'brain.plan':               { credits: 3,  maxTokens: 6144, model: HAIKU, effort: 'medium' }, // the final plan
   'brain.summary':            { credits: 2,  maxTokens: 4096, model: HAIKU, effort: 'medium' }, // the three directions
 };
 
