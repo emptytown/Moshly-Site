@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 (the tool bar follows Legacy)
+- **Bar above the tools** (`/app`): it always used the Neo Brut shapes, font and icons, even with Legacy chosen. The bar, the tool menu and the notifications panel now follow the skin and theme chosen in Moshly, also when they change inside a tool.
+- `CACHE_VERSION` `v59`.
+
 ## 2026-12-25 (alerts that run by themselves)
 - **Alerts**: the check that Moshly and the tools are up moves from a scheduled GitHub Action, which GitHub never started, to the Cloudflare cron Worker `workers/check-tools`. It sends an email instead of opening an issue.
 
