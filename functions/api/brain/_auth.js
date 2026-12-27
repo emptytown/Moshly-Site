@@ -15,3 +15,24 @@ export function isBrainOrigin(request) {
 export function brainCorsOrigin(request) {
   return isBrainOrigin(request) ? request.headers.get('Origin') : BRAIN_ORIGIN;
 }
+
+export function brainRespond(request, status, body, headers = {}) {
+  return new Response(body === null ? null : JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': brainCorsOrigin(request),
+      Vary: 'Origin',
+      ...headers,
+    },
+  });
+}
+
+export function brainPreflight(request) {
+  return brainRespond(request, 204, null, {
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Max-Age': '86400',
+  });
+}

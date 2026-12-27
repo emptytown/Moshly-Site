@@ -1,52 +1,37 @@
 // AI for Brain, paid with the user's own credits. See _ai.js for the prices.
-//   GET  /api/brain/ask → { credits: { remaining, limit, resetsAt }, costs: { turn, summary } }
-//   POST /api/brain/ask { action: "turn" | "summary", system, prompt } → { text, credits }
+//   GET  /api/brain/ask → { credits, pdf: { remaining, limit, resetsAt }, costs: { turn, summary, questions, plan } }
+//   POST /api/brain/ask { action: "turn" | "summary" | "questions" | "plan", system, prompt } → { text, credits }
 // Auth: `Authorization: Bearer <app token>` (see _auth.js).
 import { applyRateLimit } from '../_rate-limit';
 import { appTokenUserId } from '../_app-token';
 import { AI_FEATURES, runAI } from '../_ai';
 import { loadSubscriptionForUser, quotaDb, quotaSnapshot } from '../_quota';
-import { BRAIN_AUDIENCE, brainCorsOrigin } from './_auth';
+import { BRAIN_AUDIENCE, brainPreflight, brainRespond as respond } from './_auth';
 
-const FEATURES = { turn: 'brain.turn', summary: 'brain.summary' };
+const FEATURES = { turn: 'brain.turn', summary: 'brain.summary', questions: 'brain.questions', plan: 'brain.plan' };
 // A debate only grows so far; this keeps one call close to what its credits pay for.
 const MAX_CHARS = 60_000;
 
 const text = { type: 'string' };
 const object = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
-const DIRECTIONS = {
-  type: 'json_schema',
-  json_schema: {
-    name: 'directions',
-    strict: true,
-    schema: object({
-      directions: { type: 'array', items: object({ title: text, summary: text, firstStep: text, votes: { type: 'array', items: text } }) },
-    }),
-  },
+const list = (items) => ({ type: 'array', items });
+const format = (name, properties) => ({ type: 'json_schema', json_schema: { name, strict: true, schema: object(properties) } });
+const FORMATS = {
+  summary: format('directions', { directions: list(object({ title: text, summary: text, firstStep: text, votes: list(text) })) }),
+  questions: format('questions', { questions: list(object({ agentId: text, question: text })) }),
+  plan: format('plan', {
+    title: text,
+    headings: object({ conclusions: text, actions: text, risks: text, open: text }),
+    conclusions: list(text),
+    actions: list(object({ what: text, who: text, when: text })),
+    risks: list(text),
+    open: list(text),
+  }),
 };
-
-function respond(request, status, body, headers = {}) {
-  return new Response(body === null ? null : JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json',
-      'Cache-Control': 'no-store',
-      'Access-Control-Allow-Origin': brainCorsOrigin(request),
-      Vary: 'Origin',
-      ...headers,
-    },
-  });
-}
 
 const credits = ({ remaining, limit, resetsAt }) => ({ remaining, limit, resetsAt });
 
-export async function onRequestOptions({ request }) {
-  return respond(request, 204, null, {
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-    'Access-Control-Max-Age': '86400',
-  });
-}
+export const onRequestOptions = ({ request }) => brainPreflight(request);
 
 export async function onRequestGet({ request, env }) {
   const userId = await appTokenUserId(request, env, BRAIN_AUDIENCE);
@@ -56,6 +41,7 @@ export async function onRequestGet({ request, env }) {
     if (!subscription) return respond(request, 404, { error: 'no_subscription' });
     return respond(request, 200, {
       credits: credits(quotaSnapshot(subscription, 'ai_credits')),
+      pdf: credits(quotaSnapshot(subscription, 'pdf_exports')),
       costs: Object.fromEntries(Object.entries(FEATURES).map(([action, name]) => [action, AI_FEATURES[name].credits])),
     });
   } catch (error) {
@@ -82,7 +68,7 @@ export async function onRequestPost({ request, env }) {
       userId,
       feature: FEATURES[action],
       messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
-      responseFormat: action === 'summary' ? DIRECTIONS : undefined,
+      responseFormat: FORMATS[action],
       caller: 'brain',
     });
     if (!answer.ok) {
