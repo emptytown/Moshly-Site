@@ -1071,6 +1071,15 @@
       line-height: 1.45;
       margin-bottom: 8px;
     }
+    .db-proj-image { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+    .db-proj-image-preview {
+      width: 64px; height: 64px; flex-shrink: 0; border-radius: var(--radius-md);
+      border: 1px dashed var(--color-border-strong); background: center / cover no-repeat;
+    }
+    .db-proj-image-preview.has-image { border-style: solid; }
+    .db-proj-image-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .db-proj-image-actions [hidden] { display: none; }
+    .db-proj-pic { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
     .db-proj-extra-note {
       font-size: 11px;
       color: var(--color-text-tertiary);

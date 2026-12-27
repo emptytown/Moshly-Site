@@ -100,6 +100,12 @@ export const projects = sqliteTable('projects', {
   ownerIdIdx: index('projects_owner_id_idx').on(table.ownerId),
 }));
 
+// One small picture per project (functions/api/_project-image.js)
+export const projectImages = sqliteTable('project_images', {
+  projectId: text('project_id').primaryKey().references(() => projects.id, { onDelete: 'cascade' }),
+  image: text('image').notNull(), // data URL
+});
+
 // --- TASKS (for moshly-days) ---
 export const tasks = sqliteTable('tasks', {
   id: text('id').primaryKey(),
