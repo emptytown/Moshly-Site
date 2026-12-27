@@ -40,6 +40,14 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; overflow: hidden; }
+    /* Installed on an iPhone, iOS opens the page short of the screen by the status bar's height
+       and only grows it when the document asks for the whole screen. The body is fixed, so it
+       asks for nothing: without this every tool's bottom menu floats ~59px too high. */
+    @supports (-webkit-touch-callout: none) {
+      @media (display-mode: standalone), (display-mode: fullscreen) {
+        html { height: 100vh; }
+      }
+    }
     body {
       /* Pin the frame to all four screen edges. In an installed iOS PWA with the
          black-translucent status bar, height: 100% comes out shorter than the screen by
