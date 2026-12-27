@@ -1,7 +1,10 @@
 // POST /api/internal/alert { subject, text } — emails the owner that something is down or back.
 // Only for the check in workers/check-tools. Its secret works here and nowhere else: KV key
 // `alertsecret:<secret>` holds the one address the alerts go to.
+// The last alert sent is kept for the Admin page (GET /api/admin/tools).
 import { unauthorizedResponse, jsonResponse } from './_app-auth';
+
+export const LAST_ALERT_KEY = 'tools:last-alert';
 
 export async function onRequestPost({ request, env }) {
   const secret = (request.headers.get('Authorization') || '').replace(/^Bearer /, '').trim();
@@ -22,5 +25,8 @@ export async function onRequestPost({ request, env }) {
     console.error('Alert email failed', res?.status);
     return jsonResponse({ error: 'email_failed' }, 502);
   }
+  // The email is what matters: a failed write here must not make the check send it again.
+  await env.AUTH_KV.put(LAST_ALERT_KEY, JSON.stringify({ subject, text, at: new Date().toISOString() }))
+    .catch((err) => console.error('Last alert not saved', err));
   return jsonResponse({ ok: true });
 }

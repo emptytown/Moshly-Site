@@ -19,19 +19,25 @@ export const CHECKS = [
 
 const STATE_KEY = 'down';
 
+// One try: null when the tool answers, or what is wrong. Also used by /api/admin/tools.
+export async function probe(url, expected) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(40_000) });
+    const body = await res.text();
+    if (res.status === 200 && body.toLowerCase().includes(expected.toLowerCase())) return null;
+    return res.status === 200 ? 'unexpected answer' : `code ${res.status}`;
+  } catch {
+    return 'no answer';
+  }
+}
+
 // Returns null when the tool answers, or a line that says what is wrong.
 // The servers sleep when nobody uses them: give them time, and three chances.
 async function check([name, url, expected], retryWait) {
   let problem;
   for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(40_000) });
-      const body = await res.text();
-      if (res.status === 200 && body.toLowerCase().includes(expected.toLowerCase())) return null;
-      problem = res.status === 200 ? 'unexpected answer' : `code ${res.status}`;
-    } catch {
-      problem = 'no answer';
-    }
+    problem = await probe(url, expected);
+    if (!problem) return null;
     if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, retryWait));
   }
   return { name, line: `${name} (${url}): ${problem}` };

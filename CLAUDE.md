@@ -100,7 +100,7 @@ The rules live in `functions/api/_slots.js` and are enforced by the server; the 
 
 ## Is everything up?
 
-`workers/check-tools` is a Cloudflare cron Worker (every 30 minutes, deployed by hand, see its README). It emails the owner when a tool stops answering and when everything is back, through `POST /api/internal/alert` (own secret, KV `alertsecret:*`). While moshly.io itself is down no email leaves, unless the Worker has its own `RESEND_API_KEY`. `GET /api/health` checks D1 and KV. Add a new tool to `CHECKS` in its `src/index.js`. It sees a tool that is down, not single errors inside a tool.
+`workers/check-tools` is a Cloudflare cron Worker (every 30 minutes, deployed by hand, see its README). It emails the owner when a tool stops answering and when everything is back, through `POST /api/internal/alert` (own secret, KV `alertsecret:*`). While moshly.io itself is down no email leaves, unless the Worker has its own `RESEND_API_KEY`. `GET /api/health` checks D1 and KV. Add a new tool to `CHECKS` in its `src/index.js`. It sees a tool that is down, not single errors inside a tool. The Admin page checks the same `CHECKS` when it is opened (`GET /api/admin/tools`) and shows the last alert (KV `tools:last-alert`).
 
 ## Homepage News
 

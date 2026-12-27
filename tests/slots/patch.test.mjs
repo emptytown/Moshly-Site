@@ -97,6 +97,21 @@ test('deleting and creating the profile again does not undo an admin hiding it',
   assert.equal((await save('rui', ['drummer'], ['band'])).data.profile.hidden, false);
 });
 
+test('admin sees the reports and the hidden profiles, and shows one again without its report', async () => {
+  await both();
+  sqlite.exec("INSERT INTO patch_reports (reporter_id, target_id, reason) VALUES ('ana', 'rui', 'Spam')");
+  assert.equal((await call(P.reports.onRequestGet, 'ana')).status, 403);
+  let { data } = await call(P.reports.onRequestGet, 'god');
+  assert.deepEqual([data.reports.length, data.reports[0].reason, data.hidden.length], [1, 'Spam', 0]);
+  await call(P.reports.onRequestPost, 'god', { id: 1, action: 'hide' });
+  await call(P.profile.onRequestDelete, 'ana', undefined, 'DELETE'); // takes the report with it
+  ({ data } = await call(P.reports.onRequestGet, 'god'));
+  assert.deepEqual([data.reports.length, data.hidden.map((p) => p.id)], [0, ['rui']]);
+  assert.equal((await call(P.reports.onRequestPost, 'ana', { targetId: 'rui', action: 'unhide' })).status, 403);
+  await call(P.reports.onRequestPost, 'god', { targetId: 'rui', action: 'unhide' });
+  assert.equal((await call(P.reports.onRequestGet, 'god')).data.hidden.length, 0);
+});
+
 test('quick swipes are saved when KV refuses a second write in the same second', async () => {
   await both();
   env.AUTH_KV.put = async () => { throw new Error('KV PUT failed: 429 Too Many Requests'); };

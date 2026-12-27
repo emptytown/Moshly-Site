@@ -37,6 +37,18 @@
     .adm-stat strong { display: block; font-size: 34px; font-weight: var(--nb-font-weight-display); letter-spacing: -.03em; line-height: 1; }
     .adm-stat span { display: block; margin-top: 8px; color: var(--nb-muted); font-size: 13px; font-weight: 600; }
 
+    /* Tools up or down, Patch reports */
+    .adm-tools { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    .adm-tool { padding: 12px 14px; background: var(--nb-card); border: var(--nb-border-width) solid var(--nb-line); border-radius: var(--nb-radius-control); }
+    .adm-tool b { display: block; font-weight: 700; }
+    .adm-tool span { font-size: 13px; color: var(--nb-muted); }
+    .adm-tool--down { border-color: var(--nb-red); }
+    .adm-note { margin-top: 12px; color: var(--nb-muted); font-size: 14px; }
+    .adm-report { padding: 16px 18px; background: var(--nb-card); border: var(--nb-border-width) solid var(--nb-line); border-radius: var(--nb-radius-control); display: grid; gap: 10px; }
+    .adm-report p { overflow-wrap: anywhere; }
+    .adm-report small { color: var(--nb-muted); font-size: 13px; }
+    .adm-sub { margin: 22px 0 10px; font-size: 15px; font-weight: 800; }
+
     /* Toolbar */
     .adm-toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
     .adm-toolbar .input { max-width: 340px; }
@@ -59,6 +71,7 @@
     .adm-plan--paid { background: var(--nb-lime); color: var(--nb-on); border-color: transparent; }
     .adm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--nb-line-strong); margin-right: 6px; vertical-align: middle; }
     .adm-dot--ok { background: var(--nb-lime); }
+    .adm-dot--down { background: var(--nb-red); }
     .adm-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; color: var(--nb-muted); font-size: 14px; flex-wrap: wrap; }
     .adm-empty { padding: 28px; text-align: center; color: var(--nb-muted); }
 
@@ -129,6 +142,27 @@
       <ul class="adm-stats" id="stats">
         <li class="adm-stat card"><strong>…</strong><span>Accounts</span></li>
       </ul>
+    </section>
+
+    <section aria-labelledby="tools-title">
+      <div class="adm-head">
+        <h2 class="adm-h2 display" id="tools-title">Tools</h2>
+        <button class="btn btn--sm" type="button" id="checkTools">Check again</button>
+      </div>
+      <ul class="adm-tools" id="tools"></ul>
+      <p class="adm-note" id="toolsNote" role="status"></p>
+    </section>
+
+    <section aria-labelledby="reports-title">
+      <div class="adm-head">
+        <h2 class="adm-h2 display" id="reports-title">Patch reports</h2>
+        <p>A hidden profile is not shown to anyone in Patch.</p>
+      </div>
+      <ul class="adm-list" id="reports"><li class="adm-empty">Loading reports…</li></ul>
+      <div id="hiddenBox" hidden>
+        <h3 class="adm-sub">Hidden profiles</h3>
+        <ul class="adm-list" id="hiddenProfiles"></ul>
+      </div>
     </section>
 
     <section aria-labelledby="users-title">
@@ -234,6 +268,8 @@
       return node;
     }
     const fmtDate = (iso) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+    const fmtDateTime = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const utc = (sqlDate) => sqlDate.replace(' ', 'T') + 'Z'; // D1 writes "2026-12-27 15:50:00", in UTC
     const planBadge = (plan) => el('span', { class: 'adm-plan' + (plan !== 'free' ? ' adm-plan--paid' : '') }, PLAN_NAMES[plan] || plan);
 
     let toastTimer;
@@ -259,6 +295,65 @@
         [data.signupsLast30Days, 'Sign-ups, last 30 days'],
       ];
       box.replaceChildren(...tiles.map(([n, label]) => el('li', { class: 'adm-stat card' }, el('strong', {}, n ?? 0), el('span', {}, label))));
+    }
+
+    // ── Tools: up or down, asked now ──────────────────────
+    async function loadTools() {
+      const button = document.getElementById('checkTools');
+      const box = document.getElementById('tools');
+      const note = document.getElementById('toolsNote');
+      button.disabled = true;
+      try {
+        const { ok, data } = await api('/admin/tools');
+        if (!ok) { box.replaceChildren(); note.textContent = data?.message || 'Could not load the tools.'; return; }
+        note.textContent = 'Checking… a server that is asleep takes a few seconds.';
+        const tiles = data.tools.map(name => el('li', { class: 'adm-tool' }, el('b', {}, name), el('span', {}, 'Checking…')));
+        box.replaceChildren(...tiles);
+        const results = await Promise.all(data.tools.map(async (name, i) => {
+          const res = await api('/admin/tools?' + new URLSearchParams({ name })).catch(() => ({ ok: false }));
+          const state = !res.ok ? 'unknown' : res.data.problem ? 'down' : 'up';
+          const text = { unknown: 'Could not check', down: 'Down: ' + res.data?.problem, up: 'Up' }[state];
+          tiles[i].classList.toggle('adm-tool--down', state === 'down');
+          tiles[i].lastChild.replaceChildren(el('span', { class: 'adm-dot' + ({ up: ' adm-dot--ok', down: ' adm-dot--down' }[state] || '') }), text);
+          return state;
+        }));
+        const count = (state) => results.filter(r => r === state).length;
+        const summary = count('down') ? `${count('down')} down.` : count('unknown') ? `${count('unknown')} could not be checked.` : 'Everything answers.';
+        const last = data.lastAlert;
+        note.textContent = summary + (last ? ` Last alert, ${fmtDateTime(last.at)}: ${last.subject}` : '');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    // ── Patch reports ─────────────────────────────────────
+    async function loadReports() {
+      const list = document.getElementById('reports');
+      const { ok, data } = await api('/admin/patch-reports');
+      if (!ok) { list.replaceChildren(el('li', { class: 'adm-empty' }, data?.message || 'Could not load reports.')); return; }
+
+      const act = (label, body, done, danger) => el('button', { class: 'btn btn--sm' + (danger ? ' btn--danger' : ''), type: 'button', onclick: async (e) => {
+        const buttons = e.currentTarget.parentNode.querySelectorAll('button');
+        buttons.forEach(b => { b.disabled = true; });
+        const res = await api('/admin/patch-reports', { method: 'POST', body: JSON.stringify(body) }).catch(() => ({ ok: false }));
+        toast(res.ok ? done : (res.data?.message || 'That did not work. Try again.'));
+        if (res.ok) loadReports(); else buttons.forEach(b => { b.disabled = false; });
+      } }, label);
+
+      list.replaceChildren(...(data.reports.length ? data.reports.map(r => el('li', { class: 'adm-report' },
+        el('div', { class: 'adm-who' }, el('b', {}, r.target_name || '(Patch profile deleted)'), el('span', {}, r.target_email)),
+        el('p', {}, r.reason || 'No reason given.'),
+        r.target_bio ? el('small', {}, 'Their bio: ' + r.target_bio) : null,
+        el('small', {}, `Reported by ${r.reporter_email}, ${fmtDate(utc(r.created_at))}`),
+        el('div', { class: 'adm-inline' },
+          r.target_name && !r.target_hidden ? act('Hide profile', { id: r.id, action: 'hide' }, 'Profile hidden.', true) : null,
+          act('Dismiss report', { id: r.id, action: 'dismiss' }, 'Report dismissed.')),
+      )) : [el('li', { class: 'adm-empty' }, 'No open reports.')]));
+
+      document.getElementById('hiddenBox').hidden = !data.hidden.length;
+      document.getElementById('hiddenProfiles').replaceChildren(...data.hidden.map(p => el('li', { class: 'adm-report' },
+        el('div', { class: 'adm-who' }, el('b', {}, p.name), el('span', {}, p.email)),
+        el('div', { class: 'adm-inline' }, act('Show again', { targetId: p.id, action: 'unhide' }, 'Profile is back in Patch.')))));
     }
 
     // ── Users ─────────────────────────────────────────────
@@ -422,6 +517,7 @@
     });
 
     // ── Wiring ────────────────────────────────────────────
+    document.getElementById('checkTools').addEventListener('click', loadTools);
     let searchTimer;
     document.getElementById('search').addEventListener('input', (e) => {
       clearTimeout(searchTimer);
@@ -439,6 +535,8 @@
       if (!user) return;
       document.body.classList.remove('adm-locked');
       loadStats();
+      loadTools();
+      loadReports();
       loadUsers();
       loadCodes();
     })();

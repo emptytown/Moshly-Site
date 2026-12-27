@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 (Admin: tools and Patch reports)
+- **Tools** in `/admin`: opens Moshly and every tool when the page loads and says which are up or down, plus the last alert emailed (`GET /api/admin/tools`, same list as `workers/check-tools`).
+- **Patch reports** in `/admin`: open reports with Hide profile and Dismiss, and the hidden profiles with Show again.
+
 ## 2026-12-27 (bottom menus at the bottom on the iPhone)
 - **Tools in the installed app** (`/app`): iOS left the page about 59px short of the screen, so every tool's bottom menu sat too high with an empty band below. The page now asks for the whole screen (`100vh` when installed), which makes iOS give it.
 - `CACHE_VERSION` `v60`.
