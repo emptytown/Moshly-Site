@@ -33,6 +33,7 @@
         {
             slug: 'rank', name: 'Rank', description: 'SEO visibility tool for independent artists',
             status: 'live', iconAsset: '/assets/moshly-rank-logo-svg.svg', iconBrutal: '/assets/neo-brut-icons/rank.png', url: 'https://rank.moshly.io',
+            shell: true, entry: '/auth/callback',
             type: 'Plan app', categories: ['Business']
         },
         {
