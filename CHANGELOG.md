@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 (bottom menus at the bottom on the iPhone)
+- **Tools in the installed app** (`/app`): iOS left the page about 59px short of the screen, so every tool's bottom menu sat too high with an empty band below. The page now asks for the whole screen (`100vh` when installed), which makes iOS give it.
+- `CACHE_VERSION` `v60`.
+
 ## 2026-12-27 (alerts sent by the site)
 - **Alerts**: `workers/check-tools` sends its emails through `POST /api/internal/alert`, with the site's Resend key. A tool that is down is reported; moshly.io itself being down is not, until the Worker has its own key.
 
