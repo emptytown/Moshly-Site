@@ -1,13 +1,14 @@
 // What every tool can load: the user's projects and their shows, for the common window
 // (MoshlyLoad in emptytown/moshly-modules). Read only; the tool keeps its own copy.
 //   GET /api/internal/library?userId=<Moshly user id>
-//   → { projects: [{ id, name, type, genre, location, description, website }], shows: [...] | null }
+//   → { projects: [{ id, name, type, genre, location, description, website, image }], shows: [...] | null }
 // `shows` is null when they can't be read right now. The answer goes to the tool's browser, so the
 // team (names and fees) and the notes stay out; Quote reads the team from ./projects.
 import { drizzle } from 'drizzle-orm/d1';
 import { eq } from 'drizzle-orm';
 import * as schema from '../../db/schema';
 import { userShows } from '../_shows';
+import { projectImages } from '../_project-image';
 import { authenticateApp, unauthorizedResponse, jsonResponse } from './_app-auth';
 
 /** The first web address among the project's own fields ("Website: https://..."), or "". */
@@ -27,8 +28,9 @@ export async function onRequestGet({ request, env }) {
   if (!userId) return jsonResponse({ error: 'invalid_user_id' }, 400);
 
   try {
-    const [projects, shows] = await Promise.all([
-      drizzle(env.MOSHLY_DB).select({
+    const db = drizzle(env.MOSHLY_DB);
+    const [projects, images, shows] = await Promise.all([
+      db.select({
         id: schema.projects.id,
         name: schema.projects.name,
         type: schema.projects.type,
@@ -37,6 +39,7 @@ export async function onRequestGet({ request, env }) {
         description: schema.projects.description,
         extraFields: schema.projects.extraFields,
       }).from(schema.projects).where(eq(schema.projects.ownerId, userId)).all(),
+      projectImages(db, userId),
       userShows(env, userId).catch((error) => {
         console.error('[internal/library] shows not read', { userId, app: caller.appId, error: error.message });
         return null;
@@ -45,6 +48,7 @@ export async function onRequestGet({ request, env }) {
     return jsonResponse({
       projects: projects.map(({ extraFields, ...p }) => ({
         ...p, genre: p.genre || '', location: p.location || '', description: p.description || '', website: websiteOf(extraFields),
+        image: images.get(p.id) || '',
       })),
       shows,
     });

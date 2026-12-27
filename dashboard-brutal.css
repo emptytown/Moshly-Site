@@ -473,6 +473,8 @@ html.skin-brutal :is(.db-proj-row-icon, .db-proj-icon, .db-proj-mgr-icon, .db-pr
   background: var(--nb-yellow); color: var(--nb-on);
 }
 html.skin-brutal :is(.db-proj-row-icon, .db-proj-icon, .db-proj-mgr-icon) svg { color: var(--nb-on); stroke: var(--nb-on); }
+html.skin-brutal .db-proj-image-preview { border: var(--nb-bw) dashed var(--nb-line); border-radius: var(--nb-radius); }
+html.skin-brutal .db-proj-image-preview.has-image { border-style: solid; }
 /* project types: the bare line icon, no tile (a tile would look like a button) */
 html.skin-brutal .db-proj-bar .db-proj-icon { background: none; border-color: transparent; }
 html.skin-brutal .db-proj-bar .db-proj-icon .db-type-svg { width: 18px; height: 18px; color: var(--nb-ink); stroke: currentColor; }

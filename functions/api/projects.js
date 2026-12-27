@@ -5,6 +5,7 @@ import { eq, count } from 'drizzle-orm';
 import { corsOptionsResponse } from './_cors';
 import { settleSubscription } from './_subscription';
 import { projectSlots } from './_plans';
+import { cleanProjectImage, projectImages, saveProjectImage } from './_project-image';
 
 function tryParseJSON(value, fallback) {
   if (!value) return fallback;
@@ -34,6 +35,14 @@ export async function onRequestPost({ request, env }) {
         error: 'missing_fields',
         message: 'Name and Type are required' 
       }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    const image = body.image === undefined ? undefined : cleanProjectImage(body.image);
+    if (image === null) {
+      return new Response(JSON.stringify({ error: 'invalid_image', message: 'That image is too large or not a picture we can use.' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' }
       });
@@ -76,7 +85,7 @@ export async function onRequestPost({ request, env }) {
 
     const projectId = crypto.randomUUID();
     
-    await db.insert(schema.projects).values({
+    const insert = db.insert(schema.projects).values({
       id: projectId,
       workspaceId: workspace.id,
       ownerId: payload.userId,
@@ -89,7 +98,8 @@ export async function onRequestPost({ request, env }) {
       aiContextRules: aiContextRules ? JSON.stringify(aiContextRules) : null,
       extraFields: extraFields ? JSON.stringify(extraFields) : null,
       team: team ? JSON.stringify(team) : null,
-    }).run();
+    });
+    await db.batch(image ? [insert, saveProjectImage(db, projectId, image)] : [insert]);
 
     return new Response(JSON.stringify({ success: true, project: { id: projectId, name } }), {
       status: 201,
@@ -123,16 +133,17 @@ export async function onRequestGet({ request, env }) {
   const db = drizzle(env.MOSHLY_DB);
 
   try {
-    const results = await db.select()
-      .from(schema.projects)
-      .where(eq(schema.projects.ownerId, payload.userId))
-      .all();
+    const [results, images] = await Promise.all([
+      db.select().from(schema.projects).where(eq(schema.projects.ownerId, payload.userId)).all(),
+      projectImages(db, payload.userId),
+    ]);
 
     const projects = results.map(p => ({
       ...p,
       team:           tryParseJSON(p.team, []),
       extraFields:    tryParseJSON(p.extraFields, []),
       aiContextRules: tryParseJSON(p.aiContextRules, []),
+      image:          images.get(p.id) || '',
     }));
 
     return new Response(JSON.stringify({ success: true, projects }), {

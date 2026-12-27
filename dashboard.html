@@ -32,7 +32,7 @@
     </script>
     <link href="/style.css" rel="stylesheet"/>
     <link href="/dashboard.css" rel="stylesheet"/>
-    <link href="/dashboard-brutal.css?v=45" rel="stylesheet"/>
+    <link href="/dashboard-brutal.css?v=46" rel="stylesheet"/>
     <link href="/dashboard-tour.css?v=38" rel="stylesheet"/>
     <link href="/tokens/moshly.css?v=1" rel="stylesheet"/>
     <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet"/>
@@ -613,6 +613,19 @@
                     <label for="dbProjName">Project Name</label>
                     <input autocomplete="off" class="db-proj-input" id="dbProjName" maxlength="60"
                            placeholder="e.g. Arctic Monkeys" type="text"/>
+                </div>
+                <div class="db-proj-field">
+                    <label id="dbProjImageLabel">Image <span class="optional">(optional)</span></label>
+                    <div class="db-proj-image">
+                        <div aria-hidden="true" class="db-proj-image-preview" id="dbProjImagePreview"></div>
+                        <div class="db-proj-image-actions">
+                            <button aria-describedby="dbProjImageLabel" class="db-proj-inline-btn" id="dbProjImagePick" onclick="document.getElementById('dbProjImageFile').click()" type="button">Add image</button>
+                            <button class="db-proj-inline-btn" hidden id="dbProjImageRemove" onclick="setProjectImage('', true)" type="button">Remove</button>
+                        </div>
+                        <input accept="image/*" hidden id="dbProjImageFile" onchange="handleProjectImageChange(this)" type="file"/>
+                    </div>
+                    <div class="db-proj-extra-note">Logo or photo, best as a square. Run puts it on the show when you load
+                        this project.</div>
                 </div>
                 <div class="db-proj-field">
                     <label id="dbProjTypeLabel">Type</label>

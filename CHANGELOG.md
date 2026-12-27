@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27 (projects and shows for every tool, project image)
+- **Projects and shows**: `GET /api/internal/library` gives a tool's server the user's projects and shows for the common loading window.
+- **Project image**: a project can have a logo or photo, added in the Account's project form. Tools get it with the project, and Run puts it on the show. Needs migration `0010_project_images.sql`.
+- `CACHE_VERSION` `v61`.
+
 ## 2026-12-27 (bottom menus at the bottom on the iPhone)
 - **Tools in the installed app** (`/app`): iOS left the page about 59px short of the screen, so every tool's bottom menu sat too high with an empty band below. The page now asks for the whole screen (`100vh` when installed), which makes iOS give it.
 - `CACHE_VERSION` `v60`.

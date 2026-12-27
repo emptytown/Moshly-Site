@@ -17,6 +17,7 @@ sqlite.exec(`CREATE TABLE projects (id TEXT, owner_id TEXT, name TEXT, type TEXT
   INSERT INTO projects VALUES
     ('p1', 'ana', 'Os Barcos', 'band', 'Folk', NULL, NULL, 'private', '[{"active":true,"key":"Website","value":"https://osbarcos.pt"}]', '[{"name":"Rita","fee":"500"}]'),
     ('p2', 'rui', 'Duo', 'band', NULL, NULL, NULL, NULL, NULL, NULL);`);
+const addImages = () => sqlite.exec(`CREATE TABLE project_images (project_id TEXT PRIMARY KEY, image TEXT); INSERT INTO project_images VALUES ('p1', 'data:image/png;base64,AA=='), ('p2', 'data:image/png;base64,BB==')`);
 const prepare = (sql) => ({ bind: (...args) => ({ raw: async () => sqlite.prepare(sql).all(...args).map(Object.values) }) });
 const { privateKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' },
@@ -32,9 +33,15 @@ test("gives only that user's projects and shows, without the team or the notes",
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.deepEqual(body, {
-    projects: [{ id: 'p1', name: 'Os Barcos', type: 'band', genre: 'Folk', location: '', description: '', website: 'https://osbarcos.pt' }],
+    projects: [{ id: 'p1', name: 'Os Barcos', type: 'band', genre: 'Folk', location: '', description: '', website: 'https://osbarcos.pt', image: '' }],
     shows: [{ id: 's1', projectId: 'p1' }],
   });
+});
+
+test("the project's image comes with it once there are images", async () => {
+  addImages();
+  const { projects } = await (await get('?userId=ana')).json();
+  assert.deepEqual(projects.map((p) => p.image), ['data:image/png;base64,AA==']);
 });
 
 test('the projects still load when the shows cannot be read', async () => {

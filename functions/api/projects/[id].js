@@ -3,6 +3,7 @@ import * as schema from '../../db/schema';
 import { verifyJWT } from '../_middleware_auth';
 import { eq, and } from 'drizzle-orm';
 import { corsOptionsResponse } from '../_cors';
+import { cleanProjectImage, saveProjectImage } from '../_project-image';
 
 async function requireOwnership(db, projectId, userId) {
   const project = await db.select()
@@ -43,15 +44,24 @@ export async function onRequestPatch({ request, env, params }) {
       });
     }
 
-    await db.update(schema.projects)
+    const image = body.image === undefined ? undefined : cleanProjectImage(body.image);
+    if (image === null) {
+      return new Response(JSON.stringify({ error: 'invalid_image', message: 'That image is too large or not a picture we can use.' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    const update = db.update(schema.projects)
       .set({
         name, type, genre, location, description, notes,
         team:           team !== undefined           ? JSON.stringify(team)           : existing.team,
         extraFields:    extraFields !== undefined    ? JSON.stringify(extraFields)    : existing.extraFields,
         aiContextRules: aiContextRules !== undefined ? JSON.stringify(aiContextRules) : existing.aiContextRules,
       })
-      .where(and(eq(schema.projects.id, projectId), eq(schema.projects.ownerId, payload.userId)))
-      .run();
+      .where(and(eq(schema.projects.id, projectId), eq(schema.projects.ownerId, payload.userId)));
+    // Without `image` in the request, the image stays as it is
+    await db.batch(image === undefined ? [update] : [update, saveProjectImage(db, projectId, image)]);
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
