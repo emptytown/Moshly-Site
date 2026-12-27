@@ -11,7 +11,8 @@ function setup() {
     STATE: { get: async (k) => state.get(k) ?? null, put: async (k, v) => void state.set(k, v) },
   };
   globalThis.fetch = async (url, init) => {
-    if (url === 'https://api.resend.com/emails') {
+    if (url === 'https://api.resend.com/emails' || url === 'https://moshly.io/api/internal/alert') {
+      world.sentTo = [url, init.headers.Authorization];
       if (world.resendStatus === 200) world.emails.push(JSON.parse(init.body));
       return new Response('{}', { status: world.resendStatus });
     }
@@ -71,4 +72,14 @@ test('tries again next time when the email does not leave', async () => {
   await assert.rejects(runChecks(w.env, 0));
   w.resendStatus = 200;
   assert.equal((await runChecks(w.env, 0)).emailed, true);
+});
+
+test('without its own Resend key it sends through moshly.io', async () => {
+  const w = setup();
+  delete w.env.RESEND_API_KEY;
+  w.env.ALERT_SECRET = 'secret';
+  w.broken.set('Run', () => new Response('', { status: 503 }));
+  await runChecks(w.env, 0);
+  assert.deepEqual(w.sentTo, ['https://moshly.io/api/internal/alert', 'Bearer secret']);
+  assert.equal(w.emails[0].subject, 'Not answering: Run');
 });

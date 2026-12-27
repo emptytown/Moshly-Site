@@ -1,5 +1,6 @@
 // Cron Worker: opens Moshly and every tool, and emails the owner when what is down changes.
-// It does not depend on moshly.io, so it can also tell when moshly.io itself is down.
+// The email leaves through moshly.io, so nobody is told while moshly.io itself is down. With a
+// RESEND_API_KEY of its own the Worker sends directly and covers that too.
 
 // Tools with a database answer only when the database does too.
 export const CHECKS = [
@@ -37,12 +38,16 @@ async function check([name, url, expected], retryWait) {
 }
 
 async function sendEmail(env, subject, text) {
-  const res = await fetch('https://api.resend.com/emails', {
+  const [url, key, message] = env.RESEND_API_KEY
+    ? ['https://api.resend.com/emails', env.RESEND_API_KEY,
+      { from: 'Moshly <hello@moshly.io>', to: [env.ALERT_TO], subject, text }]
+    : ['https://moshly.io/api/internal/alert', env.ALERT_SECRET, { subject, text }];
+  const res = await fetch(url, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: 'Moshly <hello@moshly.io>', to: [env.ALERT_TO], subject, text }),
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(message),
   });
-  if (!res.ok) throw new Error(`Resend answered ${res.status}`);
+  if (!res.ok) throw new Error(`The email did not leave: ${url} answered ${res.status}`);
 }
 
 export async function runChecks(env, retryWait = 20_000) {
