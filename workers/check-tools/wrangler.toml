@@ -15,5 +15,7 @@ binding = "STATE"
 enabled = true
 
 # Secrets (wrangler secret put ...):
+#   ALERT_SECRET    lets it send through moshly.io (KV AUTH_KV, `alertsecret:<secret>` = who gets the alerts)
+# Optional, to be told also when moshly.io itself is down:
 #   RESEND_API_KEY  a Resend key with "Sending access" only
-#   ALERT_TO        the address that gets the alerts
+#   ALERT_TO        who gets the alerts sent with that key

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-27 (alerts sent by the site)
+- **Alerts**: `workers/check-tools` sends its emails through `POST /api/internal/alert`, with the site's Resend key. A tool that is down is reported; moshly.io itself being down is not, until the Worker has its own key.
+
 ## 2026-12-27 (the tool bar follows Legacy)
 - **Bar above the tools** (`/app`): it always used the Neo Brut shapes, font and icons, even with Legacy chosen. The bar, the tool menu and the notifications panel now follow the skin and theme chosen in Moshly, also when they change inside a tool.
 - **Rank** opens inside the Moshly frame (`shell: true`), so the iPhone app no longer shows Safari's bar over it. It was the last tool outside the frame.
