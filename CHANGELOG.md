@@ -2,6 +2,7 @@
 
 ## 2026-12-27 (the tool bar follows Legacy)
 - **Bar above the tools** (`/app`): it always used the Neo Brut shapes, font and icons, even with Legacy chosen. The bar, the tool menu and the notifications panel now follow the skin and theme chosen in Moshly, also when they change inside a tool.
+- **Rank** opens inside the Moshly frame (`shell: true`), so the iPhone app no longer shows Safari's bar over it. It was the last tool outside the frame.
 - `CACHE_VERSION` `v59`.
 
 ## 2026-12-25 (alerts that run by themselves)
