@@ -65,6 +65,8 @@ Browser → Cloudflare Pages (static site)
 - Apps: `POST /api/internal/ai/chat` (app secret) via the shared `MoshlyAI` client from moshly-modules. iOS/web: `POST /api/ai/chat` with the user's access token.
 - Credits per feature in `AI_FEATURES` (`<app>.<action>`); unknown features are refused. Spends before the call, refunds if the provider fails.
 
+**5. Projects and shows** belong to Moshly, not to a tool, and every tool loads them in the same window (`MoshlyLoad` from `emptytown/moshly-modules`). Projects are in D1; shows are in the shared Supabase database (schema `core`), read by `_shows.js` through the Edge Function `moshly-shows` (`supabase/functions/`, deployed by hand with `verify_jwt` off) with a one-minute RS256 token checked against `GET /api/auth/jwks`. Brain gets both from `GET /api/brain/projects`: what it loads goes to the AI, so the team's names and fees are left out there.
+
 **Rule:** `_middleware_auth.js` verifyJWT expects an RS256 token issued by this app. Never pass SSO UUIDs, HS256 tokens from other apps, or internal secrets to user-facing endpoints — they will always return 401.
 
 ## Environment Variables (Cloudflare Secrets / wrangler.toml)
