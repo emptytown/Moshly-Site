@@ -14,6 +14,17 @@ export function cleanProjectImage(value) {
   return PICTURE.test(value) ? value : null;
 }
 
+// Created on first use, like account_wipes: no migration to run before deploying.
+const CREATE_TABLE = `CREATE TABLE IF NOT EXISTS project_images (
+  project_id TEXT PRIMARY KEY NOT NULL,
+  image TEXT NOT NULL,
+  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+)`;
+
+export async function ensureProjectImages(env) {
+  await env.MOSHLY_DB.prepare(CREATE_TABLE).run();
+}
+
 /** The statement that stores or removes the image, for db.batch() with the project's own. */
 export function saveProjectImage(db, projectId, image) {
   if (!image) return db.delete(schema.projectImages).where(eq(schema.projectImages.projectId, projectId));
@@ -31,7 +42,8 @@ export async function projectImages(db, userId) {
       .all();
     return new Map(rows.map((r) => [r.projectId, r.image]));
   } catch (error) {
-    console.error('[project-image] not read', { userId, error: error.message });
+    // Before the first image there is no table; drizzle keeps D1's own message in `cause`
+    if (!/no such table/i.test(`${error.message} ${error.cause?.message}`)) console.error('[project-image] not read', { userId, error: error.message });
     return new Map();
   }
 }

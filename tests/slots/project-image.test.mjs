@@ -1,7 +1,6 @@
-// A project's image, through the user's own API, on a real SQLite database with the real migration.
+// A project's image, through the user's own API, on a real SQLite database.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -49,12 +48,10 @@ beforeEach(() => {
   };
   env = { MOSHLY_DB: { prepare, batch } };
 });
-const migrate = () => sqlite.exec(readFileSync(`${root}drizzle/migrations/0010_project_images.sql`, 'utf8'));
 const patch = (id, body) => one.onRequestPatch({ env, params: { id }, request: new Request('https://moshly.io/', { method: 'PATCH', body: JSON.stringify({ name: 'Os Barcos', type: 'band', ...body }) }) });
 const imageNow = async () => (await (await list.onRequestGet({ env, request: new Request('https://moshly.io/') })).json()).projects[0].image;
 
 test('added, changed, left alone when not sent, and removed', async () => {
-  migrate();
   assert.equal(await imageNow(), '');
   assert.equal((await patch('p1', { image: A })).status, 200);
   assert.equal(await imageNow(), A);
@@ -67,20 +64,19 @@ test('added, changed, left alone when not sent, and removed', async () => {
 });
 
 test("another user's project and a file that is no picture are refused", async () => {
-  migrate();
   assert.equal((await patch('p2', { image: A })).status, 404);
   assert.equal((await patch('p1', { image: 'https://example.com/x.png' })).status, 400);
-  assert.equal(sqlite.prepare('SELECT count(*) AS n FROM project_images').get().n, 0);
+  assert.equal(sqlite.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name = 'project_images'").get().n, 0);
 });
 
-test('projects still load and save before the migration', async () => {
+test('projects load and save without the table, which only an image creates', async () => {
   assert.equal(await imageNow(), '');
   assert.equal((await patch('p1', { name: 'Barcos' })).status, 200);
   assert.equal(sqlite.prepare("SELECT name FROM projects WHERE id = 'p1'").get().name, 'Barcos');
+  assert.equal(sqlite.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name = 'project_images'").get().n, 0);
 });
 
 test('the image goes with the project or the account', async () => {
-  migrate();
   await patch('p1', { image: A });
   sqlite.exec("DELETE FROM users WHERE id = 'ana'");
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM project_images').get().n, 0);

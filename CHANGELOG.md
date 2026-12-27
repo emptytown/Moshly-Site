@@ -2,7 +2,7 @@
 
 ## 2026-12-27 (projects and shows for every tool, project image)
 - **Projects and shows**: `GET /api/internal/library` gives a tool's server the user's projects and shows for the common loading window.
-- **Project image**: a project can have a logo or photo, added in the Account's project form. Tools get it with the project, and Run puts it on the show. Needs migration `0010_project_images.sql`.
+- **Project image**: a project can have a logo or photo, added in the Account's project form. Tools get it with the project, and Run puts it on the show. Its table is created with the first image.
 - `CACHE_VERSION` `v61`.
 
 ## 2026-12-27 (bottom menus at the bottom on the iPhone)

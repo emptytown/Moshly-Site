@@ -5,7 +5,7 @@ import { eq, count } from 'drizzle-orm';
 import { corsOptionsResponse } from './_cors';
 import { settleSubscription } from './_subscription';
 import { projectSlots } from './_plans';
-import { cleanProjectImage, projectImages, saveProjectImage } from './_project-image';
+import { cleanProjectImage, ensureProjectImages, projectImages, saveProjectImage } from './_project-image';
 
 function tryParseJSON(value, fallback) {
   if (!value) return fallback;
@@ -99,6 +99,7 @@ export async function onRequestPost({ request, env }) {
       extraFields: extraFields ? JSON.stringify(extraFields) : null,
       team: team ? JSON.stringify(team) : null,
     });
+    if (image) await ensureProjectImages(env);
     await db.batch(image ? [insert, saveProjectImage(db, projectId, image)] : [insert]);
 
     return new Response(JSON.stringify({ success: true, project: { id: projectId, name } }), {

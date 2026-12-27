@@ -3,7 +3,7 @@ import * as schema from '../../db/schema';
 import { verifyJWT } from '../_middleware_auth';
 import { eq, and } from 'drizzle-orm';
 import { corsOptionsResponse } from '../_cors';
-import { cleanProjectImage, saveProjectImage } from '../_project-image';
+import { cleanProjectImage, ensureProjectImages, saveProjectImage } from '../_project-image';
 
 async function requireOwnership(db, projectId, userId) {
   const project = await db.select()
@@ -61,6 +61,7 @@ export async function onRequestPatch({ request, env, params }) {
       })
       .where(and(eq(schema.projects.id, projectId), eq(schema.projects.ownerId, payload.userId)));
     // Without `image` in the request, the image stays as it is
+    if (image !== undefined) await ensureProjectImages(env);
     await db.batch(image === undefined ? [update] : [update, saveProjectImage(db, projectId, image)]);
 
     return new Response(JSON.stringify({ success: true }), {
