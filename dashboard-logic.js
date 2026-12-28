@@ -291,7 +291,8 @@ function updateProjectsUI(projects) {
     const managerListEl = document.getElementById('dbProjectsManagerList');
 
     const plan = (window._currentUser?.subscription?.plan || 'free').toLowerCase();
-    const totalSlots = PROJECT_SLOT_MAP[plan] ?? 1;
+    // Admins have the top plan's projects whatever their plan says (projectSlots in functions/api/_plans.js)
+    const totalSlots = ['god', 'semi_god'].includes(window._currentUser?.role) ? PROJECT_SLOT_MAP.major : (PROJECT_SLOT_MAP[plan] ?? 1);
     const used = projects ? projects.length : 0;
     const remaining = Math.max(0, totalSlots - used);
 
@@ -305,23 +306,37 @@ function updateProjectsUI(projects) {
         slotListEl.innerHTML = html;
     }
 
-    // Keep manager modal in sync
-    if (managerListEl) {
-        if (!projects || projects.length === 0) {
-            managerListEl.innerHTML = '<div class="db-manager-empty">No projects found. Create your first one to get started!</div>';
-        } else {
-            managerListEl.innerHTML = projects.map(p => `
-                <div class="db-manager-item">
-                    <div class="db-manager-item-icon">${projectPicture(p)}</div>
-                    <div class="db-manager-item-info">
-                        <div class="db-manager-item-name">${escapeHtml(p.name)}</div>
-                        <div class="db-manager-item-meta">${escapeHtml(getProjectTypeLabel(p.type))} · ${escapeHtml(p.location || 'No location')}</div>
-                    </div>
-                    <button class="db-manager-item-btn" onclick="openProjectModal('${escapeHtml(p.id)}','view')">View</button>
-                </div>
-            `).join('');
-        }
-    }
+    // Keep the Projects panel in sync
+    const countEl = document.getElementById('dbProjectsManagerCount');
+    const footerEl = document.getElementById('dbProjectsManagerFooter');
+    if (managerListEl) managerListEl.innerHTML = used ? projects.map(buildProjectCard).join('') : PROJECTS_EMPTY_CARD;
+    if (countEl) countEl.textContent = remaining > 0 ? `${used} of ${totalSlots} in your plan` : `${used} of ${totalSlots}: your plan is full`;
+    if (footerEl) footerEl.hidden = remaining === 0;
+}
+
+const PROJECTS_EMPTY_CARD = '<li class="db-pm-empty"><strong>No projects yet</strong>Create the first one and your tools can fill in its details for you.</li>';
+
+/** One project in the Projects panel: the card opens it, the pencil edits it. */
+function buildProjectCard(project) {
+    const safeId = escapeHtml(project.id);
+    const name = escapeHtml(project.name);
+    const team = Array.isArray(project.team) ? project.team.length : 0;
+    const details = [project.genre, team && `${team} in the team`].filter(Boolean).join(' · ');
+
+    return `
+        <li class="m-card db-pm-card">
+            <button class="db-pm-open" onclick="openProjectModal('${safeId}','view')" type="button">
+                <span class="db-pm-pic">${projectPicture(project)}</span>
+                <span class="db-pm-text">
+                    <strong>${name}</strong>
+                    <span>${escapeHtml([getProjectTypeLabel(project.type), project.location].filter(Boolean).join(' · '))}</span>
+                    ${details ? `<small>${escapeHtml(details)}</small>` : ''}
+                </span>
+            </button>
+            <button aria-label="Edit ${name}" class="db-pm-edit" onclick="openProjectModal('${safeId}','edit')" type="button">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>
+            </button>
+        </li>`;
 }
 
 // Line icons (Lucide, ISC), the same family as the Radial Dial's

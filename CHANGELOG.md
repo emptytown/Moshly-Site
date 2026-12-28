@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28 (Projects panel in the Account)
+- **Projects**: the panel shows each project as a card with its image, type, place, genre and team size, in both skins. The card opens it, the pencil edits it. It also says how many projects the plan has room for, and hides "New project" when it is full. Admin accounts now see their real limit (15).
+- `CACHE_VERSION` `v63`.
+
 ## 2026-12-28 (Shows page)
 - **Shows** (`/shows`, in the Account menu and in Settings): every show kept in Moshly, with a filter by project. Create, edit and delete them. Deleting one or several asks for the word "delete".
 - Tools can save shows (`PUT /api/internal/shows`) and say that they hold details on one, so the page opens it there. `/app` takes `&open=<id>` for this.

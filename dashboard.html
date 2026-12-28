@@ -749,23 +749,20 @@
     <!-- ─── PROJECTS MANAGER MODAL ─────────────── -->
     <div class="db-manager-modal-overlay" id="dbProjectsManagerOverlay">
         <div class="db-manager-modal-backdrop" onclick="closeProjectsManagerModal()"></div>
-        <div class="db-manager-modal">
+        <div aria-labelledby="dbProjectsManagerTitle" aria-modal="true" class="db-manager-modal db-pm" role="dialog">
             <div class="db-manager-modal-header">
-                <h3 class="db-manager-modal-title">Projects Management</h3>
+                <h3 class="db-manager-modal-title" id="dbProjectsManagerTitle">Projects</h3>
                 <button aria-label="Close" class="db-proj-modal-close" onclick="closeProjectsManagerModal()"
                         type="button">×
                 </button>
             </div>
             <div class="db-manager-modal-body">
-                <p class="db-manager-modal-copy">Central view for all projects. Use quick add to create Artist, Band,
-                    Theatre Company, Venue, Festival, Production House, or Agency projects.</p>
-                <div class="db-manager-modal-list" id="dbProjectsManagerList"></div>
+                <p class="db-pm-copy">The artists, venues and events you work on. Load them in your tools.</p>
+                <p class="db-pm-count" id="dbProjectsManagerCount"></p>
+                <ul class="db-pm-list" id="dbProjectsManagerList"></ul>
             </div>
-            <div class="db-manager-modal-footer">
-                <button class="db-proj-cancel" onclick="closeProjectsManagerModal()" type="button">Close</button>
-                <button class="db-projects-add-btn" onclick="closeProjectsManagerModal(); openProjectModal();"
-                        type="button">+ New Project
-                </button>
+            <div class="db-manager-modal-footer" id="dbProjectsManagerFooter">
+                <button class="m-btn m-btn--primary" onclick="openProjectModal()" type="button">+ New project</button>
             </div>
         </div>
     </div>
