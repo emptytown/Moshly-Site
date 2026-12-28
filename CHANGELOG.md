@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28 (Shows page)
+- **Shows** (`/shows`, in the Account menu and in Settings): every show kept in Moshly, with a filter by project. Create, edit and delete them. Deleting one or several asks for the word "delete".
+- Tools can save shows (`PUT /api/internal/shows`) and say that they hold details on one, so the page opens it there. `/app` takes `&open=<id>` for this.
+- Database: `supabase/migrations/20261228_core_show_tools.sql`, and a new version of the Edge Function `moshly-shows`.
+- `CACHE_VERSION` `v62`.
+
 ## 2026-12-27 (Admin: tools and Patch reports)
 - **Tools** in `/admin`: opens Moshly and every tool when the page loads and says which are up or down, plus the last alert emailed (`GET /api/admin/tools`, same list as `workers/check-tools`).
 - **Patch reports** in `/admin`: open reports with Hide profile and Dismiss, and the hidden profiles with Show again.
