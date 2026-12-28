@@ -36,6 +36,7 @@
     the user's AI credits and notifications.
     Apps talk to this page only through postMessage (see moshly-modules/modules/MoshlyShell):
       moshly:home · moshly:switcher · moshly:reauth · moshly:quota-changed · moshly:theme
+      moshly:keep-open · moshly:keep (see modules/MoshlyKeep)
   -->
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -245,6 +246,7 @@
   <script src="/auth-client.js"></script>
   <script src="/moshly-apps.js"></script>
   <script src="/moshly-prefs.js"></script>
+  <script src="/moshly-keep.js"></script>
   <script>
     (function () {
       'use strict';
@@ -263,6 +265,8 @@
       const live = new Map();
       let current = null;
       let myApps = [];
+      /** What the page that led here wants opened ({ slug, ref }), used by that tool's first load only. */
+      let toOpen = null;
 
       // ── Look: the skin and theme chosen in Moshly (or inside a tool) ─────
       const look = () => { const l = window.MoshlyPrefs.local(); return `${l.skin}-${l.theme}`; };
@@ -301,7 +305,9 @@
         if (res.status === 403) throw Object.assign(new Error('refused'), { userMessage: res.data?.message });
         // 0: no network; 503: the session could not be checked. Anything else is an answer.
         if (!res.ok || !res.data?.token) throw Object.assign(new Error(`server responded ${res.status}`), { unanswered: [0, 503].includes(res.status) });
-        return `${origin}${app.entry}?token=${encodeURIComponent(res.data.token)}`;
+        const open = toOpen?.slug === app.slug ? `&open=${encodeURIComponent(toOpen.ref)}` : '';
+        if (open) toOpen = null;
+        return `${origin}${app.entry}?token=${encodeURIComponent(res.data.token)}${open}`;
       }
 
       const TOKEN_WAIT_MS = 4000;
@@ -507,16 +513,38 @@
         if (current === entry) applyTheme(theme);
       }
 
+      // ── What each tool stores on this device (see moshly-keep.js) ────────
+      const userId = () => String(window.MoshlyAuth.getUser()?.id ?? '');
+      let keeping = Promise.resolve(); // the last copy being written
+
+      async function giveKept(entry) {
+        const user = entry.keepFor = userId();
+        let items = null;
+        try { if (user) items = await window.MoshlyKeep.read(user, entry.app.slug); }
+        catch (err) { console.error('[Browshly] could not read what', entry.app.slug, 'stored:', err); }
+        entry.iframe.contentWindow?.postMessage({ type: 'moshly:kept', items }, entry.origin);
+      }
+
+      function keep(entry, changes) {
+        if (!entry.keepFor || entry.keepFor !== userId() || !changes || typeof changes !== 'object') return;
+        keeping = window.MoshlyKeep.write(entry.keepFor, entry.app.slug, changes)
+          .catch((err) => console.error('[Browshly] could not keep what', entry.app.slug, 'stored:', err));
+      }
+
+      const leaveWait = () => Promise.race([keeping, new Promise((done) => setTimeout(done, 300))]);
+
       // ── Messages from the apps ───────────────────────────────────────────
       window.addEventListener('message', (event) => {
         const entry = [...live.values()].find((e) => e.iframe.contentWindow === event.source);
         if (!entry || event.origin !== entry.origin) return; // only a live app, from its own origin
         const type = event.data && event.data.type;
-        if (type === 'moshly:home') location.href = HOME;
+        if (type === 'moshly:home') leaveWait().then(() => { location.href = HOME; });
         else if (type === 'moshly:switcher') openMenu();
         else if (type === 'moshly:reauth') load(entry);
         else if (type === 'moshly:quota-changed') refreshCredits();
         else if (type === 'moshly:theme') setAppTheme(entry, event.data.theme);
+        else if (type === 'moshly:keep-open') giveKept(entry);
+        else if (type === 'moshly:keep') keep(entry, event.data.changes);
       });
 
       // Back to this page or tab after changing the look elsewhere.
@@ -529,6 +557,8 @@
         if (!ok) return;
 
         const params = new URLSearchParams(location.search);
+        const ref = params.get('open') || '';
+        if (/^[\w-]{1,64}$/.test(ref)) toOpen = { slug: params.get('app'), ref };
         show(params.get('app') || '');
 
         try {

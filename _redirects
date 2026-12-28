@@ -20,6 +20,7 @@
 # The site is published from the repository root: keep repository files off it.
 /docs/*                 /    302
 /drizzle/*              /    302
+/supabase/*             /    302
 /tests/*                /    302
 /workers/*              /    302
 /workflows/*            /    302
