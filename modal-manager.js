@@ -227,6 +227,7 @@ function closeProjectModal() {
 
 function openProjectsManagerModal() {
     ModalManager.open('dbProjectsManagerOverlay', { closeOthers: true });
+    window.loadProjectShows?.();
 }
 
 function closeProjectsManagerModal() {
