@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28 (Projects panel in the Account)
+- **Projects**: the panel shows each project as a card with its image, type, place, genre and team size, in both skins. The card opens it, the pencil edits it. It also says how many projects the plan has room for, and hides "New project" when it is full. Admin accounts now see their real limit (15).
+- `CACHE_VERSION` `v63`.
+
 ## 2026-12-27 (Admin: tools and Patch reports)
 - **Tools** in `/admin`: opens Moshly and every tool when the page loads and says which are up or down, plus the last alert emailed (`GET /api/admin/tools`, same list as `workers/check-tools`).
 - **Patch reports** in `/admin`: open reports with Hide profile and Dismiss, and the hidden profiles with Show again.
