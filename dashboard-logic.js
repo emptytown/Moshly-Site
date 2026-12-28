@@ -1212,6 +1212,7 @@ async function handleDangerAction(action) {
                 // Clear all local storage types
                 localStorage.clear();
                 sessionStorage.clear();
+                indexedDB.deleteDatabase('moshly-keep'); // what each tool stored (moshly-keep.js)
                 
                 // Clear cookies (best effort for client-side)
                 document.cookie.split(";").forEach(function(c) { 
@@ -1244,6 +1245,7 @@ function requestAccountDeletion() {
 async function deleteAccount() {
     const { ok, data } = await window.MoshlyAuth.authFetch('/me', { method: 'DELETE', body: JSON.stringify({ timing: 'now' }) });
     if (!ok) return _showLaunchError(data?.message || 'Your account was not deleted. Please try again.');
+    indexedDB.deleteDatabase('moshly-keep'); // what each tool stored on this device (moshly-keep.js)
     await window.MoshlyAuth.logout();
 }
 

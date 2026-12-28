@@ -136,6 +136,7 @@ Apply a new migration to production **before** deploying code that reads its col
 - Every app needs a Moshly login, free apps included. Apps without a server (FifthSense, Time, Tonic, Hz) redeem the one-time token in the browser (`MoshlyGate` from `emptytown/moshly-modules`, or Tonic's own `signInWithToken`), so their origin must be in `_cors.js` and their slug in `APP_TIERS`
 - Every framed app must send `Content-Security-Policy: frame-ancestors 'self' https://moshly.io` and use `MoshlyShell` from `emptytown/moshly-modules` (never navigate the frame to moshly.io). `_headers` allows `frame-src https://*.moshly.io`.
 - Messages accepted from the live apps only (own origin and window): `moshly:home`, `moshly:switcher`, `moshly:reauth`, `moshly:quota-changed`, `moshly:theme` (the bar takes the app's skin colours, remembered per app in `localStorage` `browshly-theme:<slug>` and dropped when the look changes). Shapes, font and icons follow the skin and theme chosen in Moshly (`MoshlyPrefs.local()`), never a fixed skin.
+- On iPhone, Safari drops a framed tool's `localStorage` when Moshly is closed. `moshly-keep.js` keeps a copy per account and tool in moshly.io's IndexedDB (never on the server) and gives it back: `moshly:keep-open` → `moshly:kept`, `moshly:keep`. The tool's side is `MoshlyKeep` in `emptytown/moshly-modules`. "Erase" and account deletion drop it.
 - `permissions` on a catalog entry adds iframe features to that app's frame only (`MoshlyApps.framePermissions`, allowlist: `microphone`).
 
 ## Patch (match musicians and crew)
