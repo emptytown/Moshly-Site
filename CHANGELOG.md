@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28 (shows on each project)
+- **Projects** in the Account: each project lists its **Next shows** and **Past shows**. Tapping one opens it in Shows (`/shows?show=<id>`); `/shows?project=<id>` opens the page on one project.
+- `CACHE_VERSION` `v64`.
+
 ## 2026-12-28 (Projects panel in the Account)
 - **Projects**: the panel shows each project as a card with its image, type, place, genre and team size, in both skins. The card opens it, the pencil edits it. It also says how many projects the plan has room for, and hides "New project" when it is full. Admin accounts now see their real limit (15).
 - `CACHE_VERSION` `v63`.

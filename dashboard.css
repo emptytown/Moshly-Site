@@ -1247,7 +1247,21 @@
     .db-pm-copy { margin: 0 0 20px; font-size: 15px; line-height: 1.45; color: var(--nb-muted); }
     .db-pm-count { margin: 0 0 10px; font-size: 13px; font-weight: 700; color: var(--nb-ink); }
     .db-pm-list { display: grid; gap: 16px; margin: 0; padding: 0 4px 8px 0; list-style: none; }
-    .db-pm .db-pm-card { display: flex; align-items: stretch; padding: 0; overflow: hidden; }
+    .db-pm .db-pm-card { padding: 0; overflow: hidden; }
+    .db-pm-top { display: flex; align-items: stretch; }
+    .db-pm-shows { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--nb-line); background: var(--nb-paper-2); font-size: 14px; font-weight: 700; color: var(--nb-muted); }
+    .db-pm-shows p { grid-column: 1 / -1; margin: 0; padding: 12px 14px; }
+    .db-pm-shows p button { min-height: 0; padding: 0; font: inherit; color: var(--nb-ink); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+    .db-pm-tab { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 8px; font: inherit; color: var(--nb-ink); background: none; border: 0; cursor: pointer; }
+    .db-pm-tab + .db-pm-tab { border-left: 1px solid var(--nb-line); }
+    .db-pm-tab b { min-width: 24px; padding: 2px 7px; box-sizing: border-box; font-size: 13px; text-align: center; background: var(--nb-card); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill); }
+    .db-pm-tab[aria-expanded="true"] { color: var(--nb-on); background: var(--nb-lime); }
+    .db-pm-tab[aria-expanded="true"] b { color: var(--nb-ink); }
+    .db-pm-showlist { margin: 0; padding: 0; list-style: none; }
+    .db-pm-showlist li { border-top: 1px solid var(--nb-line); }
+    .db-pm-showlist :is(a, p) { display: grid; gap: 2px; align-content: center; min-height: 48px; margin: 0; padding: 10px 14px; box-sizing: border-box; font-size: 14px; line-height: 1.35; color: var(--nb-muted); text-decoration: none; overflow-wrap: anywhere; }
+    .db-pm-showlist strong { font-size: 16px; font-weight: 700; color: var(--nb-ink); }
+    .db-pm-showlist .db-pm-all { font-weight: 700; color: var(--nb-ink); }
     .db-pm-open {
       flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 14px 4px 14px 14px;
       font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer;
@@ -1267,7 +1281,7 @@
       background: none; border: 0; cursor: pointer;
     }
     .db-pm-edit svg { width: 20px; height: 20px; }
-    .db-pm-open:focus-visible, .db-pm-edit:focus-visible { outline: 3px solid var(--nb-focus); outline-offset: -4px; }
+    .db-pm-card :is(button, a):focus-visible { outline: 3px solid var(--nb-focus); outline-offset: -4px; }
     .db-pm-empty {
       display: grid; gap: 4px; padding: 28px 18px; font-size: 15px; text-align: center; color: var(--nb-muted);
       border: var(--nb-border-width) dashed var(--nb-line-strong); border-radius: var(--nb-radius-block);
@@ -1279,6 +1293,7 @@
     }
     /* Legacy day: a slightly deeper page and a clearer edge, so the cards stand out */
     html.skin-legacy.theme-light .db-pm { background: #E8EAF3; }
+    html.skin-legacy.theme-light .db-pm-shows { background: #F6F7FB; }
     html.skin-legacy.theme-light .db-pm .db-pm-card { border-color: var(--nb-line-strong); }
 
     /* ══ AI CONTEXT TRAINER ══════════════════════ */

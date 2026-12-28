@@ -288,7 +288,6 @@ function buildEmptyProjectSlot() {
 function updateProjectsUI(projects) {
     const slotListEl = document.getElementById('dbProjSlotList');
     const availEl = document.getElementById('dbProjAvail');
-    const managerListEl = document.getElementById('dbProjectsManagerList');
 
     const plan = (window._currentUser?.subscription?.plan || 'free').toLowerCase();
     // Admins have the top plan's projects whatever their plan says (projectSlots in functions/api/_plans.js)
@@ -309,14 +308,69 @@ function updateProjectsUI(projects) {
     // Keep the Projects panel in sync
     const countEl = document.getElementById('dbProjectsManagerCount');
     const footerEl = document.getElementById('dbProjectsManagerFooter');
-    if (managerListEl) managerListEl.innerHTML = used ? projects.map(buildProjectCard).join('') : PROJECTS_EMPTY_CARD;
+    drawProjectCards();
     if (countEl) countEl.textContent = remaining > 0 ? `${used} of ${totalSlots} in your plan` : `${used} of ${totalSlots}: your plan is full`;
     if (footerEl) footerEl.hidden = remaining === 0;
 }
 
 const PROJECTS_EMPTY_CARD = '<li class="db-pm-empty"><strong>No projects yet</strong>Create the first one and your tools can fill in its details for you.</li>';
 
-/** One project in the Projects panel: the card opens it, the pencil edits it. */
+// The shows of the Projects panel: null until they load, false if they can't be loaded
+let _projectShows = null;
+let _openShows = ''; // '<project id>:next' or ':past', the list that is open
+
+function drawProjectCards() {
+    const list = document.getElementById('dbProjectsManagerList');
+    const projects = window._dashProjects || [];
+    if (list) list.innerHTML = projects.length ? projects.map(buildProjectCard).join('') : PROJECTS_EMPTY_CARD;
+}
+
+/** Read again each time the panel opens: a tool or the Shows page may have changed them. */
+async function loadProjectShows() {
+    const { ok, data } = await window.MoshlyAuth.authFetch('/shows');
+    if (ok) _projectShows = data.shows;
+    else if (!_projectShows) _projectShows = false;
+    drawProjectCards();
+}
+window.loadProjectShows = loadProjectShows;
+
+function toggleProjectShows(key) {
+    _openShows = _openShows === key ? '' : key;
+    drawProjectCards();
+    document.querySelector(`[data-shows="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+}
+window.toggleProjectShows = toggleProjectShows;
+
+/** "Next shows" and "Past shows" of a project; one list open at a time. Same split and order as the Shows page. */
+function buildProjectShows(project) {
+    if (_projectShows === null) return '<div class="db-pm-shows"><p>Loading shows…</p></div>';
+    if (!_projectShows) return '<div class="db-pm-shows"><p>The shows could not be loaded. <button onclick="loadProjectShows()" type="button">Try again</button></p></div>';
+
+    const now = new Date();
+    const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    const all = _projectShows.filter(s => s.projectId === project.id)
+        .sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
+    const groups = {
+        next: { label: 'Next shows', none: 'No shows coming up.', shows: all.filter(s => s.date >= today) },
+        past: { label: 'Past shows', none: 'No past shows.', shows: all.filter(s => s.date < today).reverse() }
+    };
+    const open = Object.keys(groups).find(which => _openShows === `${project.id}:${which}`);
+    const day = date => new Date(`${date}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+    return `
+        <div class="db-pm-shows">
+            ${Object.entries(groups).map(([which, group]) => {
+                const key = escapeHtml(`${project.id}:${which}`);
+                return `<button aria-expanded="${which === open}" class="db-pm-tab" data-shows="${key}" onclick="toggleProjectShows('${key}')" type="button">${group.label} <b>${group.shows.length}</b></button>`;
+            }).join('')}
+        </div>
+        ${open ? `<ul class="db-pm-showlist">
+            ${groups[open].shows.map(show => `<li><a href="/shows?show=${encodeURIComponent(show.id)}"><strong>${escapeHtml(show.title)}</strong><span>${escapeHtml([day(show.date), show.location].filter(Boolean).join(' · '))}</span></a></li>`).join('') || `<li><p>${groups[open].none}</p></li>`}
+            <li><a class="db-pm-all" href="/shows?project=${encodeURIComponent(project.id)}">Open in Shows →</a></li>
+        </ul>` : ''}`;
+}
+
+/** One project in the Projects panel: the card opens it, the pencil edits it, its shows are below. */
 function buildProjectCard(project) {
     const safeId = escapeHtml(project.id);
     const name = escapeHtml(project.name);
@@ -325,6 +379,7 @@ function buildProjectCard(project) {
 
     return `
         <li class="m-card db-pm-card">
+            <div class="db-pm-top">
             <button class="db-pm-open" onclick="openProjectModal('${safeId}','view')" type="button">
                 <span class="db-pm-pic">${projectPicture(project)}</span>
                 <span class="db-pm-text">
@@ -336,6 +391,8 @@ function buildProjectCard(project) {
             <button aria-label="Edit ${name}" class="db-pm-edit" onclick="openProjectModal('${safeId}','edit')" type="button">
                 <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>
             </button>
+            </div>
+            ${buildProjectShows(project)}
         </li>`;
 }
 

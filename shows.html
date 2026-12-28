@@ -367,7 +367,16 @@
 
       (async function start() {
         window.MoshlyPrefs.apply(window.MoshlyPrefs.local());
-        if (await window.MoshlyAuth.requireSession('/login')) load();
+        // From a project in Account: ?project=<id> shows only that one, ?show=<id> opens a show
+        const from = new URLSearchParams(location.search);
+        project = from.get('project') || '';
+        if (!await window.MoshlyAuth.requireSession('/login') || !await load()) return;
+        const show = shows.find((s) => s.id === from.get('show'));
+        if (location.search) history.replaceState(null, '', location.pathname);
+        if (!show) return;
+        pastOpen = show.date < today();
+        draw();
+        openForm(show);
       })();
     })();
   </script>
