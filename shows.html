@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#181818" />
+  <meta name="robots" content="noindex" />
+  <title>Shows · Moshly</title>
+  <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <link href="/tokens/moshly.css?v=1" rel="stylesheet" />
+  <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet" />
+  <script>
+    (function () {
+      var root = document.documentElement;
+      // Same skin + theme as the launcher (Neo Brut or Legacy, day or night), applied before paint.
+      var skin = 'brutal';
+      try { if ((function(){var m=document.cookie.match(/(?:^|;\s*)moshly_skin=(neo|legacy)/);return m?m[1]==='legacy':localStorage.getItem('moshly-skin')==='legacy'})()) skin = 'legacy'; } catch (_) {}
+      root.classList.add('skin-' + skin);
+      try { if ((function(){var m=document.cookie.match(/(?:^|;\s*)moshly_theme=(light|dark)/);return m?m[1]==='light':localStorage.getItem('moshly-theme')==='light'})()) root.classList.add('theme-light'); } catch (_) {}
+    })();
+  </script>
+  <!--
+    Shows — the shows kept in Moshly, for every project: create, edit and delete them.
+    Only what every tool shares is here. A roadbook or a budget stays in its tool: "Tool details on"
+    opens the show there (/app?app=<tool>&open=<the tool's own id>).
+    Deleting also deletes those details, so it asks for the word "delete". API: /api/shows.
+  -->
+  <style>
+    * { box-sizing: border-box; min-width: 0; }
+    body { margin: 0; min-height: 100vh; font-size: 16px; line-height: 1.4; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    h1, h2, p, ul { margin: 0; padding: 0; }
+    ul { list-style: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--nb-focus); outline-offset: 2px; }
+    /* Legacy day: a slightly deeper page and a clearer edge, so the cards stand out */
+    .skin-legacy.theme-light { --nb-paper: #E8EAF3; }
+    .skin-legacy.theme-light .show { border-color: var(--nb-line-strong); }
+
+    main { max-width: 640px; margin: auto; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 100px); }
+    .back { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; text-decoration: none; }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 6px 0 20px; }
+    .head .m-btn { padding: 0 16px; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 20px; padding: 3px 16px 5px; scrollbar-width: none; }
+    .chips button { flex: none; min-height: 44px; max-width: 240px; padding: 0 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--nb-card); border: var(--nb-border-width) solid var(--nb-line); border-radius: var(--nb-radius-control); }
+    .chips [aria-pressed="true"] { background: var(--nb-lime); color: var(--nb-on); }
+    .group { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .group .m-strip { flex: 1; }
+    .group .m-btn { padding: 0 14px; }
+    .list { display: grid; gap: 16px; margin-bottom: 26px; }
+
+    .show { padding: 0; overflow: clip; }
+    .show.picked { outline: 3px solid var(--nb-focus); outline-offset: 1px; }
+    .top { display: flex; align-items: stretch; }
+    .open { flex: 1; display: flex; gap: 12px; text-align: left; background: none; border: 0; padding: 14px 4px 14px 14px; }
+    .open:focus-visible { outline-offset: -4px; }
+    .pic { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: var(--nb-radius-control); border: var(--nb-border-width) solid var(--nb-line); background: var(--nb-paper-2) center / cover; font-size: 24px; font-weight: 800; }
+    .tx { flex: 1; display: grid; gap: 2px; align-content: start; overflow-wrap: anywhere; }
+    .tx b { font-size: 18px; font-weight: 800; line-height: 1.2; }
+    .tx .when { font-weight: 700; font-size: 15px; }
+    .tx small { font-size: 14px; color: var(--nb-muted); }
+    .acts { display: grid; align-content: start; padding: 8px 8px 0 0; }
+    .ib { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: var(--nb-radius-control); }
+    .ib svg { width: 20px; }
+    .ib.bin { color: var(--nb-red-ink); }
+    .box { width: 26px; height: 26px; margin: 9px; display: grid; place-items: center; border: 2px solid var(--nb-ink); border-radius: 6px; }
+    .box svg { width: 18px; visibility: hidden; }
+    .picked .box { background: var(--nb-lime); color: var(--nb-on); }
+    .picked .box svg { visibility: visible; }
+    .tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--nb-line); background: var(--nb-paper-2); font-size: 13px; font-weight: 700; color: var(--nb-muted); }
+    .skin-legacy.theme-light .tools { background: #F6F7FB; }
+    .tools span { flex: 0 0 100%; }
+    .tools a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 7px; background: var(--nb-card); color: var(--nb-ink); border: var(--nb-border-width) solid var(--nb-line); border-radius: var(--nb-radius-control); font-size: 15px; text-decoration: none; }
+    .tools img { width: 28px; height: 28px; border-radius: 7px; display: block; object-fit: contain; }
+    .tools i { font-style: normal; color: var(--nb-muted); }
+    .show .m-badge { justify-self: start; margin-top: 5px; font-size: 11px; min-height: 22px; padding: 1px 8px; }
+    .empty { display: grid; gap: 14px; justify-items: center; padding: 28px 18px; text-align: center; border: var(--nb-border-width) dashed var(--nb-line-strong); border-radius: var(--nb-radius-block); color: var(--nb-muted); }
+    .past { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; margin-bottom: 12px; padding: 8px 2px; background: none; border: 0; border-top: 1px solid var(--nb-line); font-weight: 700; }
+
+    .bulk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--nb-paper); border-top: var(--nb-border-width) solid var(--nb-line); }
+    .two { display: grid; grid-template-columns: 3fr 7fr; gap: 10px; max-width: 608px; margin: auto; width: 100%; }
+    .two .m-btn { padding: 0 8px; }
+
+    dialog { width: 100%; max-width: 640px; max-height: 92dvh; margin: auto auto 0; padding: 0; overflow-y: auto; border: var(--nb-border-width) solid var(--nb-line); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--nb-paper); color: var(--nb-ink); font-weight: 500; }
+    dialog::backdrop { background: #0009; }
+    dialog form { display: grid; gap: 16px; padding: 18px 16px 0; }
+    .dh { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .dh h2 { font-size: 24px; font-weight: 900; letter-spacing: -.03em; line-height: 1.1; }
+    .f { display: grid; gap: 6px; }
+    .f > span, legend { font-size: 14px; font-weight: 700; }
+    .row { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; }
+    input[type="date"], input[type="time"] { appearance: none; -webkit-appearance: none; }
+    .m-input::placeholder { opacity: .55; }
+    fieldset { border: 0; margin: 0; padding: 0; }
+    legend { padding: 0 0 6px; }
+    dialog .m-seg { display: grid; grid-template-columns: 1fr 1fr; box-shadow: none; }
+    .img { display: flex; gap: 12px; align-items: center; }
+    .img .m-btn { padding: 0 14px; }
+    .hint { font-size: 14px; color: var(--nb-muted); }
+    .err { color: var(--nb-red-ink); font-weight: 700; font-size: 15px; }
+    .foot { position: sticky; bottom: 0; margin: 0 -16px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--nb-paper); border-top: 1px solid var(--nb-line); }
+    .foot > .m-btn { width: 100%; }
+    .warn { display: grid; gap: 8px; padding: 14px; background: color-mix(in srgb, var(--nb-red) 16%, var(--nb-card)); border: var(--nb-border-width) solid var(--nb-red); border-radius: var(--nb-radius-control); }
+    .going { display: grid; max-height: 34vh; overflow-y: auto; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-control); background: var(--nb-card); }
+    .going li { padding: 10px 14px; overflow-wrap: anywhere; }
+    .going li + li { border-top: 1px solid var(--nb-line); }
+    .going small { display: block; color: var(--nb-muted); font-size: 14px; }
+    .toast { position: fixed; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 60; max-width: 608px; margin: auto; padding: 14px 16px; background: var(--nb-ink); color: var(--nb-paper); border-radius: 12px; font-weight: 700; font-size: 15px; }
+  </style>
+</head>
+<body class="m-paper">
+  <div class="m-statusbar" aria-hidden="true"></div>
+  <main>
+    <a class="back" href="/dashboard">← Account</a>
+    <div class="head">
+      <h1 class="m-title">Shows</h1>
+      <button class="m-btn m-btn--primary" id="new" type="button" data-a="new" hidden>+ New show</button>
+    </div>
+    <div id="list" aria-live="polite"><p class="empty">Loading your shows…</p></div>
+  </main>
+  <div class="bulk" id="bulk" hidden></div>
+  <dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="/auth-client.js"></script>
+  <script src="/moshly-apps.js"></script>
+  <script src="/moshly-prefs.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const list = $('list'), dlg = $('dlg'), bulk = $('bulk');
+      let projects = [], shows = [];
+      let project = '', pastOpen = false, loaded = false;
+      let picked = null; // a Set of ids while choosing several shows, else null
+
+      const E = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+      const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+      const PEN = svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), BIN = svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>');
+      const CLOSE = svg('<path d="M6 6l12 12M18 6L6 18"/>'), TICK = svg('<path d="M5 12l5 5 9-10"/>');
+      const pad = (n) => String(n).padStart(2, '0');
+      const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+      const day = (d) => new Date(`${d}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      const and = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+      const plural = (n) => (n === 1 ? '1 show' : `${n} shows`);
+      const projectOf = (id) => projects.find((p) => p.id === id);
+
+      const image = (s) => s.image || projectOf(s.projectId)?.image || '';
+      // Pictures come from the server as data:image/…;base64 only, so the value is safe inside url("")
+      const picture = (s, id = '') => `<span class="pic"${id && ` id="${id}"`} aria-hidden="true"${image(s) ? ` style="background-image:url(&quot;${E(image(s))}&quot;)"` : ''}>${image(s) ? '' : E((projectOf(s.projectId)?.name || s.title || '♪').charAt(0).toUpperCase())}</span>`;
+      const toolsOf = (s) => s.tools.map(({ tool, ref }) => ({ ref, app: window.MoshlyApps.CATALOG.find((a) => a.slug === tool) })).filter((t) => t.app);
+      const toolNames = (some) => [...new Set(some.flatMap((s) => toolsOf(s).map((t) => t.app.name)))];
+      const icon = (app) => (document.documentElement.classList.contains('skin-legacy') ? app.iconAsset : app.iconBrutal || app.iconAsset);
+
+      function card(s) {
+        const tools = toolsOf(s), on = picked?.has(s.id);
+        const text = `${picture(s)}<span class="tx"><b>${E(s.title)}</b><span class="when">${day(s.date)}${s.time ? `, ${E(s.time)}` : ''}</span><small>${E(s.location || 'No venue yet')}</small><small>${E(projectOf(s.projectId)?.name || 'Project deleted')}</small>${s.status === 'tentative' ? '<span class="m-badge">Tentative</span>' : ''}</span>`;
+        if (picked) {
+          return `<li class="m-card show${on ? ' picked' : ''}"><button type="button" class="open" style="width:100%" role="checkbox" aria-checked="${!!on}" data-a="pick" data-id="${s.id}">${text}<span class="box">${TICK}</span></button></li>`;
+        }
+        return `<li class="m-card show"><div class="top"><button type="button" class="open" data-a="edit" data-id="${s.id}">${text}</button>
+          <div class="acts"><button type="button" class="ib" data-a="edit" data-id="${s.id}" aria-label="Edit ${E(s.title)}">${PEN}</button><button type="button" class="ib bin" data-a="delete" data-id="${s.id}" aria-label="Delete ${E(s.title)}">${BIN}</button></div></div>
+          ${tools.length ? `<div class="tools"><span>Tool details on</span>${tools.map(({ app, ref }) => `<a href="${E(window.MoshlyApps.shellUrlFor(app.url))}&open=${encodeURIComponent(ref)}" aria-label="Open in ${E(app.name)}"><img alt="" src="${E(icon(app))}">${E(app.name)}<i aria-hidden="true">↗</i></a>`).join('')}</div>` : ''}</li>`;
+      }
+
+      const inView = () => shows.filter((s) => !project || s.projectId === project);
+      function visible() {
+        const now = today(), all = inView().sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
+        return { next: all.filter((s) => s.date >= now), past: all.filter((s) => s.date < now).reverse() };
+      }
+
+      function draw() {
+        const { next, past } = visible();
+        $('new').hidden = !projects.length || !!picked;
+        if (!projects.length && !shows.length) {
+          list.innerHTML = '<div class="empty"><p>A show belongs to a project. Create your first project in Account, then add its shows here.</p><a class="m-btn m-btn--primary" style="text-decoration:none" href="/dashboard#projects-section">Go to Account</a></div>';
+          return;
+        }
+        const chips = projects.length > 1 ? `<div class="chips" role="group" aria-label="Project">${[{ id: '', name: 'All projects' }, ...projects].map((p) => `<button type="button" data-a="project" data-id="${E(p.id)}" aria-pressed="${project === p.id}">${E(p.name)}</button>`).join('')}</div>` : '';
+        list.innerHTML = `${chips}
+          <div class="group"><h2 class="m-strip">Next shows</h2>${picked || !inView().length ? '' : '<button type="button" class="m-btn" data-a="select">Select</button>'}</div>
+          ${next.length ? `<ul class="list">${next.map(card).join('')}</ul>` : '<p class="empty list">No shows coming up. Create one here, or save one from a tool.</p>'}
+          ${past.length ? `<button type="button" class="past" data-a="past" aria-expanded="${pastOpen}"><span>Past shows (${past.length})</span><span>${pastOpen ? 'Hide' : 'See'}</span></button>${pastOpen ? `<ul class="list">${past.map(card).join('')}</ul>` : ''}` : ''}`;
+        bulk.hidden = !picked;
+        if (picked) bulk.innerHTML = `<div class="two"><button type="button" class="m-btn" data-a="unselect">Cancel</button><button type="button" class="m-btn m-btn--danger" data-a="deletePicked"${picked.size ? '' : ' disabled'}>${picked.size ? `Delete ${plural(picked.size)}` : 'Choose the shows'}</button></div>`;
+      }
+
+      let toastTimer;
+      function toast(message) {
+        $('toast').textContent = message;
+        $('toast').hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000);
+      }
+
+      const api = (method, body) => window.MoshlyAuth.authFetch('/shows', { method, ...(body && { body: JSON.stringify(body) }) });
+      const problem = (res, fallback) => (res.status === 0 ? 'No connection. Check the network and try again.' : res.data?.message || fallback);
+
+      async function load() {
+        const res = await api('GET');
+        if (res.ok) {
+          ({ projects, shows } = res.data);
+          if (project && !projectOf(project)) project = '';
+          loaded = true;
+          draw();
+        } else if (!loaded) {
+          list.innerHTML = `<div class="empty"><p>${E(problem(res, 'Your shows could not be loaded.'))}</p><button type="button" class="m-btn" data-a="retry">Try again</button></div>`;
+        }
+        return res.ok;
+      }
+
+      // ── Create and edit ──────────────────────────────────────────────
+      let draft = null, creating = false, imageChanged = false, busy = false;
+
+      function openForm(show) {
+        creating = !show;
+        imageChanged = false;
+        draft = show ? { ...show } : { id: crypto.randomUUID(), title: '', projectId: project || projects[0].id, date: '', time: '', location: '', status: 'confirmed', image: '', tools: [] };
+        const names = toolNames([draft]);
+        dlg.innerHTML = `<form id="form" novalidate>
+          <div class="dh"><h2 id="dlgTitle">${creating ? 'New show' : 'Edit show'}</h2><button type="button" class="ib" data-a="close" aria-label="Close">${CLOSE}</button></div>
+          <label class="f"><span>Name</span><input class="m-input" id="title" maxlength="255" autocomplete="off" placeholder="e.g. Release party" value="${E(draft.title)}"></label>
+          <label class="f"><span>Project</span><select class="m-input" id="project">${projectOf(draft.projectId) ? '' : '<option value="">Choose a project</option>'}${projects.map((p) => `<option value="${E(p.id)}"${p.id === draft.projectId ? ' selected' : ''}>${E(p.name)}</option>`).join('')}</select></label>
+          <div class="row"><label class="f"><span>Date</span><input class="m-input" type="date" id="date" value="${E(draft.date)}"></label><label class="f"><span>Time</span><input class="m-input" type="time" id="time" value="${E(draft.time)}"></label></div>
+          <label class="f"><span>Venue and city</span><input class="m-input" id="location" maxlength="255" autocomplete="off" placeholder="e.g. B.Leza, Lisbon" value="${E(draft.location)}"></label>
+          <fieldset><legend>Status</legend><div class="m-seg">${[['tentative', 'Tentative'], ['confirmed', 'Confirmed']].map(([v, label]) => `<button type="button" data-a="status" data-id="${v}" aria-pressed="${draft.status === v}">${label}</button>`).join('')}</div></fieldset>
+          <div class="f"><span>Image</span><div class="img">${picture(draft, 'preview')}<button type="button" class="m-btn" data-a="chooseImage">Choose</button><button type="button" class="m-btn m-btn--ghost" id="removeImage" data-a="removeImage"${draft.image ? '' : ' hidden'}>Remove</button><input type="file" id="file" accept="image/*" hidden></div><p class="hint">Without one, the project’s image is used.</p></div>
+          ${names.length ? `<p class="hint">${E(and(names))} won’t change by ${names.length > 1 ? 'themselves' : 'itself'}.</p>` : ''}
+          <div class="foot"><p class="err" id="error" role="alert" hidden style="margin-bottom:10px"></p><button class="m-btn m-btn--primary" id="submit">${creating ? 'Create show' : 'Save changes'}</button></div></form>`;
+        dlg.showModal();
+        dlg.scrollTop = 0;
+      }
+
+      const showError = (message) => { $('error').textContent = message; $('error').hidden = false; };
+      function drawImage() {
+        $('preview').outerHTML = picture(draft, 'preview');
+        $('removeImage').hidden = !draft.image;
+      }
+
+      /** Same rules as a project's image: 128 px square, 42,000 characters at most. PNG keeps transparency when it fits. */
+      async function shrink(file) {
+        const img = new Image();
+        img.src = await new Promise((resolve, reject) => { // not a blob: URL, which the site's CSP refuses
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        });
+        await img.decode();
+        const square = (size, background) => {
+          const w = img.naturalWidth || size, h = img.naturalHeight || size, side = Math.min(w, h);
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, size, size); }
+          ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
+          return canvas;
+        };
+        const png = file.type !== 'image/jpeg' && [128, 96].map((size) => square(size).toDataURL('image/png')).find((d) => d.length <= 42000);
+        return png || square(128, '#fff').toDataURL('image/jpeg', 0.8);
+      }
+
+      async function save() {
+        const { id, status } = draft;
+        const show = { id, status, title: $('title').value.trim(), projectId: $('project').value, date: $('date').value, time: $('time').value, location: $('location').value.trim(), ...(imageChanged && { image: draft.image }) };
+        const missing = !show.title ? ['title', 'Give the show a name.'] : !show.projectId ? ['project', 'Choose a project.'] : !show.date ? ['date', 'Choose a date.'] : null;
+        if (missing) { showError(missing[1]); $(missing[0]).focus(); return; }
+        busy = $('submit').disabled = true;
+        const res = await api('PUT', { create: creating, show });
+        busy = $('submit').disabled = false;
+        if (!res.ok) { showError(problem(res, 'The show was not saved. Please try again.')); return; }
+        const saved = { ...draft, ...show };
+        shows = [...shows.filter((s) => s.id !== id), saved];
+        if (project && project !== saved.projectId) project = '';
+        if (saved.date < today()) pastOpen = true;
+        dlg.close();
+        draw();
+        toast(creating ? 'Show created' : 'Show saved');
+      }
+
+      // ── Delete, one or several: only after typing the word ───────────
+      let deleting = [];
+      function askDelete(ids) {
+        deleting = shows.filter((s) => ids.includes(s.id));
+        if (!deleting.length) return;
+        const one = deleting.length === 1, names = toolNames(deleting);
+        dlg.innerHTML = `<form id="form" novalidate>
+          <div class="dh"><h2 id="dlgTitle">Delete ${one ? 'this show' : plural(deleting.length)}?</h2><button type="button" class="ib" data-a="close" aria-label="Close">${CLOSE}</button></div>
+          <ul class="going">${deleting.map((s) => { const on = toolNames([s]); return `<li><b>${E(s.title)}</b><small>${day(s.date)}${on.length ? `. Details in ${E(and(on))}` : ''}</small></li>`; }).join('')}</ul>
+          <div class="warn"><b>This can’t be undone.</b>${names.length ? `<p>Everything ${one ? 'this show has' : 'these shows have'} in ${E(and(names))} is deleted too.</p>` : `<p>${one ? 'It disappears' : 'They disappear'} from Moshly for good.</p>`}</div>
+          <label class="f"><span>Type delete to confirm</span><input class="m-input" id="word" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+          <div class="foot"><p class="err" id="error" role="alert" hidden style="margin-bottom:10px"></p><div class="two"><button type="button" class="m-btn" data-a="close">Cancel</button><button class="m-btn m-btn--danger" id="submit" disabled>Delete ${one ? 'show' : plural(deleting.length)}</button></div></div></form>`;
+        dlg.showModal();
+        dlg.scrollTop = 0;
+      }
+      const confirmed = () => $('word').value.trim().toLowerCase() === 'delete';
+
+      async function remove() {
+        if (!confirmed()) return;
+        busy = $('submit').disabled = true;
+        const res = await api('DELETE', { ids: deleting.map((s) => s.id), confirm: 'delete' });
+        busy = false;
+        // 404: they were already deleted somewhere else
+        if (!res.ok && res.status !== 404) { $('submit').disabled = false; showError(problem(res, 'Nothing was deleted. Please try again.')); return; }
+        const gone = new Set(deleting.map((s) => s.id));
+        shows = shows.filter((s) => !gone.has(s.id));
+        picked = null;
+        dlg.close();
+        draw();
+        toast(`${plural(gone.size)} deleted`);
+      }
+
+      const ACTIONS = {
+        retry: load,
+        project: (id) => { project = id; picked?.clear(); draw(); },
+        past: () => { pastOpen = !pastOpen; draw(); },
+        new: () => openForm(),
+        edit: (id) => openForm(shows.find((s) => s.id === id)),
+        delete: (id) => askDelete([id]),
+        select: () => { $('toast').hidden = true; picked = new Set(); draw(); },
+        unselect: () => { picked = null; draw(); },
+        pick: (id) => { if (!picked.delete(id)) picked.add(id); draw(); list.querySelector(`[data-a="pick"][data-id="${id}"]`)?.focus({ preventScroll: true }); },
+        deletePicked: () => askDelete([...picked]),
+        close: () => { if (!busy) dlg.close(); },
+        status: (value) => { draft.status = value; for (const b of dlg.querySelectorAll('[data-a="status"]')) b.setAttribute('aria-pressed', b.dataset.id === value); },
+        chooseImage: () => $('file').click(),
+        removeImage: () => { draft.image = ''; imageChanged = true; drawImage(); },
+      };
+      document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-a]');
+        if (button) ACTIONS[button.dataset.a](button.dataset.id);
+      });
+      dlg.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (!busy) ($('word') ? remove : save)();
+      });
+      dlg.addEventListener('cancel', (event) => { if (busy) event.preventDefault(); });
+      dlg.addEventListener('input', (event) => { if (event.target.id === 'word') $('submit').disabled = !confirmed(); });
+      dlg.addEventListener('change', async (event) => {
+        if (event.target.id === 'project') { draft.projectId = event.target.value; drawImage(); }
+        const file = event.target.id === 'file' && event.target.files[0];
+        if (!file) return;
+        event.target.value = ''; // so the same file can be chosen again
+        const target = draft;
+        try {
+          const small = await shrink(file);
+          if (draft !== target || !dlg.open) return;
+          draft.image = small;
+          imageChanged = true;
+          drawImage();
+        } catch (err) {
+          console.error('[shows] image not read:', err);
+          showError('We could not read that picture. Try a JPEG or PNG.');
+        }
+      });
+
+      // Coming back from a tool or another tab: the look and the shows may have changed.
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden || !loaded) return;
+        window.MoshlyPrefs.apply(window.MoshlyPrefs.local());
+        if (!dlg.open && !picked) load();
+      });
+
+      (async function start() {
+        window.MoshlyPrefs.apply(window.MoshlyPrefs.local());
+        if (await window.MoshlyAuth.requireSession('/login')) load();
+      })();
+    })();
+  </script>
+</body>
+</html>
