@@ -25,6 +25,7 @@ const HAIKU = 'claude-haiku-5-5';
  * limit. Name features `<app>.<action>`. A new AI feature in any app needs an
  * entry here (unknown features are refused), so prices live in one place.
  * `model` + `effort`: the Claude model that answers it and how much it thinks (counts in maxTokens).
+ * `web`: Claude can search the web. Only Claude: the other provider would answer from memory, so nobody stands in for it.
  */
 export const AI_FEATURES = {
   'quote.generate_intro':     { credits: 2,  maxTokens: 2048 }, // short text, but the model's thinking counts too
@@ -35,6 +36,7 @@ export const AI_FEATURES = {
   'rank.competitors_compare': { credits: 8,  maxTokens: 8192 },
   'rank.assistant_chat':      { credits: 2,  maxTokens: 4096 },
   'run.read_text':            { credits: 3,  maxTokens: 12288, model: HAIKU, effort: 'medium' }, // a pasted booking or day sheet, as roadbook entries
+  'run.search_form':          { credits: 10, maxTokens: 8192, model: HAIKU, effort: 'medium', web: true }, // one form of the roadbook, looked up on the web: up to 3 searches at $0.01 each
   'brain.turn':               { credits: 1,  maxTokens: 2048, model: HAIKU, effort: 'low' }, // one person speaks: about 90 words, plus the model's thinking
   'brain.questions':          { credits: 2,  maxTokens: 2048, model: HAIKU, effort: 'low' }, // one question from each person, before the debate
   'brain.plan':               { credits: 3,  maxTokens: 6144, model: HAIKU, effort: 'medium' }, // the final plan
@@ -79,24 +81,64 @@ function validate({ feature, messages, responseFormat }) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Each search is paid on its own ($10 per 1,000); opening a page only costs its tokens. */
+const WEB_TOOLS = [
+  { type: 'web_search_20260318', name: 'web_search', max_uses: 3, allowed_callers: ['direct'] },
+  { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 2, max_content_tokens: 8000, allowed_callers: ['direct'] },
+];
+const WEB_TIMEOUT_MS = 100_000; // apps wait 120 s
+const WEB_RESUMES = 2;
+
+/** Asks Claude with the web at hand. A long search pauses: the same turn is sent back to go on. */
+async function askTheWeb(client, request) {
+  const until = Date.now() + WEB_TIMEOUT_MS;
+  const messages = [...request.messages];
+  const content = [];
+  const usage = { input_tokens: 0, output_tokens: 0, searches: 0 };
+  for (let resumes = 0; ; resumes++) {
+    // Never tried again by itself: searches already made are paid for.
+    const answer = await client.messages.create({ ...request, messages, tools: WEB_TOOLS }, { timeout: Math.max(1000, until - Date.now()), maxRetries: 0 });
+    content.push(...answer.content);
+    usage.input_tokens += answer.usage.input_tokens;
+    usage.output_tokens += answer.usage.output_tokens;
+    usage.searches += answer.usage.server_tool_use?.web_search_requests ?? 0;
+    if (answer.stop_reason !== 'pause_turn' || resumes === WEB_RESUMES) return { ...answer, content, usage };
+    messages.push({ role: 'assistant', content: answer.content });
+  }
+}
+
+/** The pages Claude found or opened, once each. */
+function pagesIn(content) {
+  const pages = new Map();
+  for (const { type, content: result } of content) {
+    if (type === 'web_search_tool_result' && Array.isArray(result)) for (const { url, title } of result) pages.set(url, title);
+    if (type === 'web_fetch_tool_result' && result?.type === 'web_fetch_result') pages.set(result.url, pages.get(result.url) || result.content?.title);
+  }
+  return [...pages].map(([url, title]) => ({ url, title: title || '' }));
+}
+
 async function callClaude(env, config, { messages, responseFormat, maxTokens }) {
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 45_000, maxRetries: 1 });
   const schema = responseFormat?.type === 'json_schema' ? responseFormat.json_schema?.schema : undefined;
   try {
-    const answer = await client.messages.create({
+    const request = {
       model: config.model,
       max_tokens: Math.min(maxTokens || config.maxTokens, config.maxTokens),
       system: messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n') || undefined,
       messages: messages.filter((m) => m.role !== 'system').map(({ role, content }) => ({ role, content })),
-      output_config: { effort: config.effort, ...(schema && { format: { type: 'json_schema', schema } }) },
-    });
+      // Web answers carry citations, which can't be combined with a schema: the prompt describes the shape.
+      output_config: { effort: config.effort, ...(schema && !config.web && { format: { type: 'json_schema', schema } }) },
+    };
+    const answer = config.web ? await askTheWeb(client, request) : await client.messages.create(request);
     // Refused, cut short or not in the asked shape: not an answer to charge for.
     if (answer.stop_reason !== 'end_turn') return { ok: false, detail: `claude stopped: ${answer.stop_reason}` };
-    const content = answer.content.filter((block) => block.type === 'text').map((block) => block.text).join('');
+    // What it says before and between searches is not the answer.
+    const last = config.web ? answer.content.findLastIndex((block) => block.type.endsWith('_tool_result')) : -1;
+    const content = answer.content.slice(last + 1).filter((block) => block.type === 'text').map((block) => block.text).join('');
     if (!content.trim()) return { ok: false, detail: 'claude: empty answer' };
     const { input_tokens: prompt_tokens, output_tokens: completion_tokens } = answer.usage;
     return {
-      ok: true, content, model: answer.model,
+      ok: true, content, model: answer.model, ...(config.web && { sources: pagesIn(answer.content), searches: answer.usage.searches }),
       usage: { prompt_tokens, completion_tokens, total_tokens: prompt_tokens + completion_tokens },
     };
   } catch (err) {
@@ -107,9 +149,10 @@ async function callClaude(env, config, { messages, responseFormat, maxTokens }) 
 /** Claude when the feature asks for it, else (or if it fails) the default provider. */
 async function answerWith(env, config, request) {
   if (!config.model) return callDefault(env, config, request);
+  if (config.web && !env.ANTHROPIC_API_KEY) return { ok: false, detail: 'the web needs ANTHROPIC_API_KEY' };
   if (env.ANTHROPIC_API_KEY) {
     const answer = await callClaude(env, config, request);
-    if (answer.ok || !env.AI_API_KEY) return answer;
+    if (answer.ok || !env.AI_API_KEY || config.web) return answer;
     console.warn('[ai] Claude failed, using the default provider', { model: config.model, detail: answer.detail });
   }
   // Not every OpenAI-compatible provider takes our schemas; the prompt describes the shape too.
@@ -158,7 +201,7 @@ async function callDefault(env, config, { messages, responseFormat, maxTokens })
 
 /**
  * Runs one AI call for a user. Returns
- *   { ok: true, content, usage, model, charged: { resource, amount }, quota }
+ *   { ok: true, content, usage, model, sources?: [{ url, title }], charged: { resource, amount }, quota }
  * or { ok: false, status, error, ...details } where error is one of:
  *   unknown_feature | invalid_messages | input_too_long | invalid_response_format (400)
  *   insufficient_credits (402, with quota) | no_subscription (404)
@@ -191,13 +234,14 @@ export async function runAI(db, env, { userId, feature, messages, responseFormat
   const { ok, ...quota } = spent;
   console.info('[ai] ok', {
     caller, userId, feature, credits: config.credits, model: answer.model,
-    tokens: answer.usage?.total_tokens, ms: Date.now() - started,
+    tokens: answer.usage?.total_tokens, searches: answer.searches, ms: Date.now() - started,
   });
   return {
     ok: true,
     content: answer.content,
     usage: answer.usage,
     model: answer.model,
+    ...(answer.sources && { sources: answer.sources }),
     charged: { resource: 'ai_credits', amount: config.credits },
     quota,
   };
