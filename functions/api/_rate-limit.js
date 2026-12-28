@@ -19,6 +19,7 @@ const MAX_ATTEMPTS_PER_WINDOW = {
   'me-patch': 30,
   'app-peek': 20,
   'me-delete': 3,
+  'shows-write': 120,
   'days-sync': 240,
   'days-push': 60,
   'ai-chat': 120,

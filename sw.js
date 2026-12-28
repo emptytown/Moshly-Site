@@ -8,6 +8,7 @@ const SHELL_ASSETS = [
   '/',
   '/launcher',
   '/dashboard',
+  '/shows',
   '/style.css',
   '/site.css',
   '/tokens/neo-brut.css',

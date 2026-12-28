@@ -265,6 +265,8 @@
       const live = new Map();
       let current = null;
       let myApps = [];
+      /** What the page that led here wants opened ({ slug, ref }), used by that tool's first load only. */
+      let toOpen = null;
 
       // ── Look: the skin and theme chosen in Moshly (or inside a tool) ─────
       const look = () => { const l = window.MoshlyPrefs.local(); return `${l.skin}-${l.theme}`; };
@@ -303,7 +305,9 @@
         if (res.status === 403) throw Object.assign(new Error('refused'), { userMessage: res.data?.message });
         // 0: no network; 503: the session could not be checked. Anything else is an answer.
         if (!res.ok || !res.data?.token) throw Object.assign(new Error(`server responded ${res.status}`), { unanswered: [0, 503].includes(res.status) });
-        return `${origin}${app.entry}?token=${encodeURIComponent(res.data.token)}`;
+        const open = toOpen?.slug === app.slug ? `&open=${encodeURIComponent(toOpen.ref)}` : '';
+        if (open) toOpen = null;
+        return `${origin}${app.entry}?token=${encodeURIComponent(res.data.token)}${open}`;
       }
 
       const TOKEN_WAIT_MS = 4000;
@@ -553,6 +557,8 @@
         if (!ok) return;
 
         const params = new URLSearchParams(location.search);
+        const ref = params.get('open') || '';
+        if (/^[\w-]{1,64}$/.test(ref)) toOpen = { slug: params.get('app'), ref };
         show(params.get('app') || '');
 
         try {
