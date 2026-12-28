@@ -110,7 +110,7 @@ test('a web feature searches, goes on after a pause, and gives the answer with i
   assert.equal(answer.content, '{"f1":"x"}');
   assert.deepEqual(answer.sources, [{ url: 'https://a.test/', title: 'A' }, { url: 'https://b.test/', title: 'B' }]);
   assert.equal(answer.usage.total_tokens, 30);
-  assert.deepEqual(calls[0].body.tools.map((tool) => [tool.name, tool.max_uses]), [['web_search', 3], ['web_fetch', 2]]);
+  assert.deepEqual(calls[0].body.tools.map((tool) => [tool.name, tool.max_uses]), [['web_search', 3], ['web_fetch', 4]]);
   assert.equal(calls[0].body.output_config.format, undefined);
   assert.deepEqual(calls[1].body.messages.at(-1), { role: 'assistant', content: paused });
   assert.equal(globalThis.spent, 10);

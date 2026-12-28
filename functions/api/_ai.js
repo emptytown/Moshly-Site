@@ -84,7 +84,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Each search is paid on its own ($10 per 1,000); opening a page only costs its tokens. */
 const WEB_TOOLS = [
   { type: 'web_search_20260318', name: 'web_search', max_uses: 3, allowed_callers: ['direct'] },
-  { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 2, max_content_tokens: 8000, allowed_callers: ['direct'] },
+  { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 4, max_content_tokens: 8000, allowed_callers: ['direct'] },
 ];
 const WEB_TIMEOUT_MS = 100_000; // apps wait 120 s
 const WEB_RESUMES = 2;
