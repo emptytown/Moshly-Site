@@ -25,21 +25,13 @@
 </head>
 <body>
 
-  <nav class="nav">
-    <div class="nav-inner">
-      <a href="/" class="nav-logo">
-        <img src="assets/Moshly-Main-Logo-1.svg" alt="Moshly" class="nav-logo-img" />
-        <span class="nav-logo-text">Moshly</span>
-      </a>
-    </div>
-  </nav>
-
   <section class="auth-section">
     <div class="auth-modal">
 
-      <div class="auth-logo">
+      <a class="auth-logo" href="/">
         <img src="assets/Moshly-Main-Logo-1.svg" alt="Moshly" class="auth-logo-img" />
-      </div>
+        <span>Moshly</span>
+      </a>
 
       <h2 class="auth-panel-title" style="margin-bottom:6px;">Create your account</h2>
       <p class="auth-panel-desc" style="margin-bottom:24px;">Join Moshly and get started today.</p>
@@ -103,14 +95,14 @@
         <div class="auth-field" style="margin-top:4px;">
           <label class="auth-consent-label">
             <input type="checkbox" id="reg-terms" class="auth-consent-check" required />
-            I agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a>
+            <span>I agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a></span>
           </label>
         </div>
 
         <div class="auth-field">
           <label class="auth-consent-label">
             <input type="checkbox" id="reg-marketing" class="auth-consent-check" />
-            I'm happy to receive product updates and news from Moshly
+            <span>I'm happy to receive product updates and news from Moshly</span>
           </label>
         </div>
 
@@ -130,7 +122,7 @@
       // Use getSession() instead of isAuthenticated() to allow silentRefresh to run
       const user = await MoshlyAuth.getSession();
       if (user) {
-        window.location.href = '/dashboard';
+        window.location.href = '/launcher';
       }
     })();
 

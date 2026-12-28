@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-28 (UX review)
+- **New accounts** start with Tonic, Hz and Time connected. On the Free plan, an empty **My Tools** says what to do and offers any tool for 24 hours.
+- **Login** opens the launcher instead of the Account.
+- **Deleting a project** asks for the word "delete", says how many shows it has and can delete them too.
+- **My tools** (was Tool Connector): a switch that can't be turned on says why, with "Try 24h" and "See plans".
+- **Account**: PDF exports and AI credits both show what is left; the plan card no longer says "Active" and "No active subscription cycle" at once; the greeting changes on each visit; Projects is in the desktop menu.
+- **Sign up and login**: one logo, the terms on one line, larger tick boxes. Buttons take their touch size from the `--nb-size-target-touch` token.
+- `setup-profile.html` removed: nothing linked to it and its form did not work.
+- `CACHE_VERSION` `v66`.
+
 ## 2026-12-28 (shows on each project)
 - **Projects** in the Account: each project lists its **Next shows** and **Past shows**. Tapping one opens it in Shows (`/shows?show=<id>`); `/shows?project=<id>` opens the page on one project.
 - `CACHE_VERSION` `v64`.

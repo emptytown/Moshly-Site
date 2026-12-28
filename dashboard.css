@@ -782,7 +782,8 @@
     .db-proj-modal-close {
       background: none; border: none; cursor: pointer;
       color: var(--color-text-tertiary); font-size: 20px; line-height: 1;
-      padding: 0 4px; transition: color var(--duration-fast);
+      width: var(--nb-size-target-touch); height: var(--nb-size-target-touch);
+      padding: 0; transition: color var(--duration-fast);
     }
     .db-proj-modal-close:hover { color: var(--color-text-primary); }
     .db-proj-field { margin-bottom: 28px; }
@@ -1243,7 +1244,7 @@
     .db-pm .db-manager-modal-footer .m-btn { width: 100%; min-height: 48px; font-size: 16px; }
     .db-pm .db-manager-modal-title { font-size: 20px; }
     .db-pm .db-manager-modal-header { padding: 16px; }
-    .db-pm .db-proj-modal-close { width: 44px; height: 44px; font-size: 24px; color: var(--nb-ink); }
+    .db-pm .db-proj-modal-close { font-size: 24px; color: var(--nb-ink); }
     .db-pm-copy { margin: 0 0 20px; font-size: 15px; line-height: 1.45; color: var(--nb-muted); }
     .db-pm-count { margin: 0 0 10px; font-size: 13px; font-weight: 700; color: var(--nb-ink); }
     .db-pm-list { display: grid; gap: 16px; margin: 0; padding: 0 4px 8px 0; list-style: none; }
@@ -1410,8 +1411,8 @@
       cursor: pointer;
       font-size: 1.15rem;
       line-height: 1;
-      width: 30px;
-      height: 30px;
+      width: var(--nb-size-target-touch);
+      height: var(--nb-size-target-touch);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1542,15 +1543,17 @@
       border-color: var(--color-accent-primary);
     }
     .db-app-switch[aria-checked="true"]::after { transform: translateX(20px); }
-    .db-app-switch:disabled { opacity: 0.4; cursor: not-allowed; }
+    .db-app-switch--blocked { opacity: 0.5; }
+    /* The switch is drawn 28px high but answers to a full touch target */
+    .db-app-switch::before { content: ""; position: absolute; inset: calc((28px - var(--nb-size-target-touch)) / 2) 0; }
     .db-app-switch:focus-visible {
       outline: 2px solid var(--color-accent-primary);
       outline-offset: 2px;
     }
     .db-app-peek-btn {
       flex-shrink: 0;
-      min-height: 32px;
-      padding: 0 10px;
+      min-height: var(--nb-size-target-touch);
+      padding: 0 12px;
       border: 1px solid var(--color-border-strong);
       border-radius: 999px;
       background: transparent;
@@ -2025,7 +2028,7 @@
     }
     .db-profile-panel-title { font-size: 16px; font-weight: 700; color: var(--color-text-primary); }
     .db-profile-panel-close {
-      width: 32px; height: 32px; border-radius: 8px; border: none; cursor: pointer;
+      width: var(--nb-size-target-touch); height: var(--nb-size-target-touch); border-radius: 8px; border: none; cursor: pointer;
       background: var(--color-bg-primary); color: var(--color-text-secondary);
       display: flex; align-items: center; justify-content: center;
       transition: background .15s, color .15s;
@@ -2172,13 +2175,13 @@
 
     .db-proj-bar-actions {
       display: flex;
-      gap: 4px;
+      gap: 10px;
       flex-shrink: 0;
     }
 
     .db-proj-bar-btn {
-      width: 28px;
-      height: 28px;
+      width: var(--nb-size-target-touch);
+      height: var(--nb-size-target-touch);
       border-radius: 7px;
       border: none;
       background: transparent;
@@ -2308,6 +2311,14 @@
 
     /* Dialogs that ask for a word to be typed sit near the top, clear of the phone keyboard. */
     .db-modal-overlay.db-modal--typed { align-items: flex-start; padding-top: max(24px, 8vh); }
+    .db-modal-footer :is(a, button)[hidden], .db-action-option[hidden] { display: none !important; }
+    /* "See plans" next to the action, Cancel on its own line below */
+    .db-modal-footer:has(#dbAppActionPlans:not([hidden])) { flex-wrap: wrap; }
+    #dbAppActionPlans:not([hidden]) { flex: 1; text-align: center; text-decoration: none; }
+    #dbAppActionPlans:not([hidden]) ~ #dbAppActionConfirmBtn { flex: 1; }
+    .db-modal-footer:has(#dbAppActionPlans:not([hidden])) #dbAppActionCancelBtn { order: 3; flex-basis: 100%; }
+    .db-action-option { display: flex; align-items: center; gap: 12px; min-height: var(--nb-size-target-touch); margin-top: 16px; text-align: left; color: var(--color-text-primary); cursor: pointer; }
+    .db-action-option input { flex-shrink: 0; width: 24px; height: 24px; accent-color: var(--color-accent-primary); }
     .db-type-confirm { margin-top: 18px; }
     .db-type-confirm label { display: block; margin-bottom: 8px; color: var(--color-text-primary); }
     .db-type-confirm .db-profile-panel-input { font-size: 16px; text-align: center; letter-spacing: .08em; text-transform: uppercase; }
@@ -2367,6 +2378,8 @@
     font-size: 11px;
     color: var(--color-text-tertiary);
 }
+
+.db-connector-info-status a { color: inherit; font-weight: 700; text-decoration: underline; }
 
 .db-connector-info-status strong {
     color: var(--color-text-secondary);

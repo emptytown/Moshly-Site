@@ -406,8 +406,7 @@ async function saveProfileChanges() {
             const firstName = payload.first_name || payload.name?.split(' ')[0] || document.getElementById('dbPanelEmail')?.textContent.split('@')[0] || '—';
             const displayName = payload.name || firstName || '—';
             document.querySelectorAll('.db-user-name, .db-mob-drawer-uname, #dbPanelName').forEach(el => el.textContent = displayName);
-            const firstNameEl = document.getElementById('db-first-name');
-            if (firstNameEl) firstNameEl.textContent = firstName;
+            window.drawGreeting?.(firstName);
 
             // Also update main dashboard view (if data-field exists)
             document.querySelectorAll('[data-field]').forEach(el => {

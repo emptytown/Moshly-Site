@@ -44,10 +44,10 @@
       "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Dashboard",
-      "short_name": "Dashboard",
+      "name": "Account",
+      "short_name": "Account",
       "url": "/dashboard",
-      "description": "Your Moshly dashboard",
+      "description": "Your Moshly Account",
       "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }]
     }
   ],

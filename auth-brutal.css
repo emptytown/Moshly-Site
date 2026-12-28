@@ -21,9 +21,9 @@ html.skin-brutal.theme-light body {
   background-size: 32px 32px;
 }
 
-/* Top nav */
-html.skin-brutal .nav { background: transparent; border: 0; box-shadow: none; backdrop-filter: none; }
-html.skin-brutal .nav-logo-text { color: var(--nb-ink); font-weight: 900; letter-spacing: -0.03em; }
+html.skin-brutal .auth-logo { color: var(--nb-ink); font-weight: 900; letter-spacing: -0.03em; }
+html.skin-brutal .auth-consent-label { color: var(--nb-ink); }
+html.skin-brutal .auth-consent-label a { color: var(--nb-purple-ink); font-weight: var(--nb-font-weight-strong); }
 
 /* Card */
 html.skin-brutal .auth-modal {

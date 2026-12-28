@@ -88,7 +88,7 @@ export async function onRequestPost({ request, env }) {
         message: access.error === 'plan_required'
           ? 'This tool is part of the paid plans. Upgrade your plan to open it.'
           : access.error === 'app_not_connected'
-            ? 'Connect this tool in your dashboard to open it.'
+            ? 'Add this tool in My tools to open it.'
           : access.error === 'over_plan_slots'
             ? 'You have more tools connected than your plan includes. Upgrade your plan to open this one.'
             : 'Unauthorized'

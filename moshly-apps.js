@@ -165,7 +165,8 @@
         // Free slots: always at least one row of 3, plus a new row once a row is full.
         const usedFree = freeApps.length;
         const displayedFree = usedFree < FREE_APP_ROW ? FREE_APP_ROW : Math.floor(usedFree / FREE_APP_ROW) * FREE_APP_ROW + FREE_APP_ROW;
-        const emptyFree = Math.max(0, displayedFree - usedFree);
+        const totalFree = CATALOG.filter(a => a.type === 'Free').length; // no empty space without a tool to put in it
+        const emptyFree = Math.max(0, Math.min(totalFree, displayedFree) - usedFree);
 
         return {
             plan, totalSlots, mainApps, freeApps, emptyMain, emptyFree,
