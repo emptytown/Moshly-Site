@@ -291,7 +291,7 @@
         dlg.innerHTML = `<form id="form" novalidate>
           <div class="dh"><h2 id="dlgTitle">Delete ${one ? 'this show' : plural(deleting.length)}?</h2><button type="button" class="ib" data-a="close" aria-label="Close">${CLOSE}</button></div>
           <ul class="going">${deleting.map((s) => { const on = toolNames([s]); return `<li><b>${E(s.title)}</b><small>${day(s.date)}${on.length ? `. Details in ${E(and(on))}` : ''}</small></li>`; }).join('')}</ul>
-          <div class="warn"><b>This can’t be undone.</b>${names.length ? `<p>Everything ${one ? 'this show has' : 'these shows have'} in ${E(and(names))} is deleted too.</p>` : `<p>${one ? 'It disappears' : 'They disappear'} from Moshly for good.</p>`}</div>
+          <div class="warn"><b>This can’t be undone.</b>${names.length ? `<p>Everything ${one ? 'this show has' : 'these shows have'} in ${E(and(names))} is deleted too.${names.includes('MerchPad') ? ' Sales and stock stay in MerchPad.' : ''}</p>` : `<p>${one ? 'It disappears' : 'They disappear'} from Moshly for good.</p>`}</div>
           <label class="f"><span>Type delete to confirm</span><input class="m-input" id="word" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
           <div class="foot"><p class="err" id="error" role="alert" hidden style="margin-bottom:10px"></p><div class="two"><button type="button" class="m-btn" data-a="close">Cancel</button><button class="m-btn m-btn--danger" id="submit" disabled>Delete ${one ? 'show' : plural(deleting.length)}</button></div></div></form>`;
         dlg.showModal();
