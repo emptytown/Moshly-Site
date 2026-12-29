@@ -5,7 +5,7 @@ import { eq, and, sql } from 'drizzle-orm';
 import { applyRateLimit, getClientIp, rateLimitedResponse } from './_rate-limit';
 import { validatePassword } from './_password';
 import { corsOptionsResponse } from './_cors';
-import { PLAN_LIMITS, GOD_TIER_PLANS, SUBSCRIPTION_PLANS } from './_plans';
+import { PLAN_LIMITS, GOD_TIER_PLANS, STARTER_APPS, SUBSCRIPTION_PLANS } from './_plans';
 import { sha256Hex, sendVerificationEmail, resendVerification, expireVerification, EMAIL_NOT_SENT_MESSAGE } from './_email_utils';
 
 export async function onRequestPost({ request, env }) {
@@ -182,6 +182,8 @@ export async function onRequestPost({ request, env }) {
         verificationToken: verificationTokenHash,
         verificationExpires: verificationExpires,
       }),
+      // The free tools of a new account, so that its launcher doesn't open empty.
+      db.insert(schema.profiles).values({ userId, connectedApps: JSON.stringify(STARTER_APPS) }),
       db.insert(schema.workspaces).values({
         id: workspaceId,
         ownerId: userId,
@@ -232,6 +234,7 @@ export async function onRequestPost({ request, env }) {
         await db.batch([
           db.delete(schema.subscriptions).where(eq(schema.subscriptions.workspaceId, workspaceId)),
           db.delete(schema.workspaces).where(eq(schema.workspaces.id, workspaceId)),
+          db.delete(schema.profiles).where(eq(schema.profiles.userId, userId)),
           db.delete(schema.users).where(eq(schema.users.id, userId)),
         ]);
         return new Response(JSON.stringify({

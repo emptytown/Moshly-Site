@@ -19,14 +19,23 @@ function formatTimeLeft(ms) {
 let _pendingAppAction = null;
 let _appActionWord = null; // word to type before the confirm button works, if any
 
-function openAppActionModal({ title, text, confirmLabel, danger, typeToConfirm = null, onConfirm }) {
+// `option` is the text of a tick box, off at first; onConfirm receives whether it was ticked.
+// `plansLink` adds "See plans". Without confirmLabel it only informs, with a button to close it.
+function openAppActionModal({ title, text, confirmLabel = null, danger, typeToConfirm = null, option = null, plansLink = false, onConfirm = null }) {
     const overlay = document.getElementById('dbAppActionOverlay');
     if (!overlay) return;
     document.getElementById('dbAppActionTitle').textContent = title;
     document.getElementById('dbAppActionText').textContent = text;
     const btn = document.getElementById('dbAppActionConfirmBtn');
     btn.textContent = confirmLabel;
-    btn.className = danger ? 'db-btn-danger' : 'db-btn-secondary';
+    btn.className = danger ? 'db-btn-danger' : plansLink ? 'db-btn-primary' : 'db-btn-secondary';
+    btn.hidden = !confirmLabel;
+    document.getElementById('dbAppActionCancelBtn').textContent = confirmLabel ? 'Cancel' : 'Close';
+    document.getElementById('dbAppActionPlans').hidden = !plansLink;
+    const optionEl = document.getElementById('dbAppActionOption');
+    optionEl.hidden = !option;
+    optionEl.querySelector('span').textContent = option || '';
+    document.getElementById('dbAppActionOptionInput').checked = false;
     _appActionWord = typeToConfirm;
     document.getElementById('dbAppActionWord').textContent = typeToConfirm || '';
     document.getElementById('dbAppActionInput').value = '';
@@ -48,7 +57,7 @@ window.updateAppActionConfirm = function() {
 
 window.closeAppActionModal = function() {
     document.getElementById('dbAppActionOverlay')?.classList.remove('open');
-    // The App Connector may still be open underneath.
+    // My tools may still be open underneath.
     if (!document.getElementById('dbAppConnectorOverlay')?.classList.contains('open')) document.body.style.overflow = '';
     _pendingAppAction = null;
 };
@@ -56,8 +65,9 @@ window.closeAppActionModal = function() {
 window.confirmAppAction = function() {
     if (!isAppActionWordTyped()) return;
     const action = _pendingAppAction;
+    const optionTicked = document.getElementById('dbAppActionOptionInput').checked;
     closeAppActionModal();
-    if (action) action();
+    if (action) action(optionTicked);
 };
 
 function cycleEndText() {
@@ -80,7 +90,7 @@ window.openAppDisconnectModal = function(appSlug) {
     });
 };
 
-// The switches in the App Connector: free apps change at once, paid ones ask first.
+// The switches in My tools: free apps change at once, paid ones ask first.
 window.requestAppToggle = function(appSlug, connect) {
     const app = window.MoshlyApps.findApp(appSlug);
     if (!app || app.type === 'Free') return toggleAppConnection(appSlug, connect);
@@ -91,6 +101,38 @@ window.requestAppToggle = function(appSlug, connect) {
         text: `${peeking ? 'Your 24-hour trial ends now and you keep everything you made. ' : ''}It counts as one of the ${window.MoshlyApps.appSlotsFor(window.MoshlyApps.planOf(window._currentUser))} tools in your plan. If you disconnect it, you can't use it again until ${cycleEndText()}.`,
         confirmLabel: peeking ? 'Add to my plan' : 'Connect Tool',
         onConfirm: () => toggleAppConnection(appSlug, true),
+    });
+};
+
+// Can this tool be tried for 24 hours now? Same rules as startPeek() in functions/api/_slots.js.
+function canPeek(user, slug) {
+    return window.MoshlyApps.findApp(slug)?.type !== 'Free' && !window.MoshlyApps.activeSlugs(user).includes(slug) && !user.peek_app
+        && !window.MoshlyApps.lockedApps(user).some(l => l.app === slug)
+        && !(user.appAccess?.peeked || []).some(p => p.app === slug);
+}
+
+// A switch that can't be turned on says why, and what the user can do about it.
+window.explainBlockedTool = function(appSlug) {
+    const app = window.MoshlyApps.findApp(appSlug);
+    const user = window._currentUser;
+    if (!app || !user) return;
+    const lock = window.MoshlyApps.lockedApps(user).find(l => l.app === appSlug);
+    if (lock) {
+        return openAppActionModal({
+            title: `${app.name} is locked`,
+            text: `You took it out of your plan this month. You can add it again on ${formatCycleDate(lock.until)}. Your data is kept.`,
+        });
+    }
+    const tryIt = canPeek(user, appSlug);
+    const places = window.MoshlyApps.appSlotsFor(window.MoshlyApps.planOf(user));
+    openAppActionModal({
+        title: places ? 'Your plan is full' : `${app.name} is not in the Free plan`,
+        text: (places
+            ? `Your plan has ${places} tools and you are using them all. Take one out or change plan to add ${app.name}.`
+            : `Change plan to add ${app.name}.`) + (tryIt ? ' You can also try it free for 24 hours.' : ''),
+        plansLink: true,
+        confirmLabel: tryIt ? 'Try 24h' : null,
+        onConfirm: () => requestPeek(appSlug),
     });
 };
 
@@ -135,6 +177,35 @@ async function refreshAppAccess() {
 
 window._dashProjects = [];
 
+// The Account greets with one of these, a different one on each visit.
+const GREETINGS = [
+    name => `Good to see you, ${name}`,
+    name => `The crew is lucky to have you, ${name}`,
+    name => `You make this look easy, ${name}`,
+    name => `First on the guest list: ${name}`,
+    name => `Today's headliner: ${name}`,
+    name => `The stage looks better with you, ${name}`,
+    name => `Great ears, ${name}`,
+    name => `Loud and clear, ${name}`,
+    name => `Encore, ${name}`,
+    name => `Ready when you are, ${name}`,
+];
+let _greeting = null; // kept while the page is open, so saving the profile doesn't change it
+
+function pickGreeting() {
+    let last = -1;
+    try { last = Number(localStorage.getItem('moshly-greeting') ?? -1); } catch (_) {}
+    const choices = GREETINGS.map((_, i) => i).filter(i => i !== last);
+    const next = choices[Math.floor(Math.random() * choices.length)];
+    try { localStorage.setItem('moshly-greeting', String(next)); } catch (_) {}
+    return GREETINGS[next];
+}
+
+function drawGreeting(firstName) {
+    _greeting = _greeting || pickGreeting();
+    document.getElementById('db-greeting').textContent = _greeting(firstName);
+}
+
 // Mirrors PLAN_LIMITS[plan].projectsLimit in functions/api/_plans.js (the server enforces it).
 const PROJECT_SLOT_MAP = {
     'free': 1, 'solo': 2, 'collective': 4, 'business': 6, 'major': 15
@@ -169,7 +240,7 @@ function _showLaunchError(msg) {
     setTimeout(() => el.remove(), 5000);
 }
 
-// Opened from the launcher (/dashboard?open_connector=1): the Tool Connector is the whole page
+// Opened from the launcher (/dashboard?open_connector=1): My tools is the whole page
 // and closing it goes back to the launcher. See .connector-direct in dashboard.css.
 const connectorDirect = document.documentElement.classList.contains('connector-direct');
 
@@ -228,7 +299,7 @@ async function initDashboard() {
     // 4. Fetch Projects
     fetchProjects();
 
-    // 5. First-visit tour (dashboard-tour.js) waits for this. It is about the Account, so not over the Tool Connector.
+    // 5. First-visit tour (dashboard-tour.js) waits for this. It is about the Account, so not over My tools.
     if (!connectorDirect) window.dispatchEvent(new CustomEvent('moshly:dashboard-ready', { detail: { user } }));
 }
 
@@ -821,13 +892,12 @@ function updateProfileUI(user) {
     const nameEls = document.querySelectorAll('.db-user-name, .db-mob-drawer-uname, .db-profile-pname');
     const planEls = document.querySelectorAll('.db-user-plan, .db-mob-drawer-uplan');
     const avatarEls = document.querySelectorAll('.db-user-avatar, .db-mob-drawer-avatar, .db-profile-avatar');
-    const firstNameEl = document.getElementById('db-first-name');
 
     const firstName = user.profile?.firstName || user.name?.split(' ')[0] || user.email.split('@')[0];
     const displayName = user.name || firstName || user.email.split('@')[0];
     
     nameEls.forEach(el => el.textContent = displayName);
-    if (firstNameEl) firstNameEl.textContent = firstName;
+    drawGreeting(firstName);
 
     planEls.forEach(el => {
         el.textContent = (user.subscription?.plan || 'Free').toUpperCase() + ' PLAN';
@@ -895,42 +965,42 @@ function updateProfileUI(user) {
     });
 }
 
+// Both quotas are shown the same way: what is left.
+function quotasLeft(sub) {
+    const quota = (used, limit) => {
+        const left = Math.max(0, limit - used);
+        return { left, limit, text: limit ? `${formatNumber(left)} of ${formatNumber(limit)} left` : 'Not in your plan' };
+    };
+    return {
+        pdf: quota(sub.pdfExportsUsed || 0, sub.pdfExportsLimit ?? 0),
+        ai: quota(sub.aiCreditsUsed || 0, sub.aiCreditsLimit ?? 50),
+    };
+}
+
 function updateQuotasUI(sub) {
-    if (!sub) return; updateQuotasCardUI(sub);
+    if (!sub) return;
+    updateQuotasCardUI(sub);
 
-    // PDF Exports
-    const pdfUsed = sub.pdfExportsUsed || 0;
-    const pdfLimit = sub.pdfExportsLimit || 1;
-    const pdfPercent = (pdfUsed / pdfLimit) * 100;
-    
-    const pdfNum = document.querySelector('.db-pdf-ring-num');
-    const pdfDenom = document.getElementById('db-pdf-ring-denom');
-    const pdfRing = document.getElementById('pdfRingFill');
-    
-    if (pdfNum) pdfNum.textContent = pdfUsed;
-    if (pdfDenom) pdfDenom.textContent = ` / ${pdfLimit}`;
-    if (pdfRing) {
-        const circumference = 2 * Math.PI * 35;
-        pdfRing.style.strokeDasharray = `${circumference} ${circumference}`;
-        pdfRing.style.strokeDashoffset = circumference - (pdfPercent / 100) * circumference;
-    }
+    const draw = ({ left, limit, text }, num, denom, ring, note) => {
+        if (num) num.textContent = formatNumber(left);
+        if (denom) denom.textContent = ` / ${formatNumber(limit)}`;
+        if (note) note.textContent = text;
+        if (ring) {
+            const circumference = 2 * Math.PI * 35;
+            ring.style.strokeDasharray = `${circumference} ${circumference}`;
+            ring.style.strokeDashoffset = circumference * (1 - (limit ? left / limit : 0));
+        }
+    };
+    const el = id => document.getElementById(id);
+    const { pdf, ai } = quotasLeft(sub);
+    draw(pdf, document.querySelector('.db-pdf-ring-num'), el('db-pdf-ring-denom'), el('pdfRingFill'), el('db-pdf-sub'));
+    draw(ai, el('db-ai-ring-num'), el('db-ai-ring-denom'), el('aiRingFill'), el('db-ai-sub'));
+}
 
-    // AI Credits
-    const aiUsed = sub.aiCreditsUsed || 0;
-    const aiLimit = sub.aiCreditsLimit || 50;
-    const aiPercent = (aiUsed / aiLimit) * 100;
-
-    const aiNum = document.getElementById('db-ai-ring-num');
-    const aiDenom = document.getElementById('db-ai-ring-denom');
-    const aiRing = document.getElementById('aiRingFill');
-
-    if (aiNum) aiNum.textContent = formatNumber(aiLimit - aiUsed);
-    if (aiDenom) aiDenom.textContent = ` / ${formatNumber(aiLimit)}`;
-    if (aiRing) {
-        const circumference = 2 * Math.PI * 35;
-        aiRing.style.strokeDasharray = `${circumference} ${circumference}`;
-        aiRing.style.strokeDashoffset = circumference - (aiPercent / 100) * circumference;
-    }
+// Quotas start again at the beginning of each calendar month, UTC (_subscription.js).
+function quotaResetDate(month = 'long') {
+    const now = new Date();
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toLocaleDateString('en-GB', { day: 'numeric', month, timeZone: 'UTC' });
 }
 
 function updateSubscriptionUI(sub) {
@@ -947,12 +1017,10 @@ function updateSubscriptionUI(sub) {
         planPriceEl.textContent = prices[sub?.plan?.toLowerCase()] || '€0';
     }
 
-    if (planRenewEl && sub?.expiresAt) {
-        const date = new Date(sub.expiresAt);
-        const options = { year: 'numeric', month: 'long', day: 'numeric' };
-        planRenewEl.textContent = `Renews on ${date.toLocaleDateString(undefined, options)}`;
-    } else if (planRenewEl) {
-        planRenewEl.textContent = 'No active subscription cycle.';
+    // There are no payments yet: a plan with an end date was given for some months.
+    if (planRenewEl) {
+        const until = sub?.expiresAt && new Date(sub.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+        planRenewEl.textContent = `${until ? `Yours until ${until}. ` : ''}Credits and PDF exports start again on ${quotaResetDate()}.`;
     }
 }
 
@@ -1111,7 +1179,7 @@ function updateAppConnectorUI(user) {
                 <div class="db-connector-info-footer">
                     ${remainingSlots > 0 
                         ? `<span class="db-connector-info-status">You can add <strong>${remainingSlots}</strong> more tool${remainingSlots === 1 ? '' : 's'}.</span>`
-                        : `<span class="db-connector-info-status">${totalSlots ? 'Your plan is full. Upgrade it' : 'Upgrade your plan'} to add more tools.</span>`
+                        : `<span class="db-connector-info-status">${totalSlots ? 'Your plan is full. ' : ''}<a href="/pricing">${totalSlots ? 'Upgrade it' : 'Upgrade your plan'}</a> to add more tools.</span>`
                     }
                 </div>
             </div>
@@ -1136,11 +1204,9 @@ function updateAppConnectorUI(user) {
         const lock = locks.find(l => l.app === app.slug);
         const off = !isConnected && (!canConnect || !!lock);
         const isPeeking = user.peek_app === app.slug;
-        const canPeek = app.type !== 'Free' && !isConnected && !lock && !user.peek_app
-            && !(user.appAccess?.peeked || []).some(p => p.app === app.slug);
         const note = lock ? `Locked until ${formatCycleDate(lock.until)}` : isPeeking ? `In Peek${peekEndsAt ? `, ${formatTimeLeft(peekEndsAt)} left` : ' now'}`
             : overPlan.includes(app.slug) ? 'Over your plan: upgrade it to open this tool' : '';
-        const peekBtn = canPeek
+        const peekBtn = canPeek(user, app.slug)
             ? `<button type="button" class="db-app-peek-btn" onclick="requestPeek('${app.slug}')" aria-label="Try ${name} for 24 hours">Try 24h</button>`
             : isPeeking
             ? `<button type="button" class="db-app-peek-btn" onclick="requestPeekEnd()" aria-label="Stop trying ${name}">Stop</button>` : '';
@@ -1155,10 +1221,9 @@ function updateAppConnectorUI(user) {
                     <span class="db-app-connector-categories">${note || app.categories.map(escapeHtml).join(' · ')}</span>
                 </div>
                 ${peekBtn}
-                <button type="button" role="switch" class="db-app-switch"
-                    aria-checked="${isConnected}" aria-label="${isConnected ? 'Disconnect' : 'Connect'} ${name}"
-                    ${off ? `disabled title="${lock ? note : 'Your plan is full: upgrade it to connect more tools'}"` : ''}
-                    onclick="requestAppToggle('${app.slug}', ${!isConnected})"></button>
+                <button type="button" role="switch" class="db-app-switch${off ? ' db-app-switch--blocked' : ''}"
+                    aria-checked="${isConnected}" aria-label="${isConnected ? 'Disconnect' : 'Connect'} ${name}${off ? ' (see why you can\'t)' : ''}"
+                    ${off ? `onclick="explainBlockedTool('${app.slug}')"` : `onclick="requestAppToggle('${app.slug}', ${!isConnected})"`}></button>
             </div>
         `;
     };
@@ -1385,21 +1450,37 @@ async function submitEditProject(projectId) {
     }
 }
 
+// Says how many shows the project has and what happens to them, then asks for the word, like the Shows page.
 async function deleteProject(projectId) {
-    if (!confirm('Delete this project? This cannot be undone.')) return;
-    try {
-        const { ok, data } = await window.MoshlyAuth.authFetch(`/projects/${encodeURIComponent(projectId)}`, {
-            method: 'DELETE'
-        });
-        if (ok) {
-            fetchProjects();
-        } else {
-            alert(data?.error || 'Failed to delete project.');
-        }
-    } catch (err) {
-        console.error('Delete project error:', err);
-        alert('An error occurred. Please try again.');
+    const project = window._dashProjects.find(p => p.id === projectId);
+    if (!project) return;
+    const { ok, data } = await window.MoshlyAuth.authFetch('/shows');
+    const shows = ok ? data.shows.filter(s => s.projectId === projectId) : [];
+    const one = shows.length === 1;
+    const count = `${shows.length} show${one ? '' : 's'}`;
+    const kept = !ok ? 'If it has shows, they stay in Moshly without a project.'
+        : shows.length ? `Its ${count} ${one ? 'stays' : 'stay'} in Moshly without a project, unless you tick the box.`
+        : 'It has no shows.';
+    openAppActionModal({
+        title: `Delete ${project.name}?`,
+        text: `Its details, team and notes are deleted from Moshly. ${kept} This can't be undone.`,
+        option: shows.length ? `Delete its ${count} too, with what your tools hold on ${one ? 'it' : 'them'}. Sales and stock stay in MerchPad.` : null,
+        confirmLabel: 'Delete project',
+        danger: true,
+        typeToConfirm: 'DELETE',
+        onConfirm: withShows => removeProject(projectId, withShows ? shows.map(s => s.id) : []),
+    });
+}
+
+async function removeProject(projectId, showIds) {
+    if (showIds.length) {
+        const shows = await window.MoshlyAuth.authFetch('/shows', { method: 'DELETE', body: JSON.stringify({ ids: showIds, confirm: 'delete' }) });
+        // 404: they were already deleted somewhere else
+        if (!shows.ok && shows.status !== 404) return _showLaunchError(shows.data?.message || 'Nothing was deleted. Please try again.');
     }
+    const { ok, data } = await window.MoshlyAuth.authFetch(`/projects/${encodeURIComponent(projectId)}`, { method: 'DELETE' });
+    if (!ok) _showLaunchError(data?.message || 'The project was not deleted. Please try again.');
+    fetchProjects();
 }
 
 // Export to window so the HTML onclick can find it
@@ -1418,10 +1499,11 @@ function updateQuotasCardUI(sub) {
     const pdfEl = document.getElementById("db-billing-pdf-val");
     const aiEl = document.getElementById("db-billing-ai-val");
 
-    if (renewEl && sub.expiresAt) renewEl.textContent = new Date(sub.expiresAt).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    if (renewEl) renewEl.textContent = quotaResetDate("short");
     if (appsEl) {
         appsEl.textContent = window.MoshlyApps.appSlotsFor(sub.plan);
     }
-    if (pdfEl) pdfEl.textContent = sub.pdfExportsLimit || "1";
-    if (aiEl) aiEl.textContent = formatNumber(sub.aiCreditsLimit || 50);
+    const { pdf, ai } = quotasLeft(sub);
+    if (pdfEl) pdfEl.textContent = pdf.text;
+    if (aiEl) aiEl.textContent = ai.text;
 }

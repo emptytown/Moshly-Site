@@ -7,7 +7,7 @@
  * flashes again on this browser while /me is loading.
  *
  * Starts on the 'moshly:dashboard-ready' event (dashboard-logic.js, after /me).
- * Replay: window.MoshlyTour.start() — the "Dashboard tour" button in Settings.
+ * Replay: window.MoshlyTour.start() — the "Account tour" button in Settings.
  * Preview without an account: add ?tour=1 to the URL.
  */
 (function (global) {
@@ -18,7 +18,7 @@
     // Each step points at the first visible element of `targets`; none → a centred card.
     const STEPS = [
         {
-            title: 'Welcome to your dashboard',
+            title: 'Welcome to your Account',
             body: 'One Moshly account opens every tool. Here is a 30-second look at where things live.'
         },
         {
@@ -28,8 +28,8 @@
         },
         {
             targets: ['.db-sidebar .db-nav-btn[onclick^="openAppConnectorModal"]', '#dbMobMenuBtn'],
-            mobileTitle: 'Tool Connector (in the menu)',
-            title: 'Tool Connector',
+            mobileTitle: 'My tools (in the menu)',
+            title: 'My tools',
             body: 'Choose the tools in your plan. Switch one on to add it, or off to make room for another. A tool you take out of your plan stays locked until the next month.'
         },
         {

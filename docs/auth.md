@@ -11,7 +11,6 @@
 The following pages require a valid session:
 - `/dashboard`
 - `/launcher`
-- `/setup-profile`
 - `/admin`
 
 ## Auth Flows

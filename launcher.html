@@ -142,6 +142,10 @@
       margin-bottom: 16px;
     }
 
+    .tools-empty p { margin: 0 0 14px; font-size: 15px; line-height: 1.45; color: var(--nb-ink); }
+    .tools-empty a { text-decoration: none; }
+    .tools-empty[hidden] { display: none; }
+
     .section-label--row { display: flex; align-items: center; justify-content: space-between; }
     .section-edit { color: inherit; font: inherit; text-underline-offset: 3px; padding: 12px; margin: -12px; }
     html.skin-legacy .section-edit { color: rgba(255,255,255,0.75); }
@@ -337,6 +341,10 @@
     <div class="icon-section" id="mainAppsSection">
       <div class="section-label section-label--row">My Tools <a class="section-edit" href="/dashboard?open_connector=1" aria-label="Edit my tools">Edit</a></div>
       <div class="icon-grid" id="dbAppsGrid"></div>
+      <div class="tools-empty" id="dbAppsEmpty" hidden>
+        <p id="dbAppsEmptyText"></p>
+        <a class="m-btn m-btn--primary" href="/dashboard?open_connector=1">Choose a tool</a>
+      </div>
     </div>
 
     <!-- Free Apps -->
@@ -358,7 +366,7 @@
 
     <!-- Peek Slot -->
     <div class="icon-section" id="dbPeekSection" hidden>
-      <div class="section-label">Peek — 24h</div>
+      <div class="section-label" id="dbPeekLabel">Try any tool free for 24 hours</div>
       <div class="icon-grid" id="dbPeekGrid"></div>
     </div>
 
@@ -590,13 +598,17 @@
         let appsHtml = layout.mainApps
           .map((a) => buildIconHTML(a, layout.overPlan.includes(a.slug) ? 'Upgrade' : null))
           .join('');
-        for (let i = 0; i < layout.emptyMain; i++) appsHtml += buildEmptySlotHTML('Connect Tool');
+        for (let i = 0; i < layout.emptyMain; i++) appsHtml += buildEmptySlotHTML('Add a tool');
         appsGrid.innerHTML = appsHtml;
+        // Free plan: no paid tools and no room for one. Say what to do instead of showing nothing.
+        document.getElementById('dbAppsEmpty').hidden = !!appsHtml || !!layout.peekApp;
+        document.getElementById('dbAppsEmptyText').textContent = (layout.freeApps.length ? 'Your free tools are below.' : 'Start with the free tools below.')
+          + ' You can try any other tool free for 24 hours.';
 
         // 2. Free apps — always visible, like the dashboard
         if (freeGrid && freeSection) {
           let freeHtml = layout.freeApps.map((a) => buildIconHTML(a, null)).join('');
-          for (let i = 0; i < layout.emptyFree; i++) freeHtml += buildEmptySlotHTML('Connect Tool');
+          for (let i = 0; i < layout.emptyFree; i++) freeHtml += buildEmptySlotHTML('Add a tool');
           freeGrid.innerHTML = freeHtml;
           freeSection.hidden = false;
         }
@@ -605,7 +617,8 @@
         if (peekGrid && peekSection) {
           peekGrid.innerHTML = layout.peekApp
             ? buildIconHTML(layout.peekApp, 'Peek')
-            : buildEmptySlotHTML('Try a Tool');
+            : buildEmptySlotHTML('Try a tool');
+          document.getElementById('dbPeekLabel').textContent = layout.peekApp ? 'Trying for 24 hours' : 'Try any tool free for 24 hours';
           peekSection.hidden = false;
         }
       }
@@ -653,7 +666,7 @@
             grid.innerHTML = '';
             const msg = document.createElement('p');
             msg.className = 'launcher-error';
-            msg.textContent = `Could not show your tools (${err && err.message ? err.message : err}). Open the Dashboard or try again.`;
+            msg.textContent = `Could not show your tools (${err && err.message ? err.message : err}). Open your Account or try again.`;
             grid.appendChild(msg);
           }
         }

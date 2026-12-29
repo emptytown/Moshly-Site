@@ -30,6 +30,10 @@ export const APP_TIERS = Object.freeze({
   hz: 'free',
 });
 
+// Connected from the start in a new account. Free tools are never locked, so the user can
+// switch any of them off, or change it for another, at any time.
+export const STARTER_APPS = Object.freeze(['tonic', 'hz', 'time']);
+
 export function normalizeAppSlug(value) {
   const s = String(value ?? '').toLowerCase().trim();
   return s === 'fifth sense' ? 'fifthsense' : s;

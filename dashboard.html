@@ -26,13 +26,13 @@
           root.classList.add('skin-' + skin);
           if ((function(){var m=document.cookie.match(/(?:^|;\s*)moshly_theme=(light|dark)/);return m?m[1]==='light':localStorage.getItem('moshly-theme')==='light'})()) root.classList.add('theme-light');
         } catch (_) { document.documentElement.classList.add('skin-brutal'); }
-        // Opened from the launcher to edit the tools: only the Tool Connector shows, never the Account behind it.
+        // Opened from the launcher to edit the tools: only My tools shows, never the Account behind it.
         if (new URLSearchParams(location.search).get('open_connector') === '1') document.documentElement.classList.add('connector-direct');
       })();
     </script>
     <link href="/style.css" rel="stylesheet"/>
     <link href="/dashboard.css" rel="stylesheet"/>
-    <link href="/dashboard-brutal.css?v=46" rel="stylesheet"/>
+    <link href="/dashboard-brutal.css?v=47" rel="stylesheet"/>
     <link href="/dashboard-tour.css?v=38" rel="stylesheet"/>
     <link href="/tokens/moshly.css?v=1" rel="stylesheet"/>
     <link href="/tokens/moshly-kit.css?v=1" rel="stylesheet"/>
@@ -82,7 +82,7 @@
                     <path d="M2 17l10 5 10-5"/>
                     <path d="M2 12l10 5 10-5"/>
                 </svg>
-                Tool Connector
+                My tools
             </button>
             <button class="db-mob-drawer-link db-mob-drawer-btn" onclick="closeMobDrawer(); openProjectsManagerModal();"
                     type="button">
@@ -178,7 +178,14 @@
                     <path d="M2 17l10 5 10-5"/>
                     <path d="M2 12l10 5 10-5"/>
                 </svg>
-                <span>Tool Connector</span>
+                <span>My tools</span>
+            </button>
+            <button class="db-nav-btn" onclick="openProjectsManagerModal()" type="button">
+                <svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                     viewBox="0 0 24 24" width="16">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                </svg>
+                <span>Projects</span>
             </button>
             <a class="db-nav-btn" href="/shows">
                 <svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -263,7 +270,7 @@
                 </button>
                 <div>
                     <div class="db-greeting-sub" id="db-date"></div>
-                    <h1 class="db-greeting-title">Good morning, <span id="db-first-name">…</span> 👋</h1>
+                    <h1 class="db-greeting-title" id="db-greeting">…</h1>
                 </div>
             </div>
             <div class="db-topbar-actions">
@@ -294,10 +301,6 @@
                 <div class="db-card db-card--subscription">
                     <div class="db-sub-top">
                         <span class="db-card-title db-card-title--flush">Subscription</span>
-                        <span class="db-stat-badge db-stat-badge--active db-stat-badge--flush">
-                <svg height="7" viewBox="0 0 7 7" width="7"><circle cx="3.5" cy="3.5" fill="#4ADE80" r="3.5"/></svg>
-                Active
-              </span>
                     </div>
                     <div class="db-sub-top db-sub-top--compact">
                         <span class="db-sub-plan" id="db-billing-plan-name"></span>
@@ -339,7 +342,7 @@
                     </div>
                     <div class="db-profile-metrics">
                         <div class="db-profile-metric">
-                            <div class="db-profile-metric-label">Renewal</div>
+                            <div class="db-profile-metric-label">Credits reset</div>
                             <strong id="db-billing-renewal-val">—</strong>
                         </div>
                         <div class="db-profile-metric">
@@ -446,7 +449,7 @@
                         </div>
                         <div class="db-visibility-toggle">
                             <div class="db-toggle-label">
-                                <strong>Dashboard tour</strong>
+                                <strong>Account tour</strong>
                                 A quick look at where everything lives
                             </div>
                             <button class="db-btn-secondary db-btn-secondary-sm" onclick="window.MoshlyTour &amp;&amp; MoshlyTour.start()" type="button">
@@ -458,7 +461,7 @@
                                 <strong>Skin</strong>
                                 Neo Brut or the classic Legacy Purple look
                             </div>
-                            <div aria-label="Dashboard skin" class="db-skin-switch" role="radiogroup">
+                            <div aria-label="Skin" class="db-skin-switch" role="radiogroup">
                                 <button aria-checked="false" class="db-skin-opt" data-skin="brutal" role="radio" type="button">Neo Brut</button>
                                 <button aria-checked="false" class="db-skin-opt" data-skin="legacy" role="radio" type="button">Legacy Purple</button>
                             </div>
@@ -775,7 +778,7 @@
         <div class="db-manager-modal-backdrop" onclick="closeAppChoices()"></div>
             <div class="db-manager-modal">
                     <div class="db-manager-modal-header">
-                        <h3 class="db-manager-modal-title">Tool Connector</h3>
+                        <h3 class="db-manager-modal-title">My tools</h3>
                         <button aria-label="Close" class="db-proj-modal-close" onclick="closeAppChoices()" type="button">
                             ×
                         </button>
@@ -904,6 +907,7 @@
             </div>
             <div class="db-modal-body">
                 <p id="dbAppActionText"></p>
+                <label class="db-action-option" hidden id="dbAppActionOption"><input id="dbAppActionOptionInput" type="checkbox"/><span></span></label>
                 <div class="db-type-confirm" id="dbAppActionType" hidden>
                     <label for="dbAppActionInput">Type <strong id="dbAppActionWord"></strong> to confirm</label>
                     <input autocapitalize="characters" autocomplete="off" autocorrect="off" class="db-profile-panel-input" enterkeyhint="done"
@@ -911,7 +915,8 @@
                 </div>
             </div>
             <div class="db-modal-footer">
-                <button class="db-btn-secondary" onclick="closeAppActionModal()" type="button">Cancel</button>
+                <button class="db-btn-secondary" id="dbAppActionCancelBtn" onclick="closeAppActionModal()" type="button">Cancel</button>
+                <a class="db-btn-secondary" hidden href="/pricing" id="dbAppActionPlans">See plans</a>
                 <button class="db-btn-danger" id="dbAppActionConfirmBtn" onclick="confirmAppAction()" type="button"></button>
             </div>
         </div>

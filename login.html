@@ -25,21 +25,13 @@
 </head>
 <body>
 
-  <nav class="nav">
-    <div class="nav-inner">
-      <a href="/" class="nav-logo">
-        <img src="assets/Moshly-Main-Logo-1.svg" alt="Moshly" class="nav-logo-img" />
-        <span class="nav-logo-text">Moshly</span>
-      </a>
-    </div>
-  </nav>
-
   <section class="auth-section">
     <div class="auth-modal">
 
-      <div class="auth-logo">
+      <a class="auth-logo" href="/">
         <img src="assets/Moshly-Main-Logo-1.svg" alt="Moshly" class="auth-logo-img" />
-      </div>
+        <span>Moshly</span>
+      </a>
 
       <h2 class="auth-panel-title" style="margin-bottom:6px;">Welcome back</h2>
       <p class="auth-panel-desc" style="margin-bottom:24px;">Log in to your Moshly account.</p>
@@ -93,7 +85,7 @@
       if (user) {
         const params = new URLSearchParams(window.location.search);
         const redirectParam = params.get('redirect');
-        window.location.href = window.MoshlyIsSafeRedirect(redirectParam) ? redirectParam : '/dashboard';
+        window.location.href = window.MoshlyIsSafeRedirect(redirectParam) ? redirectParam : '/launcher';
       }
     })();
 
@@ -192,7 +184,7 @@
 
           const params = new URLSearchParams(window.location.search);
           const redirectParam = params.get('redirect');
-          const dest = window.MoshlyIsSafeRedirect(redirectParam) ? redirectParam : '/dashboard';
+          const dest = window.MoshlyIsSafeRedirect(redirectParam) ? redirectParam : '/launcher';
           window.location.href = dest;
           return;
         }

@@ -94,6 +94,8 @@ The rules live in `functions/api/_slots.js` and are enforced by the server; the 
 - Peek slot (`POST` / `DELETE /api/peek`, table `app_peeks`): one paid app at a time for 24 hours, on any plan, once per app and cycle. The plan's own quotas still apply. `sso/verify` returns `peekEndsAt` (ms): the app must end its session then.
 - When a peek ends, what was made in it is wiped, unless the app was connected to a paid slot first. Days is wiped by the hub; other apps read `GET /api/internal/peek/wipes`, delete what that user created from `dataSince` on (never projects or events shared between apps) and confirm with `POST { id }`.
 - A project can have an image (`project_images`, 128 px square, 42,000 characters at most, rules in `functions/api/_project-image.js`). It comes in `GET /api/projects` and `GET /api/internal/library`, and is only written when `image` is in the request. The table is created with the first image; until then reading gives no images.
+- New accounts start with three free tools (`STARTER_APPS` in `_plans.js`). Free tools use no place in the plan and never lock.
+- Deleting a project in the Account keeps its shows in Moshly unless the user ticks the box to delete them too.
 - Projects per plan (`projectsLimit`) are enforced in `POST /api/projects`.
 - Tests: `npm run test:slots`.
 

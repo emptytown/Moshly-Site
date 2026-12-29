@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { APP_TIERS, PLAN_LIMITS, STARTER_APPS } from '../../functions/api/_plans.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const { outputFiles } = await build({
@@ -156,4 +157,11 @@ test('Days: the hub wipes what the peek created, never data from before', async 
   await peek('days', JAN_1);
   await S.endPeek(env, 'u', JAN_1 + HOUR);
   assert.deepEqual(rows(), ['u', 'v']);
+});
+
+test('the tools of a new account are free ones, as many as the plan promises, and can be swapped at any time', () => {
+  assert.equal(STARTER_APPS.length, PLAN_LIMITS.free.freeAppsLimit);
+  for (const slug of STARTER_APPS) assert.equal(APP_TIERS[slug], 'free', slug);
+  const wanted = [...STARTER_APPS.slice(1), 'fifthsense'];
+  assert.deepEqual(S.planAppChange({ current: [...STARTER_APPS], wanted, slots: 0, locks: [] }), { list: wanted, added: ['fifthsense'], toLock: [] });
 });
