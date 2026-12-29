@@ -97,3 +97,38 @@ test('the other provider cut short: Brain gets its credits back, the other tools
   assert.equal(globalThis.spent, 0);
   assert.equal((await ask({ AI_API_KEY: 'g' }, 'quote.chat')).content, 'From Gemini');
 });
+
+const found = (url, title) => ({ type: 'web_search_tool_result', tool_use_id: 't', content: [{ type: 'web_search_result', url, title, encrypted_content: 'x' }] });
+
+test('a web feature searches, goes on after a pause, and gives the answer with its pages', async () => {
+  const paused = [{ type: 'text', text: 'I will look it up.' }, found('https://a.test/', 'A')];
+  let turn = 0;
+  answerClaude = () => (++turn === 1
+    ? claude({ stop_reason: 'pause_turn', content: paused, usage: { input_tokens: 10, output_tokens: 5, server_tool_use: { web_search_requests: 1 } } })
+    : claude({ content: [found('https://b.test/', 'B'), found('https://a.test/', 'A'), { type: 'text', text: '{"f1":' }, { type: 'text', text: '"x"}' }] }));
+  const answer = await ask(BOTH, 'run.search_form', { responseFormat: { type: 'json_schema', json_schema: { schema } } });
+  assert.equal(answer.content, '{"f1":"x"}');
+  assert.deepEqual(answer.sources, [{ url: 'https://a.test/', title: 'A' }, { url: 'https://b.test/', title: 'B' }]);
+  assert.equal(answer.usage.total_tokens, 30);
+  assert.deepEqual(calls[0].body.tools.map((tool) => [tool.name, tool.max_uses]), [['web_search', 3], ['web_fetch', 4]]);
+  assert.equal(calls[0].body.output_config.format, undefined);
+  assert.deepEqual(calls[1].body.messages.at(-1), { role: 'assistant', content: paused });
+  assert.equal(globalThis.spent, 10);
+});
+
+test('nobody stands in for a web search: the credits come back', async () => {
+  answerClaude = () => Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'busy' } }, { status: 529 });
+  assert.equal((await ask(BOTH, 'run.search_form')).status, 503);
+  assert.deepEqual(calls.map((c) => c.to), ['claude']);
+  assert.equal((await ask({ AI_API_KEY: 'g' }, 'run.search_form')).status, 503);
+  answerClaude = () => claude({ stop_reason: 'pause_turn' });
+  assert.equal((await ask(BOTH, 'run.search_form')).status, 503);
+  assert.equal(calls.length, 4);
+  assert.equal(globalThis.spent, 0);
+});
+
+test('the tools of a feature without web stay out', async () => {
+  const answer = await ask(BOTH);
+  assert.equal(calls[0].body.tools, undefined);
+  assert.equal('sources' in answer, false);
+});
