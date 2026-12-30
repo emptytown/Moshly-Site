@@ -106,6 +106,13 @@ export const projectImages = sqliteTable('project_images', {
   image: text('image').notNull(), // data URL
 });
 
+// Colour, and whether it was made in a tool and still has to be finished (functions/api/_project-setup.js)
+export const projectSetup = sqliteTable('project_setup', {
+  projectId: text('project_id').primaryKey().references(() => projects.id, { onDelete: 'cascade' }),
+  color: text('color').notNull().default(''), // #RRGGBB
+  unfinished: integer('unfinished', { mode: 'boolean' }).notNull().default(false),
+});
+
 // --- TASKS (for moshly-days) ---
 export const tasks = sqliteTable('tasks', {
   id: text('id').primaryKey(),

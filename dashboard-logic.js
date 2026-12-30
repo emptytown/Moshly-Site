@@ -317,13 +317,14 @@ function projectPicture(project) {
 
 function buildProjectBar(project) {
     const icon = projectPicture(project);
+    const mode = project.unfinished ? 'edit' : 'view'; // made in a tool with only its name: opens ready to finish
     const typeLabel = getProjectTypeLabel(project.type);
-    const meta = [typeLabel, project.location].filter(Boolean).join(' · ');
+    const meta = project.unfinished ? 'Finish setting up' : [typeLabel, project.location].filter(Boolean).join(' · ');
     const safeId = escapeHtml(project.id);
 
     return `
-        <div class="db-proj-bar" role="button" tabindex="0" onclick="openProjectModal('${safeId}','view')"
-             onkeydown="if(event.key==='Enter'||event.key===' ')openProjectModal('${safeId}','view')">
+        <div class="db-proj-bar" role="button" tabindex="0" onclick="openProjectModal('${safeId}','${mode}')"
+             onkeydown="if(event.key==='Enter'||event.key===' ')openProjectModal('${safeId}','${mode}')">
             <div class="db-proj-icon">${icon}</div>
             <div class="db-proj-bar-info">
                 <div class="db-proj-name">${escapeHtml(project.name)}</div>
@@ -451,12 +452,13 @@ function buildProjectCard(project) {
     return `
         <li class="m-card db-pm-card">
             <div class="db-pm-top">
-            <button class="db-pm-open" onclick="openProjectModal('${safeId}','view')" type="button">
+            <button class="db-pm-open" onclick="openProjectModal('${safeId}','${project.unfinished ? 'edit' : 'view'}')" type="button">
                 <span class="db-pm-pic">${projectPicture(project)}</span>
                 <span class="db-pm-text">
                     <strong>${name}</strong>
                     <span>${escapeHtml([getProjectTypeLabel(project.type), project.location].filter(Boolean).join(' · '))}</span>
                     ${details ? `<small>${escapeHtml(details)}</small>` : ''}
+                    ${project.unfinished ? '<span class="db-pm-todo">Finish setting up</span>' : ''}
                 </span>
             </button>
             <button aria-label="Edit ${name}" class="db-pm-edit" onclick="openProjectModal('${safeId}','edit')" type="button">
@@ -554,6 +556,7 @@ async function submitCreateProject() {
                 team,
                 extraFields,
                 aiContextRules,
+                color: _projectColor,
                 image: _projectImageChange
             })
         });
@@ -1087,6 +1090,31 @@ function setProjectImage(image, changed = false) {
 }
 window.setProjectImage = setProjectImage;
 
+// The same colours as the "New project" window of the tools (MoshlyLoad in emptytown/moshly-modules)
+const PROJECT_COLORS = { '#6B5CFF': 'Violet', '#C026D3': 'Magenta', '#00E5FF': 'Cyan', '#4ADE80': 'Green', '#FBBF24': 'Yellow', '#F87171': 'Red' };
+let _projectColor = '';
+
+/** The colours in the project form; a tap on the chosen one takes it away. */
+function setProjectColor(color, readonly = false) {
+    _projectColor = color;
+    const box = document.getElementById('dbProjColors');
+    if (!box) return;
+    box.replaceChildren(...Object.entries(PROJECT_COLORS).map(([value, name]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.style.background = value;
+        button.setAttribute('aria-label', name);
+        button.setAttribute('aria-pressed', String(value === color));
+        button.disabled = readonly;
+        button.addEventListener('click', () => {
+            setProjectColor(value === _projectColor ? '' : value);
+            [...box.children].find(b => b.getAttribute('aria-label') === name)?.focus();
+        });
+        return button;
+    }));
+}
+window.setProjectColor = setProjectColor;
+
 async function handleProjectImageChange(input) {
     const file = input.files[0];
     input.value = ''; // so the same file can be chosen again
@@ -1434,7 +1462,8 @@ async function submitEditProject(projectId) {
     try {
         const { ok, data } = await window.MoshlyAuth.authFetch(`/projects/${encodeURIComponent(projectId)}`, {
             method: 'PATCH',
-            body: JSON.stringify({ name, type, genre, location, description, notes, team, extraFields, aiContextRules, image: _projectImageChange })
+            body: JSON.stringify({ name, type, genre, location, description, notes, team, extraFields, aiContextRules, color: _projectColor,
+                image: _projectImageChange })
         });
         if (ok) {
             closeProjectModal();

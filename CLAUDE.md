@@ -57,7 +57,7 @@ Browser → Cloudflare Pages (static site)
 **3. Internal API** (server-to-server from other Moshly apps)
 - Every route under `api/internal/` authenticates with `authenticateApp()` (`internal/_app-auth.js`), which accepts `Authorization: Bearer <secret>` where the secret is either a per-app secret in KV (`appsecret:<secret>` → app id, preferred) or `MOSHLY_INTERNAL_SECRET` (with `X-Moshly-App: <app id>`).
 - No user JWT involved — the caller passes the **Moshly** `userId` (from SSO verify)
-- Current internal endpoints: `peek/wipes`, `ai/chat`, `quota/balance`, `quota/consume`, `quota/refund`, `projects` (`GET` lists them; `PATCH { userId, projectId, team }` saves only a project's team), `library` (`GET ?userId=`: projects and shows for the window every tool loads from, without team or notes)
+- Current internal endpoints: `peek/wipes`, `ai/chat`, `quota/balance`, `quota/consume`, `quota/refund`, `projects` (`GET` lists them; `POST { userId, name, color?, notes? }` makes one inside a tool, within the plan's limit, or gives back the one with that name; `PATCH { userId, projectId, team }` saves only a project's team), `library` (`GET ?userId=`: projects and shows for the window every tool loads from, without team or notes)
 - The old `ai-credits/*` addresses answer 410 JSON; any unknown `/api/*` answers 404 JSON (`api/[[path]].js`), never the home page
 - Quotas (AI credits, PDF exports, monthly reset, how apps must call them): see `AI-PDF-CSV-QUOTA.md`
 
@@ -96,9 +96,10 @@ The rules live in `functions/api/_slots.js` and are enforced by the server; the 
 - Peek slot (`POST` / `DELETE /api/peek`, table `app_peeks`): one paid app at a time for 24 hours, on any plan, once per app and cycle. The plan's own quotas still apply. `sso/verify` returns `peekEndsAt` (ms): the app must end its session then.
 - When a peek ends, what was made in it is wiped, unless the app was connected to a paid slot first. Days is wiped by the hub; other apps read `GET /api/internal/peek/wipes`, delete what that user created from `dataSince` on (never projects or events shared between apps) and confirm with `POST { id }`.
 - A project can have an image (`project_images`, 128 px square, 42,000 characters at most, rules in `functions/api/_project-image.js`). It comes in `GET /api/projects` and `GET /api/internal/library`, and is only written when `image` is in the request. The table is created with the first image; until then reading gives no images.
+- Outside the Account page a project is always made with Fast Create (`openMoshlyProject` in `emptytown/moshly-modules`): name, colour and a note, through `POST /api/internal/projects`. Its colour and the "Finish setting up" mark are in `project_setup` (`functions/api/_project-setup.js`, created on first use); saving the project on the Account page takes the mark away. `GET /api/internal/library` gives `projectsLeft`, so tools offer "+ New project" only while the plan has room.
 - New accounts start with three free tools (`STARTER_APPS` in `_plans.js`). Free tools use no place in the plan and never lock.
 - Deleting a project in the Account keeps its shows in Moshly unless the user ticks the box to delete them too.
-- Projects per plan (`projectsLimit`) are enforced in `POST /api/projects`.
+- Projects per plan (`projectsLimit`) are enforced in `POST /api/projects` and `POST /api/internal/projects` (`_new-project.js`).
 - Tests: `npm run test:slots`.
 
 ## Deleting an account

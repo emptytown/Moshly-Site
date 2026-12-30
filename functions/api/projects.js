@@ -1,11 +1,11 @@
 import { drizzle } from 'drizzle-orm/d1';
 import * as schema from '../db/schema';
 import { verifyJWT } from './_middleware_auth';
-import { eq, count } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { corsOptionsResponse } from './_cors';
-import { settleSubscription } from './_subscription';
-import { projectSlots } from './_plans';
+import { roomForProject } from './_new-project';
 import { cleanProjectImage, ensureProjectImages, projectImages, saveProjectImage } from './_project-image';
+import { cleanColor, ensureProjectSetup, projectSetups, saveProjectSetup } from './_project-setup';
 
 function tryParseJSON(value, fallback) {
   if (!value) return fallback;
@@ -48,37 +48,18 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    // Get the user's workspace
-    const workspace = await db.select()
-      .from(schema.workspaces)
-      .where(eq(schema.workspaces.ownerId, payload.userId))
-      .get();
-
-    if (!workspace) {
-      return new Response(JSON.stringify({ 
-        error: 'workspace_not_found',
-        message: 'Workspace not found' 
-      }), {
-        status: 404,
+    const color = body.color === undefined ? undefined : cleanColor(body.color);
+    if (color === null) {
+      return new Response(JSON.stringify({ error: 'invalid_color', message: 'That is not a colour we can use.' }), {
+        status: 400,
         headers: { 'Content-Type': 'application/json' }
       });
     }
 
-    // The plan's project limit. Projects already over it are kept; only new ones are refused.
-    const [owner, storedSubscription, existing] = await Promise.all([
-      db.select({ role: schema.users.role }).from(schema.users).where(eq(schema.users.id, payload.userId)).get(),
-      db.select().from(schema.subscriptions).where(eq(schema.subscriptions.workspaceId, workspace.id)).get(),
-      db.select({ total: count() }).from(schema.projects).where(eq(schema.projects.ownerId, payload.userId)).get(),
-    ]);
-    const subscription = await settleSubscription(db, storedSubscription);
-    const limit = projectSlots(subscription?.plan || 'free', owner?.role);
-    if ((existing?.total ?? 0) >= limit) {
-      return new Response(JSON.stringify({
-        error: 'project_limit_reached',
-        message: `Your plan includes ${limit} project${limit === 1 ? '' : 's'}. Upgrade your plan to add more.`,
-        limit
-      }), {
-        status: 403,
+    const { workspace, status, ...refusal } = await roomForProject(db, payload.userId);
+    if (!workspace) {
+      return new Response(JSON.stringify(refusal), {
+        status,
         headers: { 'Content-Type': 'application/json' }
       });
     }
@@ -100,7 +81,12 @@ export async function onRequestPost({ request, env }) {
       team: team ? JSON.stringify(team) : null,
     });
     if (image) await ensureProjectImages(env);
-    await db.batch(image ? [insert, saveProjectImage(db, projectId, image)] : [insert]);
+    if (color) await ensureProjectSetup(env);
+    await db.batch([
+      insert,
+      ...(image ? [saveProjectImage(db, projectId, image)] : []),
+      ...(color ? [saveProjectSetup(db, projectId, { color, unfinished: false })] : []),
+    ]);
 
     return new Response(JSON.stringify({ success: true, project: { id: projectId, name } }), {
       status: 201,
@@ -134,9 +120,10 @@ export async function onRequestGet({ request, env }) {
   const db = drizzle(env.MOSHLY_DB);
 
   try {
-    const [results, images] = await Promise.all([
+    const [results, images, setups] = await Promise.all([
       db.select().from(schema.projects).where(eq(schema.projects.ownerId, payload.userId)).all(),
       projectImages(db, payload.userId),
+      projectSetups(db, payload.userId),
     ]);
 
     const projects = results.map(p => ({
@@ -145,6 +132,8 @@ export async function onRequestGet({ request, env }) {
       extraFields:    tryParseJSON(p.extraFields, []),
       aiContextRules: tryParseJSON(p.aiContextRules, []),
       image:          images.get(p.id) || '',
+      color:          setups.get(p.id)?.color || '',
+      unfinished:     setups.get(p.id)?.unfinished || false, // made in a tool, not saved on the Account page yet
     }));
 
     return new Response(JSON.stringify({ success: true, projects }), {

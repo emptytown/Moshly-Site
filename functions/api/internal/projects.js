@@ -2,6 +2,8 @@ import { drizzle } from 'drizzle-orm/d1';
 import { and, eq } from 'drizzle-orm';
 import * as schema from '../../db/schema';
 import { corsOptionsResponse } from '../_cors';
+import { roomForProject } from '../_new-project';
+import { cleanColor, ensureProjectSetup, saveProjectSetup } from '../_project-setup';
 import { authenticateApp, unauthorizedResponse, jsonResponse } from './_app-auth';
 
 function tryParseJSON(value, fallback) {
@@ -45,8 +47,48 @@ export async function onRequestGet({ request, env }) {
   }
 }
 
-const MAX_TEAM = 100;
 const text = (value, max) => String(value ?? '').trim().slice(0, max);
+
+/**
+ * A new project made inside a tool: { userId, name, color?, notes? }. The rest is filled in on the Account page,
+ * which reminds the user until they save it there.
+ * A project with that name is given back as it is, so a repeated request never makes two.
+ */
+export async function onRequestPost({ request, env }) {
+  const caller = await authenticateApp(request, env);
+  if (!caller) return unauthorizedResponse();
+
+  const body = (await request.json().catch(() => null)) || {};
+  const { userId } = body;
+  const name = typeof body.name === 'string' ? text(body.name.replace(/\s+/g, ' '), 60) : '';
+  const color = cleanColor(body.color);
+  const notes = body.notes === undefined || typeof body.notes === 'string' ? text(body.notes, 400) : null;
+  if (!userId || typeof userId !== 'string' || !name || color === null || notes === null) return jsonResponse({ error: 'invalid_request' }, 400);
+
+  const db = drizzle(env.MOSHLY_DB);
+  try {
+    const mine = await db.select({ id: schema.projects.id, name: schema.projects.name })
+      .from(schema.projects).where(eq(schema.projects.ownerId, userId)).all();
+    const there = mine.find((project) => project.name.trim().toLowerCase() === name.toLowerCase());
+    if (there) return jsonResponse({ success: true, project: there });
+
+    const { workspace, status, ...refusal } = await roomForProject(db, userId);
+    if (!workspace) return jsonResponse(refusal, status);
+
+    const project = { id: crypto.randomUUID(), name };
+    await ensureProjectSetup(env);
+    await db.batch([
+      db.insert(schema.projects).values({ ...project, workspaceId: workspace.id, ownerId: userId, type: 'artist', notes: notes || null }),
+      saveProjectSetup(db, project.id, { color, unfinished: true }),
+    ]);
+    return jsonResponse({ success: true, project }, 201);
+  } catch (error) {
+    console.error('[internal/projects] Create error:', { error: error.message, app: caller.appId });
+    return jsonResponse({ error: 'server_error' }, 500);
+  }
+}
+
+const MAX_TEAM = 100;
 
 /** The team as the dashboard stores it ({ active, name, role, fee }), or null if it isn't a team. */
 export function cleanTeam(team) {
@@ -88,5 +130,5 @@ export async function onRequestPatch({ request, env }) {
 }
 
 export async function onRequestOptions({ request }) {
-  return corsOptionsResponse(request, 'GET, PATCH, OPTIONS');
+  return corsOptionsResponse(request, 'GET, POST, PATCH, OPTIONS');
 }
