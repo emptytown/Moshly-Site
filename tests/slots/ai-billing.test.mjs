@@ -60,7 +60,7 @@ test('without AI_REAL_COST_FROM, each feature keeps its fixed credits, and the c
   assert.equal(spent(), 10);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].billing, 'fixed');
-  assert.equal(rows[0].model, 'gemini-2.5-flash');
+  assert.equal(rows[0].model, 'claude-haiku-5-5', 'Rank is answered by Haiku');
   assert.equal(rows[0].promptTokens, 1000);
   assert.ok(rows[0].costEur > 0);
   assert.equal(aiBilling(FIXED), 'fixed');

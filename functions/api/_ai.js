@@ -39,11 +39,11 @@ const HAIKU = 'claude-haiku-5-5';
 export const AI_FEATURES = {
   'quote.generate_intro':     { credits: 2,  maxTokens: 2048 }, // short text, but the model's thinking counts too
   'quote.chat':               { credits: 2,  maxTokens: 1200 },
-  'rank.seo_scan':            { credits: 10, maxTokens: 8192 },
-  'rank.keywords_suggest':    { credits: 5,  maxTokens: 8192 },
-  'rank.serp_analyze':        { credits: 3,  maxTokens: 8192 },
-  'rank.competitors_compare': { credits: 8,  maxTokens: 8192 },
-  'rank.assistant_chat':      { credits: 2,  maxTokens: 4096 },
+  'rank.seo_scan':            { credits: 10, maxTokens: 8192, model: HAIKU, effort: 'medium' },
+  'rank.keywords_suggest':    { credits: 5,  maxTokens: 8192, model: HAIKU, effort: 'low' },
+  'rank.serp_analyze':        { credits: 3,  maxTokens: 8192, model: HAIKU, effort: 'low' },
+  'rank.competitors_compare': { credits: 8,  maxTokens: 8192, model: HAIKU, effort: 'medium' },
+  'rank.assistant_chat':      { credits: 2,  maxTokens: 4096, model: HAIKU, effort: 'low' },
   'run.read_text':            { credits: 3,  maxTokens: 12288, model: HAIKU, effort: 'medium' }, // a pasted booking or day sheet, as roadbook entries
   'run.search_form':          { credits: 10, maxTokens: 8192, model: HAIKU, effort: 'medium', web: true, maxInputChars: 100_000 }, // one form of the roadbook, looked up on the web: up to 3 searches at $0.01 each
   'brain.turn':               { credits: 1,  maxTokens: 2048, model: HAIKU, effort: 'low' }, // one person speaks: about 90 words, plus the model's thinking
