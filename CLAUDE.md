@@ -63,7 +63,7 @@ Browser → Cloudflare Pages (static site)
 
 **4. AI** — this site is the only one that calls the AI provider (`functions/api/_ai.js`).
 - Apps: `POST /api/internal/ai/chat` (app secret) via the shared `MoshlyAI` client from moshly-modules. iOS/web: `POST /api/ai/chat` with the user's access token.
-- Credits per feature in `AI_FEATURES` (`<app>.<action>`); unknown features are refused. Spends before the call, refunds if the provider fails.
+- Credits per feature in `AI_FEATURES` (`<app>.<action>`); unknown features are refused. Spends before the call, refunds if the provider fails. From `AI_REAL_COST_FROM` on, a call reserves the most it can cost and is charged its real cost (`_ai_prices.js`, 1 credit = €0.001); every call is logged in `ai_usage`. See `AI-PDF-CSV-QUOTA.md`.
 
 **5. Projects and shows** belong to Moshly, not to a tool, and every tool loads them in the same window (`MoshlyLoad` from `emptytown/moshly-modules`). Projects are in D1; shows are in the shared Supabase database (schema `core`), read and written by `_shows.js` through the Edge Function `moshly-shows` (`supabase/functions/`, deployed by hand with `verify_jwt` off) with a one-minute RS256 token checked against `GET /api/auth/jwks`. Tools with a server get both from `GET /api/internal/library`; Brain from `GET /api/brain/projects`: what it loads goes to the AI, so the team's names and fees are left out there.
 
@@ -83,6 +83,8 @@ Browser → Cloudflare Pages (static site)
 | `AI_API_KEY` | Default AI provider key (secret) |
 | `ANTHROPIC_API_KEY` | Claude key (secret). Features with a Claude `model` use it; without it they use the default provider |
 | `AI_API_URL` / `AI_MODEL` | Optional: OpenAI-compatible endpoint (default Gemini) and model (default `gemini-2.5-flash`) |
+| `AI_REAL_COST_FROM` | Optional ISO date: from then on AI calls are charged their real cost (`_ai_prices.js`); before it, or unset, fixed credits per feature |
+| `AI_CREDIT_VALUE_EUR` / `AI_USD_PER_EUR` | Optional: value of one credit (default 0.001) and dollars per euro (default 1.15) |
 | `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Email sending through Resend (verification, password reset, contact) |
 
 ## App slots and the Peek slot
