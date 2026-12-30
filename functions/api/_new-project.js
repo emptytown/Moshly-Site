@@ -4,7 +4,7 @@ import { settleSubscription } from './_subscription';
 import { projectSlots } from './_plans';
 
 /**
- * Where a new project of this user goes, or why there can't be one: { workspace } or { status, error, message }.
+ * Where a new project of this user goes, or why there can't be one: { workspace, left } or { status, error, message }.
  * The plan's project limit: projects already over it are kept, only new ones are refused.
  */
 export async function roomForProject(db, userId) {
@@ -21,7 +21,8 @@ export async function roomForProject(db, userId) {
   ]);
   const subscription = await settleSubscription(db, storedSubscription);
   const limit = projectSlots(subscription?.plan || 'free', owner?.role);
-  if ((existing?.total ?? 0) >= limit) {
+  const left = limit - (existing?.total ?? 0);
+  if (left <= 0) {
     return {
       status: 403,
       error: 'project_limit_reached',
@@ -29,5 +30,16 @@ export async function roomForProject(db, userId) {
       limit,
     };
   }
-  return { workspace };
+  return { workspace, left };
+}
+
+/** How many more projects the plan takes; null when it can't be told right now. */
+export async function projectsLeft(db, userId) {
+  try {
+    const { left, limit } = await roomForProject(db, userId);
+    return left ?? (limit === undefined ? null : 0);
+  } catch (error) {
+    console.error('[new-project] room not read', { userId, error: error.message });
+    return null;
+  }
 }

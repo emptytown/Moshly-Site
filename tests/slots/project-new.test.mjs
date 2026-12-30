@@ -7,13 +7,13 @@ import { build } from 'esbuild';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const { outputFiles } = await build({
-  stdin: { contents: "export * as tool from './functions/api/internal/projects.js'; export * as page from './functions/api/projects.js'; export { projectSlots } from './functions/api/_plans.js';", resolveDir: root },
+  stdin: { contents: "export * as tool from './functions/api/internal/projects.js'; export * as page from './functions/api/projects.js'; export * as one from './functions/api/projects/[id].js'; export * as library from './functions/api/internal/library.js'; export { projectSlots } from './functions/api/_plans.js';", resolveDir: root },
   bundle: true, format: 'esm', platform: 'node', write: false,
   plugins: [{ name: 'signed-in', setup(b) {
     b.onLoad({ filter: /_middleware_auth/ }, () => ({ contents: "export const verifyJWT = async () => ({ userId: 'ana' });" }));
   } }],
 });
-const { tool, page, projectSlots } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
+const { tool, page, one, library, projectSlots } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
 
 let sqlite, env;
 beforeEach(() => {
@@ -70,4 +70,33 @@ test("the plan's limit counts in a tool and on the Account page", async () => {
   assert.equal(onPage.status, 403);
   assert.equal((await onPage.json()).limit, limit);
   assert.equal(mine().length, limit);
+});
+
+const listed = async () => (await (await page.onRequestGet({ env, request: new Request('https://moshly.io/') })).json()).projects;
+const forTools = async () => (await library.onRequestGet({ env, request: new Request('https://moshly.io/?userId=ana', { headers: { Authorization: 'Bearer secret', 'X-Moshly-App': 'run' } }) })).json();
+
+test('Fast Create keeps the colour and the note, and the reminder lasts until the project is saved on the page', async () => {
+  const { project } = await (await post({ userId: 'ana', name: 'Pongo', color: '#c026d3', notes: ' Kuduro ' })).json();
+  let [mine] = await listed();
+  assert.deepEqual([mine.color, mine.notes, mine.unfinished], ['#C026D3', 'Kuduro', true]);
+  const save = (body) => one.onRequestPatch({ env, params: { id: project.id }, request: new Request('https://moshly.io/', { method: 'PATCH', body: JSON.stringify({ name: 'Pongo', type: 'artist', ...body }) }) });
+  assert.equal((await save({ color: 'red' })).status, 400);
+  assert.equal((await save({ color: '#4ADE80' })).status, 200);
+  [mine] = await listed();
+  assert.deepEqual([mine.color, mine.unfinished], ['#4ADE80', false]);
+});
+
+test('refuses a colour or a note that is not one', async () => {
+  assert.equal((await post({ userId: 'ana', name: 'Pongo', color: 'red' })).status, 400);
+  assert.equal((await post({ userId: 'ana', name: 'Pongo', notes: {} })).status, 400);
+  assert.equal(mine().length, 0);
+});
+
+test('tools are told how many more projects the plan takes', async () => {
+  const limit = projectSlots('free', 'user');
+  assert.equal((await forTools()).projectsLeft, limit);
+  for (let n = 0; n < limit; n++) await post({ userId: 'ana', name: `Band ${n}`, color: '#4ADE80' });
+  const full = await forTools();
+  assert.equal(full.projectsLeft, 0);
+  assert.equal(full.projects[0].color, '#4ADE80');
 });

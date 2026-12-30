@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { corsOptionsResponse } from './_cors';
 import { roomForProject } from './_new-project';
 import { cleanProjectImage, ensureProjectImages, projectImages, saveProjectImage } from './_project-image';
+import { cleanColor, ensureProjectSetup, projectSetups, saveProjectSetup } from './_project-setup';
 
 function tryParseJSON(value, fallback) {
   if (!value) return fallback;
@@ -47,6 +48,14 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
+    const color = body.color === undefined ? undefined : cleanColor(body.color);
+    if (color === null) {
+      return new Response(JSON.stringify({ error: 'invalid_color', message: 'That is not a colour we can use.' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     const { workspace, status, ...refusal } = await roomForProject(db, payload.userId);
     if (!workspace) {
       return new Response(JSON.stringify(refusal), {
@@ -72,7 +81,12 @@ export async function onRequestPost({ request, env }) {
       team: team ? JSON.stringify(team) : null,
     });
     if (image) await ensureProjectImages(env);
-    await db.batch(image ? [insert, saveProjectImage(db, projectId, image)] : [insert]);
+    if (color) await ensureProjectSetup(env);
+    await db.batch([
+      insert,
+      ...(image ? [saveProjectImage(db, projectId, image)] : []),
+      ...(color ? [saveProjectSetup(db, projectId, { color, unfinished: false })] : []),
+    ]);
 
     return new Response(JSON.stringify({ success: true, project: { id: projectId, name } }), {
       status: 201,
@@ -106,9 +120,10 @@ export async function onRequestGet({ request, env }) {
   const db = drizzle(env.MOSHLY_DB);
 
   try {
-    const [results, images] = await Promise.all([
+    const [results, images, setups] = await Promise.all([
       db.select().from(schema.projects).where(eq(schema.projects.ownerId, payload.userId)).all(),
       projectImages(db, payload.userId),
+      projectSetups(db, payload.userId),
     ]);
 
     const projects = results.map(p => ({
@@ -117,6 +132,8 @@ export async function onRequestGet({ request, env }) {
       extraFields:    tryParseJSON(p.extraFields, []),
       aiContextRules: tryParseJSON(p.aiContextRules, []),
       image:          images.get(p.id) || '',
+      color:          setups.get(p.id)?.color || '',
+      unfinished:     setups.get(p.id)?.unfinished || false, // made in a tool, not saved on the Account page yet
     }));
 
     return new Response(JSON.stringify({ success: true, projects }), {
