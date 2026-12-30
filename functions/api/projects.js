@@ -1,10 +1,9 @@
 import { drizzle } from 'drizzle-orm/d1';
 import * as schema from '../db/schema';
 import { verifyJWT } from './_middleware_auth';
-import { eq, count } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { corsOptionsResponse } from './_cors';
-import { settleSubscription } from './_subscription';
-import { projectSlots } from './_plans';
+import { roomForProject } from './_new-project';
 import { cleanProjectImage, ensureProjectImages, projectImages, saveProjectImage } from './_project-image';
 
 function tryParseJSON(value, fallback) {
@@ -48,37 +47,10 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    // Get the user's workspace
-    const workspace = await db.select()
-      .from(schema.workspaces)
-      .where(eq(schema.workspaces.ownerId, payload.userId))
-      .get();
-
+    const { workspace, status, ...refusal } = await roomForProject(db, payload.userId);
     if (!workspace) {
-      return new Response(JSON.stringify({ 
-        error: 'workspace_not_found',
-        message: 'Workspace not found' 
-      }), {
-        status: 404,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    }
-
-    // The plan's project limit. Projects already over it are kept; only new ones are refused.
-    const [owner, storedSubscription, existing] = await Promise.all([
-      db.select({ role: schema.users.role }).from(schema.users).where(eq(schema.users.id, payload.userId)).get(),
-      db.select().from(schema.subscriptions).where(eq(schema.subscriptions.workspaceId, workspace.id)).get(),
-      db.select({ total: count() }).from(schema.projects).where(eq(schema.projects.ownerId, payload.userId)).get(),
-    ]);
-    const subscription = await settleSubscription(db, storedSubscription);
-    const limit = projectSlots(subscription?.plan || 'free', owner?.role);
-    if ((existing?.total ?? 0) >= limit) {
-      return new Response(JSON.stringify({
-        error: 'project_limit_reached',
-        message: `Your plan includes ${limit} project${limit === 1 ? '' : 's'}. Upgrade your plan to add more.`,
-        limit
-      }), {
-        status: 403,
+      return new Response(JSON.stringify(refusal), {
+        status,
         headers: { 'Content-Type': 'application/json' }
       });
     }
