@@ -4,6 +4,7 @@ import { verifyJWT } from '../_middleware_auth';
 import { eq, and } from 'drizzle-orm';
 import { corsOptionsResponse } from '../_cors';
 import { cleanProjectImage, ensureProjectImages, saveProjectImage } from '../_project-image';
+import { cleanColor, ensureProjectSetup, saveProjectSetup } from '../_project-setup';
 
 async function requireOwnership(db, projectId, userId) {
   const project = await db.select()
@@ -52,6 +53,14 @@ export async function onRequestPatch({ request, env, params }) {
       });
     }
 
+    const color = body.color === undefined ? undefined : cleanColor(body.color);
+    if (color === null) {
+      return new Response(JSON.stringify({ error: 'invalid_color', message: 'That is not a colour we can use.' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     const update = db.update(schema.projects)
       .set({
         name, type, genre, location, description, notes,
@@ -62,7 +71,13 @@ export async function onRequestPatch({ request, env, params }) {
       .where(and(eq(schema.projects.id, projectId), eq(schema.projects.ownerId, payload.userId)));
     // Without `image` in the request, the image stays as it is
     if (image !== undefined) await ensureProjectImages(env);
-    await db.batch(image === undefined ? [update] : [update, saveProjectImage(db, projectId, image)]);
+    // The page always sends the colour, and saving there finishes a project made in a tool
+    if (color !== undefined) await ensureProjectSetup(env);
+    await db.batch([
+      update,
+      ...(image === undefined ? [] : [saveProjectImage(db, projectId, image)]),
+      ...(color === undefined ? [] : [saveProjectSetup(db, projectId, { color, unfinished: false })]),
+    ]);
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,

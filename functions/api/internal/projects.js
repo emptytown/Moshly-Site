@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import * as schema from '../../db/schema';
 import { corsOptionsResponse } from '../_cors';
 import { roomForProject } from '../_new-project';
+import { cleanColor, ensureProjectSetup, saveProjectSetup } from '../_project-setup';
 import { authenticateApp, unauthorizedResponse, jsonResponse } from './_app-auth';
 
 function tryParseJSON(value, fallback) {
@@ -49,7 +50,8 @@ export async function onRequestGet({ request, env }) {
 const text = (value, max) => String(value ?? '').trim().slice(0, max);
 
 /**
- * A new project made inside a tool, with only its name: { userId, name }. The rest is filled in on the Account page.
+ * A new project made inside a tool: { userId, name, color?, notes? }. The rest is filled in on the Account page,
+ * which reminds the user until they save it there.
  * A project with that name is given back as it is, so a repeated request never makes two.
  */
 export async function onRequestPost({ request, env }) {
@@ -59,7 +61,9 @@ export async function onRequestPost({ request, env }) {
   const body = (await request.json().catch(() => null)) || {};
   const { userId } = body;
   const name = typeof body.name === 'string' ? text(body.name.replace(/\s+/g, ' '), 60) : '';
-  if (!userId || typeof userId !== 'string' || !name) return jsonResponse({ error: 'invalid_request' }, 400);
+  const color = cleanColor(body.color);
+  const notes = body.notes === undefined || typeof body.notes === 'string' ? text(body.notes, 400) : null;
+  if (!userId || typeof userId !== 'string' || !name || color === null || notes === null) return jsonResponse({ error: 'invalid_request' }, 400);
 
   const db = drizzle(env.MOSHLY_DB);
   try {
@@ -72,7 +76,11 @@ export async function onRequestPost({ request, env }) {
     if (!workspace) return jsonResponse(refusal, status);
 
     const project = { id: crypto.randomUUID(), name };
-    await db.insert(schema.projects).values({ ...project, workspaceId: workspace.id, ownerId: userId, type: 'artist' });
+    await ensureProjectSetup(env);
+    await db.batch([
+      db.insert(schema.projects).values({ ...project, workspaceId: workspace.id, ownerId: userId, type: 'artist', notes: notes || null }),
+      saveProjectSetup(db, project.id, { color, unfinished: true }),
+    ]);
     return jsonResponse({ success: true, project }, 201);
   } catch (error) {
     console.error('[internal/projects] Create error:', { error: error.message, app: caller.appId });

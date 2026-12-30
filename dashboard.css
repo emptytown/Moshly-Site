@@ -1072,6 +1072,11 @@
       line-height: 1.45;
       margin-bottom: 8px;
     }
+    .db-proj-colors { display: flex; flex-wrap: wrap; gap: 8px; }
+    .db-proj-colors button { width: 44px; height: 44px; padding: 0; border: 3px solid transparent; border-radius: 50%; background-clip: padding-box !important; cursor: pointer; }
+    .db-proj-colors button[aria-pressed="true"] { border-color: currentColor; }
+    .db-proj-colors button:disabled { cursor: default; }
+    .db-proj-colors button:disabled:not([aria-pressed="true"]) { opacity: 0.35; }
     .db-proj-image { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
     .db-proj-image-preview {
       width: 64px; height: 64px; flex-shrink: 0; border-radius: var(--radius-md);
@@ -1276,6 +1281,7 @@
     .db-pm-pic .db-proj-pic { border-radius: 0; }
     .db-pm-text { min-width: 0; display: grid; gap: 2px; font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
     .db-pm-text strong { font-size: 18px; font-weight: 800; line-height: 1.2; }
+    .db-pm-text .db-pm-todo { justify-self: start; margin-top: 4px; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
     .db-pm-text small { font-size: 14px; color: var(--nb-muted); }
     .db-pm-edit {
       flex: none; width: 52px; display: grid; place-items: center; color: var(--nb-ink);
