@@ -154,11 +154,11 @@
 
 
         </ol>
-        <!-- Counts the stops: the oldest is 001, the newest has the highest number. -->
+        <!-- Counts the stops: the oldest is 01, the newest has the highest number. -->
         <script>
           (function (stops) {
             stops.forEach(function (stop, i) {
-              stop.setAttribute('data-stop', 'Stop ' + String(stops.length - i).padStart(3, '0'));
+              stop.setAttribute('data-stop', 'Stop ' + String(stops.length - i).padStart(2, '0'));
             });
           })(document.querySelectorAll('.news-num'));
         </script>
