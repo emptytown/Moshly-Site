@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, real, index } from 'drizzle-orm/sqlite-core';
 
 // --- USERS & AUTH ---
 export const users = sqliteTable('users', {
@@ -135,3 +135,26 @@ export const tasks = sqliteTable('tasks', {
   userIdIdx: index('idx_tasks_user_id').on(table.userId),
   dueDateIdx: index('idx_tasks_due_date').on(table.dueDate),
 }));
+
+// --- AI USAGE (0010_ai_usage.sql): one row per AI call, written by functions/api/_ai.js ---
+export const aiUsage = sqliteTable('ai_usage', {
+  id: text('id').primaryKey(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  appId: text('app_id'),
+  feature: text('feature').notNull(),
+  model: text('model'),
+  knownPrice: integer('known_price', { mode: 'boolean' }),
+  promptTokens: integer('prompt_tokens').notNull().default(0),
+  completionTokens: integer('completion_tokens').notNull().default(0),
+  cachedTokens: integer('cached_tokens').notNull().default(0),
+  searches: integer('searches').notNull().default(0),
+  costUsd: real('cost_usd').notNull().default(0),
+  costEur: real('cost_eur').notNull().default(0),
+  billableEur: real('billable_eur').notNull().default(0),
+  creditsReserved: integer('credits_reserved').notNull().default(0),
+  creditsCharged: integer('credits_charged').notNull().default(0),
+  billing: text('billing').notNull(),
+  fallbackUsed: integer('fallback_used', { mode: 'boolean' }).notNull().default(false),
+  ok: integer('ok', { mode: 'boolean' }).notNull(),
+});

@@ -4,7 +4,7 @@
 // Auth: `Authorization: Bearer <app token>` (see _auth.js).
 import { applyRateLimit } from '../_rate-limit';
 import { appTokenUserId } from '../_app-token';
-import { AI_FEATURES, runAI } from '../_ai';
+import { aiFeatureCosts, aiBilling, runAI } from '../_ai';
 import { loadSubscriptionForUser, quotaDb, quotaSnapshot } from '../_quota';
 import { BRAIN_AUDIENCE, brainPreflight, brainRespond as respond } from './_auth';
 
@@ -42,7 +42,8 @@ export async function onRequestGet({ request, env }) {
     return respond(request, 200, {
       credits: credits(quotaSnapshot(subscription, 'ai_credits')),
       pdf: credits(quotaSnapshot(subscription, 'pdf_exports')),
-      costs: Object.fromEntries(Object.entries(FEATURES).map(([action, name]) => [action, AI_FEATURES[name].credits])),
+      costs: Object.fromEntries(Object.entries(FEATURES).map(([action, name]) => [action, aiFeatureCosts(env)[name]])),
+      billing: aiBilling(env), // 'real': each cost is the most that action can use
     });
   } catch (error) {
     console.error('[brain] credits error', { userId, error: error.message });
