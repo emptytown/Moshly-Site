@@ -110,7 +110,7 @@ The rules live in `functions/api/_slots.js` and are enforced by the server; the 
 
 ## Homepage News
 
-The `#news` section of `index.html` ("Latest stops") holds auto-numbered news cards, newest first; only the first 3 are shown. `news.html` (`/news`) is the full archive with the same cards. Add each new item at the top of **both** lists and never hard-code numbers. Items with more to say get an article at `news/<slug>.html`, copied from `docs/templates/news-article.html`. See "Homepage News" in `docs/STANDARDS.md`.
+The `#news` section of `index.html` ("Latest stops") holds auto-numbered news cards, newest first, the newest with the highest number (the oldest is Stop 001); only the first 3 are shown. `news.html` (`/news`) is the full archive with the same cards. Add each new item at the top of **both** lists, never delete old ones (the numbers count the list) and never hard-code numbers. Items with more to say get an article at `news/<slug>.html`, copied from `docs/templates/news-article.html`. See "Homepage News" in `docs/STANDARDS.md`.
 
 ## Public site styling
 
