@@ -4,6 +4,7 @@
     <meta charset="utf-8"/>
     <meta content="width=device-width,initial-scale=1" name="viewport"/>
     <title>Moshly — Account</title>
+    <script src="/moshly-lang.js"></script>
     <link href="/assets/favicon.ico" rel="icon" type="image/x-icon"/>
     <link href="/assets/moshly-mark.svg" rel="icon" type="image/svg+xml"/>
     <link rel="manifest" href="/manifest.json"/>
@@ -913,7 +914,7 @@
                 <p id="dbAppActionText"></p>
                 <label class="db-action-option" hidden id="dbAppActionOption"><input id="dbAppActionOptionInput" type="checkbox"/><span></span></label>
                 <div class="db-type-confirm" id="dbAppActionType" hidden>
-                    <label for="dbAppActionInput">Type <strong id="dbAppActionWord"></strong> to confirm</label>
+                    <label for="dbAppActionInput">To confirm, type <strong id="dbAppActionWord"></strong></label>
                     <input autocapitalize="characters" autocomplete="off" autocorrect="off" class="db-profile-panel-input" enterkeyhint="done"
                         id="dbAppActionInput" oninput="updateAppActionConfirm()" onkeydown="if(event.key==='Enter')confirmAppAction()" spellcheck="false" type="text"/>
                 </div>
@@ -944,6 +945,7 @@
     </div>
 </div>
 
+<script>MoshlyLang.page()</script>
 <script src="/auth-client.js"></script>
 <script src="/modal-manager.js"></script>
 <script src="/moshly-ui.js"></script>

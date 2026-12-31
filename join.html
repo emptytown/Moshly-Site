@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>Use an invite code — Moshly</title>
+  <script src="/moshly-lang.js"></script>
   <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
   <link rel="icon" type="image/svg+xml" href="/assets/moshly-mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,6 +54,7 @@
     </div>
   </section>
 
+  <script>MoshlyLang.page()</script>
   <script src="/auth-client.js"></script>
   <script>
     // Pre-fill invite code from URL param
@@ -69,7 +71,7 @@
       feedback.style.display = 'none';
 
       if (!code) {
-        feedback.textContent = 'Please enter your invite code.';
+        feedback.textContent = t('Please enter your invite code.');
         feedback.style.display = 'block';
         return;
       }
@@ -77,7 +79,7 @@
       // Codes are redeemed when an account is created (functions/api/register.js)
       const user = await MoshlyAuth.getSession();
       if (user) {
-        feedback.textContent = 'You are already signed in. Invite codes only work when you create a new account.';
+        feedback.textContent = t('You are already signed in. Invite codes only work when you create a new account.');
         feedback.style.display = 'block';
       } else {
         // Send to signup with the code pre-filled

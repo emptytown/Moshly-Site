@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Moshly" />
   <title>Moshly</title>
+  <script src="/moshly-lang.js"></script>
   <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
   <link rel="icon" type="image/svg+xml" href="/assets/moshly-mark.svg" />
   <link rel="manifest" href="/manifest.json" />
@@ -243,6 +244,7 @@
     <p>No notifications yet.</p>
   </section>
 
+  <script>MoshlyLang.page()</script>
   <script src="/auth-client.js"></script>
   <script src="/moshly-apps.js"></script>
   <script src="/moshly-prefs.js"></script>
@@ -291,6 +293,12 @@
       function followAccountLook(user, asked) {
         const before = shownLook;
         try { window.MoshlyPrefs.syncFromServer(user); } catch (err) { console.warn('[Browshly] prefs sync failed:', err); }
+        // Another language: the whole page again, with what the link asked to open.
+        if (window.MoshlyLang.stale()) {
+          if (current) location.replace(`/app?app=${encodeURIComponent(current.app.slug)}${asked ? `&open=${encodeURIComponent(asked.ref)}` : ''}`);
+          else location.reload();
+          return;
+        }
         syncLook();
         if (!current || shownLook === before) return;
         toOpen = asked; // what the link asked to open, again
@@ -306,7 +314,7 @@
         if (withHomeLink) {
           const a = document.createElement('a');
           a.href = HOME;
-          a.textContent = 'Back to Moshly';
+          a.textContent = t('Back to Moshly');
           statusEl.append(a);
         }
       }
@@ -337,7 +345,7 @@
         } catch (err) {
           if (err.unanswered && entry.app.opensOffline) { entry.iframe.src = entry.origin + '/'; return; }
           console.error('[Browshly] sign-in for', entry.app.slug, 'failed:', err);
-          if (current === entry) setStatus(err.userMessage || 'Could not connect. Please try again.', true);
+          if (current === entry) setStatus(err.userMessage || t('Could not connect. Please try again.'), true);
         }
       }
 
@@ -345,7 +353,7 @@
       function show(slug) {
         const app = M.CATALOG.find((a) => a.slug === slug);
         const origin = app && M.shellOrigin(app);
-        if (!origin) { setStatus('This tool cannot be opened here.', true); return; }
+        if (!origin) { setStatus(t('This tool cannot be opened here.'), true); return; }
 
         let entry = live.get(slug);
         if (entry) {
@@ -385,12 +393,12 @@
       // ── Menu ─────────────────────────────────────────────────────────────
       function renderMenu() {
         const q = search.value.trim().toLowerCase();
-        const list = myApps.filter((a) => !q || a.name.toLowerCase().includes(q) || (a.description || '').toLowerCase().includes(q));
+        const list = myApps.filter((a) => !q || a.name.toLowerCase().includes(q) || t(a.description || '').toLowerCase().includes(q));
         appList.textContent = '';
         if (!list.length) {
           const li = document.createElement('li');
           li.className = 'empty';
-          li.textContent = myApps.length ? 'No tool matches.' : 'No tools yet. Add them in the launcher.';
+          li.textContent = myApps.length ? t('No tool matches.') : t('No tools yet. Add them in the launcher.');
           appList.append(li);
           return;
         }
@@ -417,7 +425,7 @@
           img.src = iconOf(app); img.alt = '';
           const text = document.createElement('span');
           const name = document.createElement('div'); name.className = 'app-name'; name.textContent = app.name;
-          const desc = document.createElement('div'); desc.className = 'app-desc'; desc.textContent = app.description || '';
+          const desc = document.createElement('div'); desc.className = 'app-desc'; desc.textContent = t(app.description || '');
           text.append(name, desc);
           a.append(img, text);
           li.append(a);
@@ -472,7 +480,7 @@
           const ai = res.ok && res.data?.quotas?.ai_credits;
           if (!ai || !ai.limit) { $('credits').hidden = true; return; }
           $('creditsValue').textContent = String(ai.remaining);
-          $('credits').title = `${ai.remaining} of ${ai.limit} AI credits left this month`;
+          $('credits').title = t('{left} of {limit} AI credits left this month', { left: ai.remaining, limit: ai.limit });
           $('credits').setAttribute('aria-label', $('credits').title);
           $('credits').hidden = false;
         } catch (_) {

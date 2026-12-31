@@ -200,6 +200,7 @@ const MoshlyAuth = {
         headers
       });
       const data = await response.json();
+      if (data?.message && window.MoshlyLang) data.message = window.MoshlyLang.server(data.message);
 
       if (response.status === 401 && !options._retry) {
         // Don't auto-logout on 401 for login or refresh endpoints
@@ -211,7 +212,7 @@ const MoshlyAuth = {
           return MoshlyAuth.authFetch(endpoint, { ...options, _retry: true });
         }
         if (!_sessionEnded) {
-          return { ok: false, status: 503, data: { error: 'refresh_unavailable', message: 'We could not reach your session. Please try again in a moment.' } };
+          return { ok: false, status: 503, data: { error: 'refresh_unavailable', message: window.MoshlyLang?.t('We could not reach your session. Please try again in a moment.') ?? 'We could not reach your session. Please try again in a moment.' } };
         }
         MoshlyAuth.logout("expired");
         return { ok: false, status: 401, data };
