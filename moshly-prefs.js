@@ -7,10 +7,12 @@
  * before first paint:
  *   uxSettings.skin       'brutal' | 'legacy'   ↔ localStorage 'moshly-skin'
  *   uxSettings.theme      'dark'   | 'light'    ↔ localStorage 'moshly-theme'
+ *   uxSettings.lang       'en'     | 'pt'       (cookie only: moshly_lang)
  *   uxSettings.emptySlots '3'…'12'              ↔ localStorage 'moshly_setting_empty_slots'
  * Skin and theme also travel to every Moshly app through the shared cookies
  * moshly_skin=<neo|legacy>.<ms> and moshly_theme=<light|dark>.<ms> on .moshly.io
  * (contract: docs/MOSHLY_SKINS.md in moshly-days; module: moshly-modules/MoshlySkins).
+ * The language travels the same way, in moshly_lang=<en|pt>.<ms> (module: moshly-modules/MoshlyLang).
  * The hub's 'brutal' is the family's 'neo'. The NEWEST choice wins — whether it
  * was made here, in an app, or on another device (server copy, with *UpdatedAt).
  */
@@ -19,6 +21,7 @@
 
     const SKINS = ['brutal', 'legacy'];
     const THEMES = ['dark', 'light'];
+    const LANGS = ['en', 'pt'];
 
     function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
@@ -47,14 +50,17 @@
     }
     const sharedSkin = () => { const c = readShared('moshly_skin', ['neo', 'legacy']); return c && { value: fromFamily(c.value), at: c.at }; };
     const sharedTheme = () => readShared('moshly_theme', ['light', 'dark']);
+    const sharedLang = () => readShared('moshly_lang', LANGS);
 
     function local() {
-        const cs = sharedSkin(), ct = sharedTheme();
+        const cs = sharedSkin(), ct = sharedTheme(), cl = sharedLang();
         return {
             skin: cs ? cs.value : (lsGet('moshly-skin') === 'legacy' ? 'legacy' : 'brutal'),
             theme: ct ? ct.value : (lsGet('moshly-theme') === 'light' ? 'light' : 'dark'),
             skinAt: cs ? cs.at : 0,
-            themeAt: ct ? ct.at : 0
+            themeAt: ct ? ct.at : 0,
+            lang: cl ? cl.value : 'en',
+            langAt: cl ? cl.at : 0
         };
     }
 
@@ -95,11 +101,18 @@
         if (useServerSkin && serverSkinAt) writeShared('moshly_skin', toFamily(ux.skin), serverSkinAt);
         if (useServerTheme && serverThemeAt) writeShared('moshly_theme', ux.theme, serverThemeAt);
 
+        // The language: English until the user chooses, so nothing is stored before that.
+        const serverLangAt = LANGS.includes(ux.lang) ? Number(ux.langUpdatedAt) || 0 : 0;
+        if (serverLangAt > here.langAt) writeShared('moshly_lang', ux.lang, serverLangAt);
+
         // Tell the account about a newer choice made in this browser (e.g. inside an app).
         const newer = {};
-        if (!useServerSkin && (here.skinAt > serverSkinAt || !SKINS.includes(ux.skin))) { newer.skin = here.skin; newer.skinUpdatedAt = here.skinAt || Date.now(); }
-        if (!useServerTheme && (here.themeAt > serverThemeAt || !THEMES.includes(ux.theme))) { newer.theme = here.theme; newer.themeUpdatedAt = here.themeAt || Date.now(); }
-        if (Object.keys(newer).length && (seed || here.skinAt || here.themeAt)) persist(user, newer);
+        if (seed || here.skinAt || here.themeAt) {
+            if (!useServerSkin && (here.skinAt > serverSkinAt || !SKINS.includes(ux.skin))) { newer.skin = here.skin; newer.skinUpdatedAt = here.skinAt || Date.now(); }
+            if (!useServerTheme && (here.themeAt > serverThemeAt || !THEMES.includes(ux.theme))) { newer.theme = here.theme; newer.themeUpdatedAt = here.themeAt || Date.now(); }
+        }
+        if (here.langAt > serverLangAt) { newer.lang = here.lang; newer.langUpdatedAt = here.langAt; }
+        if (Object.keys(newer).length) persist(user, newer);
     }
 
     // Merge `partial` into the user's uxSettings and persist it (best effort).
@@ -108,6 +121,7 @@
         const stamped = { ...partial };
         if (SKINS.includes(partial.skin)) { stamped.skinUpdatedAt = now; writeShared('moshly_skin', toFamily(partial.skin), now); }
         if (THEMES.includes(partial.theme)) { stamped.themeUpdatedAt = now; writeShared('moshly_theme', partial.theme, now); }
+        if (LANGS.includes(partial.lang)) { stamped.langUpdatedAt = now; writeShared('moshly_lang', partial.lang, now); }
         return persist(user, stamped);
     }
 

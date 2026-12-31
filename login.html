@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>Log In — Moshly</title>
+  <script src="/moshly-lang.js"></script>
   <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
   <link rel="icon" type="image/svg+xml" href="/assets/moshly-mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -73,6 +74,7 @@
     </div>
   </section>
 
+  <script>MoshlyLang.page()</script>
   <script src="/moshly-ui.js"></script>
   <script src="/auth-client.js"></script>
   <script>
@@ -95,11 +97,11 @@
       const reason = params.get("reason");
       const fb = document.getElementById("login-feedback");
       if (reason === "expired") {
-        fb.textContent = "Your session has expired. Please log in again to continue.";
+        fb.textContent = t('Your session has expired. Please log in again to continue.');
         fb.className = "auth-feedback auth-feedback--error";
         fb.style.display = "block";
       } else if (reason === "unverified") {
-        fb.textContent = "Your account is not confirmed yet. Please check your inbox and complete the verification.";
+        fb.textContent = t('Your account is not confirmed yet. Please check your inbox and complete the verification.');
         fb.className = "auth-feedback auth-feedback--error";
         fb.style.display = "block";
       }
@@ -108,8 +110,8 @@
         const fb = document.getElementById('login-feedback');
         const sent = params.get('sent') !== '0';
         fb.textContent = sent
-          ? 'Account created! Please check your email to confirm your account.'
-          : 'Account created, but we couldn’t send the confirmation email. Please log in here in a few minutes and we’ll send you a new one.';
+          ? t('Account created! Please check your email to confirm your account.')
+          : t('Account created, but we couldn’t send the confirmation email. Please log in here in a few minutes and we’ll send you a new one.');
         fb.className = 'auth-feedback ' + (sent ? 'auth-feedback--success' : 'auth-feedback--error');
         fb.style.display = 'block';
       }
@@ -133,7 +135,7 @@
       };
 
       if (!isValidEmail(email)) {
-        show('Enter your email above, then tap “Send it again”.', false);
+        show(t('Enter your email above, then tap “Send it again”.'), false);
         document.getElementById('login-email').focus();
         return;
       }
@@ -144,8 +146,8 @@
         body: JSON.stringify({ email })
       });
       if (ok) show(data.message, true);
-      else if (status === 429) show('We’ve already sent a few emails. Please wait 15 minutes before asking for another.', false);
-      else show(data.message || 'We couldn’t send the email. Please try again.', false);
+      else if (status === 429) show(t('We’ve already sent a few emails. Please wait 15 minutes before asking for another.'), false);
+      else show(data.message || t('We couldn’t send the email. Please try again.'), false);
       btn.disabled = false;
     }
 
@@ -163,7 +165,7 @@
       if (btn.disabled) return;
 
       if (!isValidEmail(email)) {
-        feedback.textContent = 'Please enter a valid email address.';
+        feedback.textContent = t('Please enter a valid email address.');
         feedback.className = 'auth-feedback auth-feedback--error';
         feedback.style.display = 'block';
         return;
@@ -171,7 +173,7 @@
 
       feedback.style.display = 'none';
       btn.disabled = true;
-      btn.textContent = 'Logging in…';
+      btn.textContent = t('Logging in…');
 
       try {
         const { ok, data, status } = await MoshlyAuth.authFetch('/login', {
@@ -191,21 +193,21 @@
 
         if (data.error === 'email_unverified' || data.error === 'email_validation_expired') showResend();
         if (status === 403 || status === 401) {
-          feedback.textContent = data.message || 'Authentication failed. Please check your details.';
+          feedback.textContent = data.message || t('Authentication failed. Please check your details.');
         } else if (status === 429) {
-          feedback.textContent = 'Too many attempts. Please try again later.';
+          feedback.textContent = t('Too many attempts. Please try again later.');
         } else {
-          feedback.textContent = data.message || data.error || 'Login failed. Please try again.';
+          feedback.textContent = data.message || data.error || t('Login failed. Please try again.');
         }
         feedback.className = 'auth-feedback auth-feedback--error';
         feedback.style.display = 'block';
       } catch {
-        feedback.textContent = 'An error occurred. Please try again.';
+        feedback.textContent = t('An error occurred. Please try again.');
         feedback.className = 'auth-feedback auth-feedback--error';
         feedback.style.display = 'block';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Log In';
+        btn.textContent = t('Log In');
       }
     }
 

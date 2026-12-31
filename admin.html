@@ -42,6 +42,7 @@
     .adm-tool { padding: 12px 14px; background: var(--nb-card); border: var(--nb-border-width) solid var(--nb-line); border-radius: var(--nb-radius-control); }
     .adm-tool b { display: block; font-weight: 700; }
     .adm-tool span { font-size: 13px; color: var(--nb-muted); }
+    .adm-tool .btn, .adm-empty .btn { margin-top: 10px; }
     .adm-tool--down { border-color: var(--nb-red); }
     .adm-note { margin-top: 12px; color: var(--nb-muted); font-size: 14px; }
     .adm-report { padding: 16px 18px; background: var(--nb-card); border: var(--nb-border-width) solid var(--nb-line); border-radius: var(--nb-radius-control); display: grid; gap: 10px; }
@@ -281,11 +282,42 @@
       toastTimer = setTimeout(() => t.remove(), 3000);
     }
 
+    // ── Errors come with a text to paste into an AI ───────
+    const copyForAI = (prompt) => el('button', { class: 'btn btn--sm', type: 'button', onclick: async () => {
+      try { await navigator.clipboard.writeText(prompt); toast('Copied. Paste it into your AI.'); }
+      catch { window.prompt('Copy this text into your AI:', prompt); }
+    } }, 'Copy for AI');
+
+    // For a part of this page that did not load. Nothing about users goes in: only the address and the error.
+    function pageError(path, res, message) {
+      const file = path.split('?')[0];
+      return [res.data?.message || message, el('br'), copyForAI(`A part of the Moshly Admin page (https://moshly.io/admin) does not load. Help me find out why and fix it.
+Seen at ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC.
+
+- What I saw: ${message}
+- Request: GET /api${file}
+- Answer: ${res.status ? 'code ' + res.status : 'no answer from the server'}${res.data?.error ? ', error "' + res.data.error + '"' : ''}
+- Code: https://github.com/emptytown/Moshly-Site, files admin.html and functions/api${file}.js
+- Where it runs: Cloudflare Pages + Functions, project "moshly", with a D1 database (moshly-db) and KV (AUTH_KV). Every push to main publishes it.
+
+## What to do
+1. Read CLAUDE.md in the repository, then the two files above.
+2. Code 401 or 403: my login or my admin role. No answer: my network, or the site is down (check https://moshly.io/api/health). Code 500 or more: the Function failed, so read its logs in Cloudflare and check that the tables and columns it reads exist.
+3. Tell me the cause and what shows it. If you are not sure, say what is missing. Do not guess.
+4. Make the smallest fix, run "npm run test:slots" and open a pull request.
+
+## Rules
+- I don't write code. Explain in plain words, one step at a time when I have to do something.
+- Ask me before you publish or change the database. Never delete data or show secrets.
+- If you can't see the logs, tell me exactly where to click and what to copy for you.`)];
+    }
+
     // ── Overview ──────────────────────────────────────────
     async function loadStats() {
-      const { ok, data } = await api('/admin/stats');
+      const res = await api('/admin/stats');
+      const { ok, data } = res;
       const box = document.getElementById('stats');
-      if (!ok) { box.replaceChildren(el('li', { class: 'adm-empty' }, data?.message || 'Could not load stats.')); return; }
+      if (!ok) { box.replaceChildren(el('li', { class: 'adm-empty' }, pageError('/admin/stats', res, 'Could not load stats.'))); return; }
       const tiles = [
         [data.users, 'Accounts'],
         [data.verified, 'Verified email'],
@@ -304,8 +336,9 @@
       const note = document.getElementById('toolsNote');
       button.disabled = true;
       try {
-        const { ok, data } = await api('/admin/tools');
-        if (!ok) { box.replaceChildren(); note.textContent = data?.message || 'Could not load the tools.'; return; }
+        const list = await api('/admin/tools');
+        const { ok, data } = list;
+        if (!ok) { box.replaceChildren(); note.replaceChildren(...pageError('/admin/tools', list, 'Could not load the tools.')); return; }
         note.textContent = 'Checking… a server that is asleep takes a few seconds.';
         const tiles = data.tools.map(name => el('li', { class: 'adm-tool' }, el('b', {}, name), el('span', {}, 'Checking…')));
         box.replaceChildren(...tiles);
@@ -315,6 +348,8 @@
           const text = { unknown: 'Could not check', down: 'Down: ' + res.data?.problem, up: 'Up' }[state];
           tiles[i].classList.toggle('adm-tool--down', state === 'down');
           tiles[i].lastChild.replaceChildren(el('span', { class: 'adm-dot' + ({ up: ' adm-dot--ok', down: ' adm-dot--down' }[state] || '') }), text);
+          if (state === 'down') tiles[i].append(copyForAI(res.data.prompt));
+          if (state === 'unknown') tiles[i].lastChild.append(...pageError('/admin/tools', res, 'Could not check ' + name + '.').slice(1));
           return state;
         }));
         const count = (state) => results.filter(r => r === state).length;
@@ -329,8 +364,9 @@
     // ── Patch reports ─────────────────────────────────────
     async function loadReports() {
       const list = document.getElementById('reports');
-      const { ok, data } = await api('/admin/patch-reports');
-      if (!ok) { list.replaceChildren(el('li', { class: 'adm-empty' }, data?.message || 'Could not load reports.')); return; }
+      const loaded = await api('/admin/patch-reports');
+      const { ok, data } = loaded;
+      if (!ok) { list.replaceChildren(el('li', { class: 'adm-empty' }, pageError('/admin/patch-reports', loaded, 'Could not load reports.'))); return; }
 
       const act = (label, body, done, danger) => el('button', { class: 'btn btn--sm' + (danger ? ' btn--danger' : ''), type: 'button', onclick: async (e) => {
         const buttons = e.currentTarget.parentNode.querySelectorAll('button');
@@ -360,8 +396,9 @@
     async function loadUsers() {
       const list = document.getElementById('users');
       const params = new URLSearchParams({ page: state.page, filter: state.filter, search: state.search });
-      const { ok, data } = await api('/admin/users?' + params);
-      if (!ok) { list.replaceChildren(el('li', { class: 'adm-empty' }, data?.message || 'Could not load users.')); return; }
+      const res = await api('/admin/users?' + params);
+      const { ok, data } = res;
+      if (!ok) { list.replaceChildren(el('li', { class: 'adm-empty' }, pageError('/admin/users', res, 'Could not load users.'))); return; }
 
       state.pages = data.pages;
       document.getElementById('pagerInfo').textContent = `${data.total} ${data.total === 1 ? 'user' : 'users'} · page ${data.page} of ${data.pages}`;
@@ -471,8 +508,9 @@
     // ── Invite codes ──────────────────────────────────────
     async function loadCodes() {
       const tbody = document.getElementById('codes');
-      const { ok, data } = await api('/admin/invite-codes');
-      if (!ok) { tbody.replaceChildren(el('tr', {}, el('td', { colspan: '6', class: 'adm-empty' }, data?.message || 'Could not load codes.'))); return; }
+      const res = await api('/admin/invite-codes');
+      const { ok, data } = res;
+      if (!ok) { tbody.replaceChildren(el('tr', {}, el('td', { colspan: '6', class: 'adm-empty' }, pageError('/admin/invite-codes', res, 'Could not load codes.')))); return; }
       if (!data.codes?.length) { tbody.replaceChildren(el('tr', {}, el('td', { colspan: '6', class: 'adm-empty' }, 'No codes yet.'))); return; }
       tbody.replaceChildren(...data.codes.map(c => {
         const expired = c.expires_at && new Date(c.expires_at) < new Date();

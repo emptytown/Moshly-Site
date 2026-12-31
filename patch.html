@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#181818" />
   <meta name="robots" content="noindex" />
   <title>Patch · Moshly</title>
+  <script src="/moshly-lang.js"></script>
   <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -301,6 +302,7 @@
     <div class="actions"><button class="primary" type="button" id="match-close">Keep going</button></div>
   </dialog>
 
+  <script>MoshlyLang.page()</script>
   <script src="/auth-client.js"></script>
   <script>
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--nb-paper').trim();
@@ -314,8 +316,8 @@
       'venue': 'Venue', 'studio': 'Studio', 'photo-video': 'Photo / video', 'designer': 'Designer', 'label': 'Label',
     };
     // Can only be looked for; matches any of these (SEEK_GROUPS in _shared.js).
-    const SEEK_GROUPS = { 'musicians': { label: 'Any musician', roles: ['vocalist', 'guitarist', 'bassist', 'drummer', 'keys', 'band'] } };
-    const roleName = (r) => ROLES[r] || SEEK_GROUPS[r]?.label || r;
+    const SEEK_GROUPS = { 'musicians': { label: t('Any musician'), roles: ['vocalist', 'guitarist', 'bassist', 'drummer', 'keys', 'band'] } };
+    const roleName = (r) => t(ROLES[r] || '') || SEEK_GROUPS[r]?.label || r;
     const CITIES = {
       'lisbon-pt': 'Lisbon, Portugal', 'porto-pt': 'Porto, Portugal', 'coimbra-pt': 'Coimbra, Portugal',
       'braga-pt': 'Braga, Portugal', 'faro-pt': 'Faro, Portugal', 'madrid-es': 'Madrid, Spain',
@@ -354,9 +356,9 @@
     // A list that could not load must never look like an empty one.
     function loadError(res, retry, className) {
       const box = make('div', { className: className || '' });
-      const again = make('button', { type: 'button', textContent: 'Try again' });
+      const again = make('button', { type: 'button', textContent: t('Try again') });
       again.onclick = retry;
-      box.append(make('p', { className: 'muted', textContent: res.data?.message || 'We could not reach Moshly. Check your connection.' }), again);
+      box.append(make('p', { className: 'muted', textContent: res.data?.message || t('We could not reach Moshly. Check your connection.') }), again);
       return box;
     }
     $('nav-deck').onclick = () => openDeck();
@@ -366,19 +368,20 @@
 
     // ── Profile form ──────────────────────────────────────
     const citySelect = $('f-city');
-    citySelect.append(new Option('Choose your city', ''));
-    for (const [id, label] of Object.entries(CITIES)) citySelect.append(new Option(label, id));
+    citySelect.append(new Option(t('Choose your city'), ''));
+    for (const [id, label] of Object.entries(CITIES)) citySelect.append(new Option(t(label), id));
 
     function buildChips(container, withGroups) {
       const entries = Object.entries(ROLES);
       if (withGroups) for (const [id, g] of Object.entries(SEEK_GROUPS)) entries.unshift([id, g.label]);
-      for (const [id, label] of entries) {
+      for (const [id, role] of entries) {
+        const label = t(role);
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'chip'; b.textContent = label; b.dataset.role = id;
         b.setAttribute('aria-pressed', 'false');
         b.onclick = () => {
           const on = b.getAttribute('aria-pressed') === 'true';
-          if (!on && picked(container).length >= MAX_ROLES) { setMsg(`Choose up to ${MAX_ROLES}.`); return; }
+          if (!on && picked(container).length >= MAX_ROLES) { setMsg(t('Choose up to {n}.', { n: MAX_ROLES })); return; }
           b.setAttribute('aria-pressed', String(!on)); setMsg('');
         };
         container.append(b);
@@ -404,7 +407,7 @@
       $('f-email').value = c.email || ''; $('f-phone').value = c.phone || '';
       $('f-instagram').value = c.instagram || ''; $('f-link').value = c.link || '';
       $('f-consent').checked = !!profile;
-      $('save-btn').textContent = profile ? 'Save' : 'Save and start';
+      $('save-btn').textContent = profile ? t('Save') : t('Save and start');
       $('delete-btn').classList.toggle('hidden', !profile);
       setMsg('');
       show('profile');
@@ -418,27 +421,27 @@
         contacts: { email: $('f-email').value.trim(), phone: $('f-phone').value.trim(), instagram: $('f-instagram').value.trim(), link: $('f-link').value.trim() },
         consent: $('f-consent').checked,
       };
-      if (!body.name) return setMsg('Add your name.');
-      if (!body.city) return setMsg('Choose your city.');
-      if (!body.does.length) return setMsg('Choose what you do.');
-      if (!body.seeks.length) return setMsg('Choose what you are looking for.');
-      if (!body.consent) return setMsg('Tick the box to show your profile.');
+      if (!body.name) return setMsg(t('Add your name.'));
+      if (!body.city) return setMsg(t('Choose your city.'));
+      if (!body.does.length) return setMsg(t('Choose what you do.'));
+      if (!body.seeks.length) return setMsg(t('Choose what you are looking for.'));
+      if (!body.consent) return setMsg(t('Tick the box to show your profile.'));
       const btn = $('save-btn'); btn.disabled = true;
       const res = await api('/profile', { method: 'PUT', body: JSON.stringify(body) });
       btn.disabled = false;
-      if (!res.ok) return setMsg(res.data?.message || 'Could not save. Try again.');
+      if (!res.ok) return setMsg(res.data?.message || t('Could not save. Try again.'));
       const first = !profile;
       profile = res.data.profile;
       if (first) openDeck(); else setMsg('Saved.', true);
     });
 
     $('delete-btn').onclick = async () => {
-      if (!confirm('Delete your Patch profile, your swipes and your matches? This cannot be undone.')) return;
+      if (!confirm(t('Delete your Patch profile, your swipes and your matches? This cannot be undone.'))) return;
       const res = await api('/profile', { method: 'DELETE' });
-      if (!res.ok) return setMsg(res.data?.message || 'Could not delete. Try again.');
+      if (!res.ok) return setMsg(res.data?.message || t('Could not delete. Try again.'));
       profile = null; cards = [];
       openProfile();
-      setMsg('Your Patch profile was deleted.', true);
+      setMsg(t('Your Patch profile was deleted.'), true);
     };
 
     // ── Deck ──────────────────────────────────────────────
@@ -446,10 +449,10 @@
     const withGroups = (list) => [...list, ...Object.keys(SEEK_GROUPS).filter((g) => list.some((r) => SEEK_GROUPS[g].roles.includes(r)))];
     function tags(list, hits) {
       return list.map((r) => {
-        const t = document.createElement('span');
-        t.className = 'tag' + (hits.includes(r) ? ' hit' : '');
-        t.textContent = roleName(r);
-        return t;
+        const tag = document.createElement('span');
+        tag.className = 'tag' + (hits.includes(r) ? ' hit' : '');
+        tag.textContent = roleName(r);
+        return tag;
       });
     }
 
@@ -465,10 +468,10 @@
       const el = make('article', { className: 'card' });
       el.setAttribute('aria-label', c.name);
       // Swiping right = maybe (lime stamp), left = nope (red stamp).
-      const yesStamp = make('span', { className: 'stamp yes', textContent: 'MAYBE ★' });
-      yesStamp.append(make('small', { textContent: 'to your shortlist' }));
-      const noStamp = make('span', { className: 'stamp no', textContent: 'NOT FOR ME' });
-      noStamp.append(make('small', { textContent: 'hidden ' + passText() }));
+      const yesStamp = make('span', { className: 'stamp yes', textContent: t('MAYBE ★') });
+      yesStamp.append(make('small', { textContent: t('to your shortlist') }));
+      const noStamp = make('span', { className: 'stamp no', textContent: t('NOT FOR ME') });
+      noStamp.append(make('small', { textContent: `${t('hidden')} ${passText()}` }));
       el.append(yesStamp, noStamp);
 
       // Poster top: picture or giant initials on purple, name and city on it.
@@ -476,14 +479,14 @@
       if (c.pic) hero.append(make('img', { src: c.pic, alt: '', referrerPolicy: 'no-referrer' }));
       else hero.append(make('span', { className: 'initials', textContent: initialsOf(c.name), ariaHidden: 'true' }));
       const who = make('div', { className: 'who' });
-      who.append(make('div', { className: 'name', textContent: c.name }), make('div', { className: 'city', textContent: CITIES[c.city] || c.city }));
+      who.append(make('div', { className: 'name', textContent: c.name }), make('div', { className: 'city', textContent: t(CITIES[c.city] || c.city) }));
       hero.append(who);
 
       // Block / Report live behind the ⋯ so they never compete with the swipe.
-      const menuBtn = make('button', { type: 'button', className: 'menu-btn', textContent: '⋯', ariaLabel: 'More' });
+      const menuBtn = make('button', { type: 'button', className: 'menu-btn', textContent: '⋯', ariaLabel: t('More') });
       const menu = make('div', { className: 'menu hidden' });
-      const block = make('button', { type: 'button', textContent: 'Block' });
-      const report = make('button', { type: 'button', textContent: 'Report' });
+      const block = make('button', { type: 'button', textContent: t('Block') });
+      const report = make('button', { type: 'button', textContent: t('Report') });
       block.onclick = () => blockPerson(c);
       report.onclick = () => reportPerson(c);
       menu.append(block, report);
@@ -493,9 +496,9 @@
       const body = make('div', { className: 'body' });
       const seek = make('div', { className: 'seek' });
       const seeks = make('div', { className: 'chips' }); seeks.append(...tags(c.seeks, withGroups(profile.does)));
-      seek.append(make('span', { className: 'label', textContent: 'Looking for' }), seeks);
+      seek.append(make('span', { className: 'label', textContent: t('Looking for') }), seeks);
       const does = make('p', { className: 'does' });
-      does.append('Does ', make('b', { textContent: c.does.map(roleName).join(' · ') }));
+      does.append(`${t('Does')} `, make('b', { textContent: c.does.map(roleName).join(' · ') }));
       body.append(seek, does);
       if (c.bio) body.append(make('p', { className: 'bio', textContent: c.bio }));
 
@@ -505,7 +508,7 @@
     }
 
     function passText() {
-      return { week: 'for a week', month: 'for a month', year: 'for a year', forever: 'for good' }[profile && profile.passFor] || 'for a month';
+      return { week: t('for a week'), month: t('for a month'), year: t('for a year'), forever: t('for good') }[profile && profile.passFor] || t('for a month');
     }
 
     function renderDeck() {
@@ -516,7 +519,7 @@
       $('hint-pass').textContent = passText();
       if (!cards.length) {
         const e = document.createElement('div'); e.className = 'empty';
-        e.innerHTML = '<strong>No one new for now.</strong><span class="muted">You only see people who do what you look for and look for what you do. Patch is starting city by city: come back soon, or add roles in your profile.</span>';
+        e.innerHTML = `<strong>${t('No one new for now.')}</strong><span class="muted">${t('You only see people who do what you look for and look for what you do. Patch is starting city by city: come back soon, or add roles in your profile.')}</span>`;
         deck.append(e);
         return;
       }
@@ -530,7 +533,7 @@
 
     async function openDeck() {
       show('deck');
-      $('deck').replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Looking for people…' }));
+      $('deck').replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: t('Looking for people…') }));
       const res = await api('/feed');
       if (res.status === 409) return openProfile();
       if (!res.ok) {
@@ -567,7 +570,7 @@
       if (!res.ok && res.status !== 404) {
         busy = false;
         renderDeck();
-        notice(res.data?.message || 'That was not saved. Check your connection and try again.');
+        notice(res.data?.message || t('That was not saved. Check your connection and try again.'));
         return;
       }
       cards = cards.filter((x) => x.id !== c.id);
@@ -631,13 +634,13 @@
       if (c.phone) add('tel:' + c.phone.replace(/[^\d+]/g, ''), c.phone);
       if (c.instagram) add('https://instagram.com/' + encodeURIComponent(c.instagram), '@' + c.instagram);
       if (c.link && /^https?:\/\//.test(c.link)) add(c.link, c.link.replace(/^https?:\/\//, '').replace(/\/$/, ''));
-      if (!out.length) out.push(make('span', { className: 'muted', textContent: 'No contacts shared yet.' }));
+      if (!out.length) out.push(make('span', { className: 'muted', textContent: t('No contacts shared yet.') }));
       return out;
     }
 
     function showMatch(p) {
       $('match-pair').replaceChildren(tileEl({ name: profile.name, pic: profile.pic }), tileEl(p));
-      $('match-text').textContent = `You and ${p.name} both want it. Get in touch:`;
+      $('match-text').textContent = t('You and {name} both want it. Get in touch:', { name: p.name });
       $('match-contacts').replaceChildren(...contactLinks(p.contacts || {}));
       $('match-dialog').showModal();
     }
@@ -646,7 +649,7 @@
     function personRow(m, extraClass) {
       const el = make('article', { className: 'row' + (extraClass ? ' ' + extraClass : '') });
       const head = make('div');
-      head.append(make('h3', { textContent: m.name }), make('p', { className: 'sub', textContent: `${m.does.map(roleName).join(' · ')} — ${CITIES[m.city] || m.city}` }));
+      head.append(make('h3', { textContent: m.name }), make('p', { className: 'sub', textContent: `${m.does.map(roleName).join(' · ')} — ${t(CITIES[m.city] || m.city)}` }));
       el.append(tileEl(m), head);
       if (m.bio) el.append(make('p', { className: 'bio', textContent: m.bio }));
       return el;
@@ -655,20 +658,20 @@
     async function openMatches() {
       show('matches');
       const list = $('matches-list');
-      list.replaceChildren(make('p', { className: 'muted', textContent: 'Loading…' }));
+      list.replaceChildren(make('p', { className: 'muted', textContent: t('Loading…') }));
       const res = await api('/matches');
       if (!res.ok) return list.replaceChildren(loadError(res, openMatches));
       const matches = res.data.matches;
       if (!matches.length) {
-        list.replaceChildren(make('p', { className: 'muted', textContent: 'No matches yet. When someone you want wants you too, they show up here with their contacts.' }));
+        list.replaceChildren(make('p', { className: 'muted', textContent: t('No matches yet. When someone you want wants you too, they show up here with their contacts.') }));
         return;
       }
       list.replaceChildren(...matches.map((m) => {
         const el = personRow(m, 'matched');
         const contacts = make('div', { className: 'contacts' }); contacts.append(...contactLinks(m.contacts));
         const more = make('div', { className: 'actions' });
-        const block = make('button', { type: 'button', className: 'ghost', textContent: 'Block' });
-        const report = make('button', { type: 'button', className: 'ghost', textContent: 'Report' });
+        const block = make('button', { type: 'button', className: 'ghost', textContent: t('Block') });
+        const report = make('button', { type: 'button', className: 'ghost', textContent: t('Report') });
         block.onclick = async () => { if (await blockPerson(m)) el.remove(); };
         report.onclick = async () => { if (await reportPerson(m)) el.remove(); };
         more.append(block, report);
@@ -681,24 +684,24 @@
     async function openShortlist() {
       show('shortlist');
       const list = $('shortlist-list');
-      list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Loading…' }));
+      list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: t('Loading…') }));
       const res = await api('/shortlist');
       if (!res.ok) return list.replaceChildren(loadError(res, openShortlist));
       const people = res.data.people;
       if (!people.length) {
-        list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Nobody here yet. Swipe right (★) on people who might interest you.' }));
+        list.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: t('Nobody here yet. Swipe right (★) on people who might interest you.') }));
         return;
       }
       list.replaceChildren(...people.map((m) => {
         const el = personRow(m);
         if (m.contacts) { const ct = make('div', { className: 'contacts' }); ct.append(...contactLinks(m.contacts)); el.append(ct); }
         const actions = make('div', { className: 'actions' });
-        const pass = make('button', { type: 'button', textContent: 'Not interested' });
-        const want = make('button', { type: 'button', className: 'primary', textContent: 'Want it' });
+        const pass = make('button', { type: 'button', textContent: t('Not interested') });
+        const want = make('button', { type: 'button', className: 'primary', textContent: t('Want it') });
         const move = async (decision) => {
           want.disabled = pass.disabled = true;
           const r = await api('/swipe', { method: 'POST', body: JSON.stringify({ targetId: m.id, decision }) });
-          if (!r.ok) { want.disabled = pass.disabled = false; alert(r.data?.message || 'Could not save. Try again.'); return; }
+          if (!r.ok) { want.disabled = pass.disabled = false; alert(r.data?.message || t('Could not save. Try again.')); return; }
           el.remove();
           if (r.data.match) showMatch(r.data.person);
           if (!list.children.length) openShortlist();
@@ -714,16 +717,16 @@
     // ── Safety ────────────────────────────────────────────
     async function dropCard(id) { cards = cards.filter((x) => x.id !== id); await topUp(); renderDeck(); }
     async function blockPerson(p) {
-      if (!confirm(`Block ${p.name}? You will not see each other on Patch again.`)) return false;
+      if (!confirm(t('Block {name}? You will not see each other on Patch again.', { name: p.name }))) return false;
       const res = await api('/block', { method: 'POST', body: JSON.stringify({ targetId: p.id }) });
-      if (!res.ok) { alert(res.data?.message || 'Could not block. Try again.'); return false; }
+      if (!res.ok) { alert(res.data?.message || t('Could not block. Try again.')); return false; }
       dropCard(p.id); return true;
     }
     async function reportPerson(p) {
-      const reason = prompt(`Report ${p.name}: what is wrong? (They will also be blocked.)`);
+      const reason = prompt(t('Report {name}: what is wrong? (They will also be blocked.)', { name: p.name }));
       if (reason === null) return false;
       const res = await api('/report', { method: 'POST', body: JSON.stringify({ targetId: p.id, reason }) });
-      if (!res.ok) { alert(res.data?.message || 'Could not report. Try again.'); return false; }
+      if (!res.ok) { alert(res.data?.message || t('Could not report. Try again.')); return false; }
       dropCard(p.id); return true;
     }
 

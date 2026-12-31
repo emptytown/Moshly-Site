@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>Sign Up — Moshly</title>
+  <script src="/moshly-lang.js"></script>
   <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
   <link rel="icon" type="image/svg+xml" href="/assets/moshly-mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -114,6 +115,7 @@
     </div>
   </section>
 
+  <script>MoshlyLang.page()</script>
   <script src="/moshly-ui.js"></script>
   <script src="/auth-client.js"></script>
   <script>
@@ -171,14 +173,14 @@
           i < filledSegs ? activeColor : '#e5e7eb';
       }
 
-      lbl.textContent  = METER_LABELS[score];
+      lbl.textContent  = t(METER_LABELS[score]);
       lbl.style.color  = activeColor;
 
       const okLen = pw.length >= 12;
       const okSym = /[^a-zA-Z]/.test(pw);
-      hLen.textContent = (okLen ? '✓' : '○') + ' At least 12 characters';
+      hLen.textContent = `${okLen ? '✓' : '○'} ${t('At least 12 characters')}`;
       hLen.style.color = okLen ? '#22c55e' : '#9ca3af';
-      hSym.textContent = (okSym ? '✓' : '○') + ' At least one number or symbol';
+      hSym.textContent = `${okSym ? '✓' : '○'} ${t('At least one number or symbol')}`;
       hSym.style.color = okSym ? '#22c55e' : '#9ca3af';
     }
 
@@ -201,14 +203,14 @@
       const btn        = document.getElementById('signupBtn');
 
       if (!isValidEmail(email)) {
-        feedback.textContent = 'Please enter a valid email address.';
+        feedback.textContent = t('Please enter a valid email address.');
         feedback.style.display = 'block';
         return;
       }
 
       feedback.style.display = 'none';
       btn.disabled = true;
-      btn.textContent = 'Creating Account…';
+      btn.textContent = t('Creating Account…');
 
       const payload = { email, password, name };
       if (inviteCode) payload.inviteCode = inviteCode;
@@ -222,17 +224,17 @@
         // We no longer auto-login to ensure email verification
         window.location.href = '/login?registered=true' + (data.emailSent === false ? '&sent=0' : '') + '&email=' + encodeURIComponent(email);
       } else if (status === 409 && data.error === 'email_unverified') {
-        feedback.textContent = data.message || 'Account already exists but is not verified. We’ve sent you a new confirmation email. Please confirm your account using the latest email.';
+        feedback.textContent = data.message || t('Account already exists but is not verified. We’ve sent you a new confirmation email. Please confirm your account using the latest email.');
         feedback.className = 'auth-feedback ' + (data.emailSent === false ? 'auth-feedback--error' : 'auth-feedback--success');
         feedback.style.display = 'block';
         btn.disabled = false;
-        btn.textContent = 'Create Account';
+        btn.textContent = t('Create Account');
       } else {
-        feedback.textContent = data.message || data.error || 'Registration failed. Please try again.';
+        feedback.textContent = data.message || data.error || t('Registration failed. Please try again.');
         feedback.className = 'auth-feedback auth-feedback--error';
         feedback.style.display = 'block';
         btn.disabled = false;
-        btn.textContent = 'Create Account';
+        btn.textContent = t('Create Account');
       }
     }
 

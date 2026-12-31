@@ -24,6 +24,10 @@
 - Database: `supabase/migrations/20261228_core_show_tools.sql`, and a new version of the Edge Function `moshly-shows`.
 - `CACHE_VERSION` `v62`.
 
+## 2026-12-28 (errors that tell the AI what to do)
+- **Admin**: a tool that is down, or a part of the page that does not load, has a "Copy for AI" button. It copies what failed, where the code is, where it runs, what to check and what not to touch.
+- **Alert email**: carries the same instructions under the tools that are down.
+
 ## 2026-12-27 (Admin: tools and Patch reports)
 - **Tools** in `/admin`: opens Moshly and every tool when the page loads and says which are up or down, plus the last alert emailed (`GET /api/admin/tools`, same list as `workers/check-tools`).
 - **Patch reports** in `/admin`: open reports with Hide profile and Dismiss, and the hidden profiles with Show again.

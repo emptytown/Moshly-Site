@@ -8,7 +8,7 @@
 // its slot is locked until the billing cycle ends, so these changes ask for confirmation first.
 
 function formatCycleDate(ms) {
-    return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    return new Date(ms).toLocaleDateString(window.MoshlyLang.locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
 function formatTimeLeft(ms) {
@@ -30,7 +30,7 @@ function openAppActionModal({ title, text, confirmLabel = null, danger, typeToCo
     btn.textContent = confirmLabel;
     btn.className = danger ? 'db-btn-danger' : plansLink ? 'db-btn-primary' : 'db-btn-secondary';
     btn.hidden = !confirmLabel;
-    document.getElementById('dbAppActionCancelBtn').textContent = confirmLabel ? 'Cancel' : 'Close';
+    document.getElementById('dbAppActionCancelBtn').textContent = confirmLabel ? t('Cancel') : t('Close');
     document.getElementById('dbAppActionPlans').hidden = !plansLink;
     const optionEl = document.getElementById('dbAppActionOption');
     optionEl.hidden = !option;
@@ -72,20 +72,20 @@ window.confirmAppAction = function() {
 
 function cycleEndText() {
     const end = window._currentUser?.appAccess?.cycleEndsAt;
-    return end ? formatCycleDate(end) : 'the next billing cycle';
+    return end ? formatCycleDate(end) : t('the next billing cycle');
 }
 
 window.openAppDisconnectModal = function(appSlug) {
     const app = window.MoshlyApps.findApp(appSlug);
     const overPlan = window.MoshlyApps.layout(window._currentUser).overPlan.includes(appSlug);
     openAppActionModal({
-        title: overPlan ? `Disconnect ${app.name}?` : `Remove ${app.name} from your plan?`,
+        title: t(overPlan ? 'Disconnect {tool}?' : 'Remove {tool} from your plan?', { tool: app.name }),
         text: overPlan
-            ? 'Your plan has no room for this tool. Your data is kept.'
-            : `${app.name} will be locked until ${cycleEndText()}. Until then you can't use it, add it back or try it for 24 hours. Your data is kept, and its place in your plan is free for another tool.`,
-        confirmLabel: overPlan ? 'Disconnect Tool' : `Lock until ${cycleEndText()}`,
+            ? t('Your plan has no room for this tool. Your data is kept.')
+            : t('{tool} will be locked until {date}. Until then you can’t use it, add it back or try it for 24 hours. Your data is kept, and its place in your plan is free for another tool.', { tool: app.name, date: cycleEndText() }),
+        confirmLabel: overPlan ? t('Disconnect tool') : t('Lock until {date}', { date: cycleEndText() }),
         danger: true,
-        typeToConfirm: overPlan ? null : 'REMOVE',
+        typeToConfirm: overPlan ? null : t('REMOVE'),
         onConfirm: () => toggleAppConnection(appSlug, false),
     });
 };
@@ -97,9 +97,10 @@ window.requestAppToggle = function(appSlug, connect) {
     if (!connect) return openAppDisconnectModal(appSlug);
     const peeking = window._currentUser?.peek_app === appSlug;
     openAppActionModal({
-        title: peeking ? `Add ${app.name} to your plan?` : `Connect ${app.name}?`,
-        text: `${peeking ? 'Your 24-hour trial ends now and you keep everything you made. ' : ''}It counts as one of the ${window.MoshlyApps.appSlotsFor(window.MoshlyApps.planOf(window._currentUser))} tools in your plan. If you disconnect it, you can't use it again until ${cycleEndText()}.`,
-        confirmLabel: peeking ? 'Add to my plan' : 'Connect Tool',
+        title: t(peeking ? 'Add {tool} to your plan?' : 'Connect {tool}?', { tool: app.name }),
+        text: (peeking ? `${t('Your 24-hour trial ends now and you keep everything you made.')} ` : '')
+            + t('It counts as one of the {n} tools in your plan. If you disconnect it, you can’t use it again until {date}.', { n: window.MoshlyApps.appSlotsFor(window.MoshlyApps.planOf(window._currentUser)), date: cycleEndText() }),
+        confirmLabel: t(peeking ? 'Add to my plan' : 'Connect tool'),
         onConfirm: () => toggleAppConnection(appSlug, true),
     });
 };
@@ -119,19 +120,19 @@ window.explainBlockedTool = function(appSlug) {
     const lock = window.MoshlyApps.lockedApps(user).find(l => l.app === appSlug);
     if (lock) {
         return openAppActionModal({
-            title: `${app.name} is locked`,
-            text: `You took it out of your plan this month. You can add it again on ${formatCycleDate(lock.until)}. Your data is kept.`,
+            title: t('{tool} is locked', { tool: app.name }),
+            text: t('You took it out of your plan this month. You can add it again on {date}. Your data is kept.', { date: formatCycleDate(lock.until) }),
         });
     }
     const tryIt = canPeek(user, appSlug);
     const places = window.MoshlyApps.appSlotsFor(window.MoshlyApps.planOf(user));
     openAppActionModal({
-        title: places ? 'Your plan is full' : `${app.name} is not in the Free plan`,
-        text: (places
-            ? `Your plan has ${places} tools and you are using them all. Take one out or change plan to add ${app.name}.`
-            : `Change plan to add ${app.name}.`) + (tryIt ? ' You can also try it free for 24 hours.' : ''),
+        title: t(places ? 'Your plan is full' : '{tool} is not in the Free plan', { tool: app.name }),
+        text: t(places
+            ? 'Your plan has {n} tools and you are using them all. Take one out or change plan to add {tool}.'
+            : 'Change plan to add {tool}.', { n: places, tool: app.name }) + (tryIt ? ` ${t('You can also try it free for 24 hours.')}` : ''),
         plansLink: true,
-        confirmLabel: tryIt ? 'Try 24h' : null,
+        confirmLabel: tryIt ? t('Try 24h') : null,
         onConfirm: () => requestPeek(appSlug),
     });
 };
@@ -139,9 +140,9 @@ window.explainBlockedTool = function(appSlug) {
 window.requestPeek = function(appSlug) {
     const app = window.MoshlyApps.findApp(appSlug);
     openAppActionModal({
-        title: `Try ${app.name} for 24 hours?`,
-        text: 'The 24 hours start now. When they end, what you made in it is deleted, unless you add it to your plan first. You can try each tool once per billing cycle.',
-        confirmLabel: 'Start 24 hours',
+        title: t('Try {tool} for 24 hours?', { tool: app.name }),
+        text: t('The 24 hours start now. When they end, what you made in it is deleted, unless you add it to your plan first. You can try each tool once per billing cycle.'),
+        confirmLabel: t('Start 24 hours'),
         onConfirm: () => savePeek('POST', { app: appSlug }),
     });
 };
@@ -150,9 +151,9 @@ window.requestPeekEnd = function() {
     const app = window.MoshlyApps.findApp(window._currentUser?.peek_app);
     if (!app) return;
     openAppActionModal({
-        title: `Stop trying ${app.name}?`,
-        text: `What you made in it is deleted, and you can try it again on ${cycleEndText()}.`,
-        confirmLabel: 'Stop and delete',
+        title: t('Stop trying {tool}?', { tool: app.name }),
+        text: t('What you made in it is deleted, and you can try it again on {date}.', { date: cycleEndText() }),
+        confirmLabel: t('Stop and delete'),
         danger: true,
         onConfirm: () => savePeek('DELETE'),
     });
@@ -160,7 +161,7 @@ window.requestPeekEnd = function() {
 
 async function savePeek(method, body) {
     const { ok, data } = await window.MoshlyAuth.authFetch('/peek', { method, ...(body ? { body: JSON.stringify(body) } : {}) });
-    if (!ok) _showLaunchError(data?.message || 'Something went wrong. Please try again.');
+    if (!ok) _showLaunchError(data?.message || t('Something went wrong. Please try again.'));
     await refreshAppAccess();
 }
 
@@ -179,16 +180,16 @@ window._dashProjects = [];
 
 // The Account greets with one of these, a different one on each visit.
 const GREETINGS = [
-    name => `Good to see you, ${name}`,
-    name => `The crew is lucky to have you, ${name}`,
-    name => `You make this look easy, ${name}`,
-    name => `First on the guest list: ${name}`,
-    name => `Today's headliner: ${name}`,
-    name => `The stage looks better with you, ${name}`,
-    name => `Great ears, ${name}`,
-    name => `Loud and clear, ${name}`,
-    name => `Encore, ${name}`,
-    name => `Ready when you are, ${name}`,
+    'Good to see you, {name}',
+    'The crew is lucky to have you, {name}',
+    'You make this look easy, {name}',
+    'First on the guest list: {name}',
+    'Today’s headliner: {name}',
+    'The stage looks better with you, {name}',
+    'Great ears, {name}',
+    'Loud and clear, {name}',
+    'Encore, {name}',
+    'Ready when you are, {name}',
 ];
 let _greeting = null; // kept while the page is open, so saving the profile doesn't change it
 
@@ -203,7 +204,7 @@ function pickGreeting() {
 
 function drawGreeting(firstName) {
     _greeting = _greeting || pickGreeting();
-    document.getElementById('db-greeting').textContent = _greeting(firstName);
+    document.getElementById('db-greeting').textContent = t(_greeting, { name: firstName });
 }
 
 // Mirrors PLAN_LIMITS[plan].projectsLimit in functions/api/_plans.js (the server enforces it).
@@ -256,7 +257,7 @@ async function initDashboard() {
     if (dateEl) {
         const now = new Date();
         const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-        dateEl.textContent = now.toLocaleDateString(undefined, options);
+        dateEl.textContent = now.toLocaleDateString(window.MoshlyLang.locale, options);
     }
 
     // 2. Fetch User Data (Profiles, Quotas, Workspaces)
@@ -265,7 +266,7 @@ async function initDashboard() {
     if (!fetchOk) {
         console.error('Failed to fetch dashboard data');
         const list = document.getElementById('dbMoshlyAppsList');
-        if (list) list.innerHTML = '<div class="db-connector-empty">Could not load your tools. Please try again.</div>';
+        if (list) list.innerHTML = '<div class="db-connector-empty">' + t('Could not load your tools. Please try again.') + '</div>';
         return;
     }
 
@@ -274,6 +275,8 @@ async function initDashboard() {
     // Skin, theme and empty-slot count come from the account (moshly-prefs.js) so the
     // simple dash shows the same choices on every device. Seed the account the first time.
     window.MoshlyPrefs.syncFromServer(user, { seed: true });
+    // Another language was chosen on another device: draw the page again in it.
+    if (window.MoshlyLang.stale()) { location.reload(); return; }
     initPrefToggles(user);
 
     if (user.profile) {
@@ -319,7 +322,7 @@ function buildProjectBar(project) {
     const icon = projectPicture(project);
     const mode = project.unfinished ? 'edit' : 'view'; // made in a tool with only its name: opens ready to finish
     const typeLabel = getProjectTypeLabel(project.type);
-    const meta = project.unfinished ? 'Finish setting up' : [typeLabel, project.location].filter(Boolean).join(' · ');
+    const meta = project.unfinished ? t('Finish setting up') : [typeLabel, project.location].filter(Boolean).join(' · ');
     const safeId = escapeHtml(project.id);
 
     return `
@@ -331,14 +334,14 @@ function buildProjectBar(project) {
                 ${meta ? `<div class="db-proj-meta">${escapeHtml(meta)}</div>` : ''}
             </div>
             <div class="db-proj-bar-actions">
-                <button class="db-proj-bar-btn" title="Edit"
+                <button class="db-proj-bar-btn" title="${t('Edit')}"
                     onclick="event.stopPropagation(); openProjectModal('${safeId}','edit')" type="button">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                     </svg>
                 </button>
-                <button class="db-proj-bar-btn db-proj-bar-btn--delete" title="Delete"
+                <button class="db-proj-bar-btn db-proj-bar-btn--delete" title="${t('Delete')}"
                     onclick="event.stopPropagation(); deleteProject('${safeId}')" type="button">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
@@ -353,7 +356,7 @@ function buildEmptyProjectSlot() {
     return `
         <button class="db-proj-bar db-proj-bar--empty" onclick="openProjectModal()" type="button">
             <span class="db-proj-bar-plus">+</span>
-            <span class="db-proj-bar-empty-label">New Project</span>
+            <span class="db-proj-bar-empty-label">${t('New Project')}</span>
         </button>`;
 }
 
@@ -381,11 +384,11 @@ function updateProjectsUI(projects) {
     const countEl = document.getElementById('dbProjectsManagerCount');
     const footerEl = document.getElementById('dbProjectsManagerFooter');
     drawProjectCards();
-    if (countEl) countEl.textContent = remaining > 0 ? `${used} of ${totalSlots} in your plan` : `${used} of ${totalSlots}: your plan is full`;
+    if (countEl) countEl.textContent = t(remaining > 0 ? '{used} of {total} in your plan' : '{used} of {total}: your plan is full', { used, total: totalSlots });
     if (footerEl) footerEl.hidden = remaining === 0;
 }
 
-const PROJECTS_EMPTY_CARD = '<li class="db-pm-empty"><strong>No projects yet</strong>Create the first one and your tools can fill in its details for you.</li>';
+const PROJECTS_EMPTY_CARD = `<li class="db-pm-empty"><strong>${t('No projects yet')}</strong>${t('Create the first one and your tools can fill in its details for you.')}</li>`;
 
 // The shows of the Projects panel: null until they load, false if they can't be loaded
 let _projectShows = null;
@@ -415,19 +418,19 @@ window.toggleProjectShows = toggleProjectShows;
 
 /** "Next shows" and "Past shows" of a project; one list open at a time. Same split and order as the Shows page. */
 function buildProjectShows(project) {
-    if (_projectShows === null) return '<div class="db-pm-shows"><p>Loading shows…</p></div>';
-    if (!_projectShows) return '<div class="db-pm-shows"><p>The shows could not be loaded. <button onclick="loadProjectShows()" type="button">Try again</button></p></div>';
+    if (_projectShows === null) return `<div class="db-pm-shows"><p>${t('Loading shows…')}</p></div>`;
+    if (!_projectShows) return `<div class="db-pm-shows"><p>${t('The shows could not be loaded.')} <button onclick="loadProjectShows()" type="button">${t('Try again')}</button></p></div>`;
 
     const now = new Date();
     const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
     const all = _projectShows.filter(s => s.projectId === project.id)
         .sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
     const groups = {
-        next: { label: 'Next shows', none: 'No shows coming up.', shows: all.filter(s => s.date >= today) },
-        past: { label: 'Past shows', none: 'No past shows.', shows: all.filter(s => s.date < today).reverse() }
+        next: { label: t('Next shows'), none: t('No shows coming up.'), shows: all.filter(s => s.date >= today) },
+        past: { label: t('Past shows'), none: t('No past shows.'), shows: all.filter(s => s.date < today).reverse() }
     };
     const open = Object.keys(groups).find(which => _openShows === `${project.id}:${which}`);
-    const day = date => new Date(`${date}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    const day = date => new Date(`${date}T12:00`).toLocaleDateString(window.MoshlyLang.locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
     return `
         <div class="db-pm-shows">
@@ -438,7 +441,7 @@ function buildProjectShows(project) {
         </div>
         ${open ? `<ul class="db-pm-showlist">
             ${groups[open].shows.map(show => `<li><a href="/shows?show=${encodeURIComponent(show.id)}"><strong>${escapeHtml(show.title)}</strong><span>${escapeHtml([day(show.date), show.location].filter(Boolean).join(' · '))}</span></a></li>`).join('') || `<li><p>${groups[open].none}</p></li>`}
-            <li><a class="db-pm-all" href="/shows?project=${encodeURIComponent(project.id)}">Open in Shows →</a></li>
+            <li><a class="db-pm-all" href="/shows?project=${encodeURIComponent(project.id)}">${t('Open in Shows →')}</a></li>
         </ul>` : ''}`;
 }
 
@@ -447,7 +450,7 @@ function buildProjectCard(project) {
     const safeId = escapeHtml(project.id);
     const name = escapeHtml(project.name);
     const team = Array.isArray(project.team) ? project.team.length : 0;
-    const details = [project.genre, team && `${team} in the team`].filter(Boolean).join(' · ');
+    const details = [project.genre, team && t('{n} in the team', { n: team })].filter(Boolean).join(' · ');
 
     return `
         <li class="m-card db-pm-card">
@@ -458,10 +461,10 @@ function buildProjectCard(project) {
                     <strong>${name}</strong>
                     <span>${escapeHtml([getProjectTypeLabel(project.type), project.location].filter(Boolean).join(' · '))}</span>
                     ${details ? `<small>${escapeHtml(details)}</small>` : ''}
-                    ${project.unfinished ? '<span class="db-pm-todo">Finish setting up</span>' : ''}
+                    ${project.unfinished ? `<span class="db-pm-todo">${t('Finish setting up')}</span>` : ''}
                 </span>
             </button>
-            <button aria-label="Edit ${name}" class="db-pm-edit" onclick="openProjectModal('${safeId}','edit')" type="button">
+            <button aria-label="${t('Edit {name}', { name })}" class="db-pm-edit" onclick="openProjectModal('${safeId}','edit')" type="button">
                 <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>
             </button>
             </div>
@@ -486,7 +489,7 @@ function getProjectIcon(type) {
 }
 
 function getProjectTypeLabel(type) {
-    return PROJECT_TYPES[type]?.label || (type ? type.charAt(0).toUpperCase() + type.slice(1) : '');
+    return t(PROJECT_TYPES[type]?.label || '') || (type ? type.charAt(0).toUpperCase() + type.slice(1) : '');
 }
 
 document.querySelectorAll('.db-proj-type-btn[data-type]').forEach(btn => {
@@ -534,13 +537,13 @@ async function submitCreateProject() {
     });
 
     if (!name || !type) {
-        alert('Please enter a project name and select a type.');
+        alert(t('Please enter a project name and select a type.'));
         return;
     }
 
     const btn = document.getElementById('dbProjConfirmBtn');
     const originalText = btn.textContent;
-    btn.textContent = 'Creating...';
+    btn.textContent = t('Creating...');
     btn.disabled = true;
 
     try {
@@ -562,15 +565,15 @@ async function submitCreateProject() {
         });
 
         if (ok) {
-            alert('Project created successfully!');
+            alert(t('Project created successfully!'));
             closeProjectModal();
             fetchProjects(); // Refresh the list
         } else {
-            alert(data.message || data.error || 'Failed to create project.');
+            alert(data.message || data.error || t('Failed to create project.'));
         }
     } catch (err) {
         console.error('Project creation error:', err);
-        alert('An error occurred.');
+        alert(t('An error occurred.'));
     } finally {
         btn.textContent = originalText;
         btn.disabled = false;
@@ -588,11 +591,11 @@ window.addProjectExtraFieldRow = () => {
     row.innerHTML = `
         <label class="db-proj-switch db-proj-switch--labeled">
             <input type="checkbox" checked onchange="this.closest('.db-proj-dyn-row--extra').classList.toggle('db-proj-card--inactive',!this.checked)">
-            <span class="db-proj-switch-label">Active</span>
+            <span class="db-proj-switch-label">${t('Active')}</span>
             <span class="db-proj-switch-track"></span>
         </label>
-        <input type="text" class="db-proj-input db-proj-extra-key" placeholder="Field Name (e.g. Rider)">
-        <input type="text" class="db-proj-input db-proj-extra-val" placeholder="Value (e.g. Link)">
+        <input type="text" class="db-proj-input db-proj-extra-key" placeholder="${t('Field name (e.g. Rider)')}">
+        <input type="text" class="db-proj-input db-proj-extra-val" placeholder="${t('Value (e.g. Link)')}">
         <div class="db-proj-size-toggle" style="display:flex;">
             <button class="db-proj-size-btn active" onclick="this.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active'));this.classList.add('active')" type="button">S</button>
             <button class="db-proj-size-btn" onclick="this.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active'));this.classList.add('active')" type="button">M</button>
@@ -613,17 +616,17 @@ window.addProjectTeamRow = () => {
             <span class="db-proj-team-line-fee"></span>
         </button>
         <div class="db-proj-card-row">
-            <input type="text" class="db-proj-input db-proj-team-name" placeholder="Member Name">
+            <input type="text" class="db-proj-input db-proj-team-name" placeholder="${t('Name')}">
             <label class="db-proj-switch db-proj-switch--labeled">
                 <input type="checkbox" checked onchange="this.closest('.db-proj-team-card').classList.toggle('db-proj-card--inactive',!this.checked)">
-                <span class="db-proj-switch-label">Active</span>
+                <span class="db-proj-switch-label">${t('Active')}</span>
                 <span class="db-proj-switch-track"></span>
             </label>
         </div>
         <div class="db-proj-card-row">
-            <input type="text" class="db-proj-input db-proj-team-role" placeholder="Role">
-            <input type="number" class="db-proj-input db-proj-team-fee" placeholder="0" min="0" inputmode="decimal" aria-label="Fee per show">
-            <button class="db-proj-card-remove" onclick="this.closest('.db-proj-team-card').remove(); updateProjectTeamSummary();" type="button" aria-label="Remove member">×</button>
+            <input type="text" class="db-proj-input db-proj-team-role" placeholder="${t('Role')}">
+            <input type="number" class="db-proj-input db-proj-team-fee" placeholder="0" min="0" inputmode="decimal" aria-label="${t('Fee per show')}">
+            <button class="db-proj-card-remove" onclick="this.closest('.db-proj-team-card').remove(); updateProjectTeamSummary();" type="button" aria-label="${t('Remove member')}">×</button>
         </div>
     `;
     list.appendChild(row);
@@ -638,7 +641,7 @@ window.openProjectTeamRow = (open) => {
         row.querySelector('.db-proj-team-line strong').textContent = name || role;
         row.querySelector('.db-proj-team-line-who span').textContent = name ? role : '';
         row.querySelector('.db-proj-team-line-fee').textContent = fee
-            ? new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(fee) : '';
+            ? new Intl.NumberFormat(window.MoshlyLang.locale, { maximumFractionDigits: 2 }).format(fee) : '';
         // Someone without a name or role yet stays open
         row.classList.toggle('is-closed', row !== open && !!(name || role));
     });
@@ -649,7 +652,7 @@ window.updateProjectTeamSummary = () => {
     const summary = document.getElementById('dbProjTeamSummary');
     const readonly = !!summary?.closest('.is-readonly');
     if (summary) {
-        summary.textContent = rows.length ? `${rows.length} member${rows.length === 1 ? '' : 's'}${readonly ? '' : ' · tap one to edit'}` : 'Nobody yet';
+        summary.textContent = rows.length ? t(rows.length === 1 ? '1 member' : '{n} members', { n: rows.length }) + (readonly ? '' : ` · ${t('tap one to edit')}`) : t('Nobody yet');
     }
 };
 
@@ -724,8 +727,8 @@ window.closeSignOutConfirmation = function() {
             const title = document.getElementById('signOutTitle');
             const message = document.getElementById('signOutMessage');
             const footer = overlay.querySelector('.db-modal-footer');
-            if (title) title.innerText = 'Sign Out';
-            if (message) message.innerText = 'Are you sure you want to sign out?';
+            if (title) title.innerText = t('Sign Out');
+            if (message) message.innerText = t('Are you sure you want to sign out?');
             if (footer) footer.style.display = 'flex';
         }, 300);
     }
@@ -736,8 +739,8 @@ window.confirmSignOut = function() {
     const message = document.getElementById('signOutMessage');
     const footer = document.querySelector('#dbSignOutOverlay .db-modal-footer');
 
-    if (title) title.innerText = 'Logging out...';
-    if (message) message.innerText = 'You will be logged out immediately. See you soon!';
+    if (title) title.innerText = t('Logging out...');
+    if (message) message.innerText = t('You will be logged out immediately. See you soon!');
     if (footer) footer.style.display = 'none';
 
     // Delay to let user read the message
@@ -818,7 +821,7 @@ function setDashboardSkin(skin) {
 }
 
 function updateDashboardSkinUI(skin) {
-    document.querySelectorAll('.db-skin-opt').forEach(btn => {
+    document.querySelectorAll('.db-skin-opt[data-skin]').forEach(btn => {
         const active = btn.dataset.skin === skin;
         btn.classList.toggle('active', active);
         btn.setAttribute('aria-checked', active ? 'true' : 'false');
@@ -826,19 +829,29 @@ function updateDashboardSkinUI(skin) {
 }
 
 function initDashboardSkin() {
-    document.querySelectorAll('.db-skin-opt').forEach(btn => {
+    document.querySelectorAll('.db-skin-opt[data-skin]').forEach(btn => {
         btn.addEventListener('click', () => setDashboardSkin(btn.dataset.skin));
     });
     updateDashboardSkinUI(getDashboardSkin());
+}
+
+function initLanguageSwitch() {
+    document.querySelectorAll('.db-skin-opt[data-lang]').forEach(btn => {
+        const active = btn.dataset.lang === MoshlyLang.lang;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        btn.addEventListener('click', () => MoshlyLang.pick(btn.dataset.lang));
+    });
 }
 
 window.setDashboardSkin = setDashboardSkin;
 
 // Skin switching is purely client-side, so wire it up independently of the /me fetch.
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initDashboardSkin);
+    document.addEventListener('DOMContentLoaded', () => { initDashboardSkin(); initLanguageSwitch(); });
 } else {
     initDashboardSkin();
+    initLanguageSwitch();
 }
 
 function initUXSettings() {
@@ -888,7 +901,7 @@ function updateDashboardThemeUI(isLight) {
 
     sunIcons.forEach(el => el.classList.toggle('db-hidden', !isLight));
     moonIcons.forEach(el => el.classList.toggle('db-hidden', isLight));
-    labels.forEach(el => el.textContent = isLight ? 'Dark Mode' : 'Light Mode');
+    labels.forEach(el => el.textContent = t(isLight ? 'Dark Mode' : 'Light Mode'));
 }
 
 function updateProfileUI(user) {
@@ -903,7 +916,7 @@ function updateProfileUI(user) {
     drawGreeting(firstName);
 
     planEls.forEach(el => {
-        el.textContent = (user.subscription?.plan || 'Free').toUpperCase() + ' PLAN';
+        el.textContent = t('{plan} plan', { plan: user.subscription?.plan || 'Free' }).toUpperCase();
         el.className = `db-user-plan db-plan-${user.subscription?.plan || 'free'}`;
     });
 
@@ -972,7 +985,7 @@ function updateProfileUI(user) {
 function quotasLeft(sub) {
     const quota = (used, limit) => {
         const left = Math.max(0, limit - used);
-        return { left, limit, text: limit ? `${formatNumber(left)} of ${formatNumber(limit)} left` : 'Not in your plan' };
+        return { left, limit, text: limit ? t('{left} of {limit} left', { left: formatNumber(left), limit: formatNumber(limit) }) : t('Not in your plan') };
     };
     return {
         pdf: quota(sub.pdfExportsUsed || 0, sub.pdfExportsLimit ?? 0),
@@ -1003,7 +1016,7 @@ function updateQuotasUI(sub) {
 // Quotas start again at the beginning of each calendar month, UTC (_subscription.js).
 function quotaResetDate(month = 'long') {
     const now = new Date();
-    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toLocaleDateString('en-GB', { day: 'numeric', month, timeZone: 'UTC' });
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toLocaleDateString(window.MoshlyLang.locale, { day: 'numeric', month, timeZone: 'UTC' });
 }
 
 function updateSubscriptionUI(sub) {
@@ -1012,7 +1025,7 @@ function updateSubscriptionUI(sub) {
     const planPriceEl = document.getElementById('db-billing-price');
     
     if (planNameEl) {
-        planNameEl.textContent = (sub?.plan || 'Free').charAt(0).toUpperCase() + (sub?.plan || 'Free').slice(1) + ' Plan';
+        planNameEl.textContent = t('{plan} plan', { plan: (sub?.plan || 'Free').charAt(0).toUpperCase() + (sub?.plan || 'Free').slice(1) });
     }
 
     if (planPriceEl) {
@@ -1022,8 +1035,8 @@ function updateSubscriptionUI(sub) {
 
     // There are no payments yet: a plan with an end date was given for some months.
     if (planRenewEl) {
-        const until = sub?.expiresAt && new Date(sub.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-        planRenewEl.textContent = `${until ? `Yours until ${until}. ` : ''}Credits and PDF exports start again on ${quotaResetDate()}.`;
+        const until = sub?.expiresAt && new Date(sub.expiresAt).toLocaleDateString(window.MoshlyLang.locale, { day: 'numeric', month: 'long', year: 'numeric' });
+        planRenewEl.textContent = (until ? `${t('Yours until {date}.', { date: until })} ` : '') + t('Credits and PDF exports start again on {date}.', { date: quotaResetDate() });
     }
 }
 
@@ -1085,7 +1098,7 @@ function setProjectImage(image, changed = false) {
     if (!preview) return;
     preview.style.backgroundImage = image ? `url("${image}")` : '';
     preview.classList.toggle('has-image', !!image);
-    document.getElementById('dbProjImagePick').textContent = image ? 'Change' : 'Add image';
+    document.getElementById('dbProjImagePick').textContent = image ? t('Change') : t('Add image');
     document.getElementById('dbProjImageRemove').hidden = !image;
 }
 window.setProjectImage = setProjectImage;
@@ -1103,12 +1116,12 @@ function setProjectColor(color, readonly = false) {
         const button = document.createElement('button');
         button.type = 'button';
         button.style.background = value;
-        button.setAttribute('aria-label', name);
+        button.setAttribute('aria-label', t(name));
         button.setAttribute('aria-pressed', String(value === color));
         button.disabled = readonly;
         button.addEventListener('click', () => {
             setProjectColor(value === _projectColor ? '' : value);
-            [...box.children].find(b => b.getAttribute('aria-label') === name)?.focus();
+            [...box.children].find(b => b.getAttribute('aria-label') === t(name))?.focus();
         });
         return button;
     }));
@@ -1123,7 +1136,7 @@ async function handleProjectImageChange(input) {
         setProjectImage(await shrinkProjectImage(file), true);
     } catch (err) {
         console.error('Project image read error:', err);
-        alert('We could not read that picture. Try a JPEG or PNG.');
+        alert(t('We could not read that picture. Try a JPEG or PNG.'));
     }
 }
 window.handleProjectImageChange = handleProjectImageChange;
@@ -1138,7 +1151,7 @@ async function handlePhotoFileChange(input) {
         photo = await shrinkPhoto(file);
     } catch (err) {
         console.error('Photo read error:', err);
-        alert('We could not read that picture. Try a JPEG or PNG.');
+        alert(t('We could not read that picture. Try a JPEG or PNG.'));
         return;
     }
 
@@ -1156,13 +1169,13 @@ async function handlePhotoFileChange(input) {
                 el.style.backgroundSize = 'cover';
                 el.textContent = '';
             });
-            alert('Photo updated successfully!');
+            alert(t('Photo updated successfully!'));
         } else {
-            alert(data?.message || 'Failed to upload photo.');
+            alert(data?.message || t('Failed to upload photo.'));
         }
     } catch (err) {
         console.error('Photo upload error:', err);
-        alert('An error occurred during upload.');
+        alert(t('An error occurred during upload.'));
     }
 }
 
@@ -1198,16 +1211,16 @@ function updateAppConnectorUI(user) {
         infoEl.innerHTML = `
             <div class="db-connector-info-card">
                 <div class="db-connector-info-header">
-                    <span class="db-connector-info-plan-tag">${plan.toUpperCase()} PLAN</span>
-                    <span class="db-connector-info-usage">${usedSlots} / ${totalSlots} tools used</span>
+                    <span class="db-connector-info-plan-tag">${t('{plan} plan', { plan }).toUpperCase()}</span>
+                    <span class="db-connector-info-usage">${t('{used} of {total} tools', { used: usedSlots, total: totalSlots })}</span>
                 </div>
                 <div class="db-connector-info-bar">
                     <div class="db-connector-info-fill" style="width: ${totalSlots > 0 ? Math.min(100, (usedSlots / totalSlots) * 100) : 0}%"></div>
                 </div>
                 <div class="db-connector-info-footer">
                     ${remainingSlots > 0 
-                        ? `<span class="db-connector-info-status">You can add <strong>${remainingSlots}</strong> more tool${remainingSlots === 1 ? '' : 's'}.</span>`
-                        : `<span class="db-connector-info-status">${totalSlots ? 'Your plan is full. ' : ''}<a href="/pricing">${totalSlots ? 'Upgrade it' : 'Upgrade your plan'}</a> to add more tools.</span>`
+                        ? `<span class="db-connector-info-status">${t(remainingSlots === 1 ? 'You can add <strong>1</strong> more tool.' : 'You can add <strong>{n}</strong> more tools.', { n: remainingSlots })}</span>`
+                        : `<span class="db-connector-info-status">${t(totalSlots ? 'Your plan is full. <a href="/pricing">Upgrade it</a> to add more tools.' : '<a href="/pricing">Upgrade your plan</a> to add more tools.')}</span>`
                     }
                 </div>
             </div>
@@ -1232,25 +1245,25 @@ function updateAppConnectorUI(user) {
         const lock = locks.find(l => l.app === app.slug);
         const off = !isConnected && (!canConnect || !!lock);
         const isPeeking = user.peek_app === app.slug;
-        const note = lock ? `Locked until ${formatCycleDate(lock.until)}` : isPeeking ? `In Peek${peekEndsAt ? `, ${formatTimeLeft(peekEndsAt)} left` : ' now'}`
-            : overPlan.includes(app.slug) ? 'Over your plan: upgrade it to open this tool' : '';
+        const note = lock ? t('Locked until {date}', { date: formatCycleDate(lock.until) }) : isPeeking ? (peekEndsAt ? t('In Peek, {time} left', { time: formatTimeLeft(peekEndsAt) }) : t('In Peek now'))
+            : overPlan.includes(app.slug) ? t('Over your plan: upgrade it to open this tool') : '';
         const peekBtn = canPeek(user, app.slug)
-            ? `<button type="button" class="db-app-peek-btn" onclick="requestPeek('${app.slug}')" aria-label="Try ${name} for 24 hours">Try 24h</button>`
+            ? `<button type="button" class="db-app-peek-btn" onclick="requestPeek('${app.slug}')" aria-label="${t('Try {tool} for 24 hours', { tool: name })}">${t('Try 24h')}</button>`
             : isPeeking
-            ? `<button type="button" class="db-app-peek-btn" onclick="requestPeekEnd()" aria-label="Stop trying ${name}">Stop</button>` : '';
+            ? `<button type="button" class="db-app-peek-btn" onclick="requestPeekEnd()" aria-label="${t('Stop trying {tool}', { tool: name })}">${t('Stop')}</button>` : '';
         const status = app.status && app.status !== 'live'
-            ? `<span class="db-app-connector-status">${escapeHtml(app.status)}</span>` : '';
+            ? `<span class="db-app-connector-status">${escapeHtml(t(app.status))}</span>` : '';
         return `
             <div class="db-app-connector-row ${isConnected ? 'db-app-connector-row--connected' : ''}">
                 <div class="db-app-connector-icon">${appIconImgs(app)}</div>
                 <div class="db-app-connector-main">
                     <strong>${name}${status}</strong>
-                    <span class="db-app-connector-desc">${escapeHtml(app.description)}</span>
-                    <span class="db-app-connector-categories">${note || app.categories.map(escapeHtml).join(' · ')}</span>
+                    <span class="db-app-connector-desc">${escapeHtml(t(app.description))}</span>
+                    <span class="db-app-connector-categories">${note || app.categories.map(c => escapeHtml(t(c))).join(' · ')}</span>
                 </div>
                 ${peekBtn}
                 <button type="button" role="switch" class="db-app-switch${off ? ' db-app-switch--blocked' : ''}"
-                    aria-checked="${isConnected}" aria-label="${isConnected ? 'Disconnect' : 'Connect'} ${name}${off ? ' (see why you can\'t)' : ''}"
+                    aria-checked="${isConnected}" aria-label="${t(off ? 'Connect {tool} (see why you can’t)' : isConnected ? 'Disconnect {tool}' : 'Connect {tool}', { tool: name })}"
                     ${off ? `onclick="explainBlockedTool('${app.slug}')"` : `onclick="requestAppToggle('${app.slug}', ${!isConnected})"`}></button>
             </div>
         `;
@@ -1266,7 +1279,7 @@ function updateAppConnectorUI(user) {
     }).join('');
 
     if (moshlyApps.length === 0) {
-        moshlyList.innerHTML = '<div class="db-connector-empty">No tools match the selected filters.</div>';
+        moshlyList.innerHTML = `<div class="db-connector-empty">${t('No tools match the selected filters.')}</div>`;
     }
 
     // 2. Free Moshly Apps
@@ -1279,7 +1292,7 @@ function updateAppConnectorUI(user) {
     }).join('');
 
     if (freeApps.length === 0) {
-        freeList.innerHTML = '<div class="db-connector-empty">No free tools match the selected filters.</div>';
+        freeList.innerHTML = `<div class="db-connector-empty">${t('No free tools match the selected filters.')}</div>`;
     }
 }
 
@@ -1305,7 +1318,7 @@ async function toggleAppConnection(appSlug, connected) {
         method: 'PATCH',
         body: JSON.stringify({ appChange: { app: slug, connected } })
     });
-    if (!ok) _showLaunchError(data?.message || 'Could not save your tools. Please try again.');
+    if (!ok) _showLaunchError(data?.message || t('Could not save your tools. Please try again.'));
     await refreshAppAccess();
 }
 
@@ -1313,16 +1326,16 @@ function requestDisconnectAll() {
     const user = window._currentUser;
     if (!user) return;
     const slugs = window.MoshlyApps.activeSlugs(user);
-    if (!slugs.length) return _showLaunchError('You have no connected tools.');
+    if (!slugs.length) return _showLaunchError(t('You have no connected tools.'));
     // Free tools can come back at any time; only tools in the plan get locked.
     const { overPlan } = window.MoshlyApps.layout(user);
     const locksTools = slugs.some(s => window.MoshlyApps.findApp(s)?.type !== 'Free' && !overPlan.includes(s));
     openAppActionModal({
-        title: 'Disconnect all tools?',
-        text: `Your data is kept. You can connect free tools again at any time, but tools in your plan stay locked until ${cycleEndText()}.`,
-        confirmLabel: 'Disconnect all',
+        title: t('Disconnect all tools?'),
+        text: t('Your data is kept. You can connect free tools again at any time, but tools in your plan stay locked until {date}.', { date: cycleEndText() }),
+        confirmLabel: t('Disconnect all'),
         danger: true,
-        typeToConfirm: locksTools ? 'REMOVE' : null,
+        typeToConfirm: locksTools ? t('REMOVE') : null,
         onConfirm: () => disconnectAllTools(slugs),
     });
 }
@@ -1335,7 +1348,7 @@ async function disconnectAllTools(slugs) {
             body: JSON.stringify({ appChange: { app, connected: false } })
         });
         if (!ok) {
-            _showLaunchError(data?.message || 'Could not disconnect every tool. Please try again.');
+            _showLaunchError(data?.message || t('Could not disconnect every tool. Please try again.'));
             break;
         }
     }
@@ -1365,7 +1378,7 @@ async function handleDangerAction(action) {
     }
 
     const messages = {
-        erase: "This will clear your local browser cache and sign you out. Continue?",
+        erase: t('This will clear your local browser cache and sign you out. Continue?'),
     };
 
     if (!confirm(messages[action])) return;
@@ -1384,32 +1397,32 @@ async function handleDangerAction(action) {
                     document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
                 });
 
-                alert("Local cache erased. Redirecting to login...");
+                alert(t('Local cache erased. Redirecting to login...'));
                 window.location.href = '/login';
                 break;
 
         }
     } catch (err) {
         console.error(`Deadly Zone Error (${action}):`, err);
-        alert('An error occurred while performing this action.');
+        alert(t('An error occurred while performing this action.'));
     }
 }
 
 // Deletes the account and everything in it, in Moshly and in every tool (see _account-deletion.js).
 function requestAccountDeletion() {
     openAppActionModal({
-        title: 'Delete your account?',
-        text: 'Your account, your projects and everything you made in every tool are deleted now, and roadbooks you published go offline. This can\'t be undone.',
-        confirmLabel: 'Delete my account',
+        title: t('Delete your account?'),
+        text: t('Your account, your projects and everything you made in every tool are deleted now, and roadbooks you published go offline. This can’t be undone.'),
+        confirmLabel: t('Delete my account'),
         danger: true,
-        typeToConfirm: 'DELETE',
+        typeToConfirm: t('DELETE'),
         onConfirm: deleteAccount,
     });
 }
 
 async function deleteAccount() {
     const { ok, data } = await window.MoshlyAuth.authFetch('/me', { method: 'DELETE', body: JSON.stringify({ timing: 'now' }) });
-    if (!ok) return _showLaunchError(data?.message || 'Your account was not deleted. Please try again.');
+    if (!ok) return _showLaunchError(data?.message || t('Your account was not deleted. Please try again.'));
     indexedDB.deleteDatabase('moshly-keep'); // what each tool stored on this device (moshly-keep.js)
     await window.MoshlyAuth.logout();
 }
@@ -1451,13 +1464,13 @@ async function submitEditProject(projectId) {
     });
 
     if (!name || !type) {
-        alert('Please enter a project name and select a type.');
+        alert(t('Please enter a project name and select a type.'));
         return;
     }
 
     const btn = document.getElementById('dbProjConfirmBtn');
     const originalText = btn?.textContent;
-    if (btn) { btn.textContent = 'Saving…'; btn.disabled = true; }
+    if (btn) { btn.textContent = t('Saving…'); btn.disabled = true; }
 
     try {
         const { ok, data } = await window.MoshlyAuth.authFetch(`/projects/${encodeURIComponent(projectId)}`, {
@@ -1469,11 +1482,11 @@ async function submitEditProject(projectId) {
             closeProjectModal();
             fetchProjects();
         } else {
-            alert(data?.message || data?.error || 'Failed to update project.');
+            alert(data?.message || data?.error || t('Failed to update project.'));
         }
     } catch (err) {
         console.error('Edit project error:', err);
-        alert('An error occurred. Please try again.');
+        alert(t('An error occurred. Please try again.'));
     } finally {
         if (btn) { btn.textContent = originalText; btn.disabled = false; }
     }
@@ -1485,18 +1498,17 @@ async function deleteProject(projectId) {
     if (!project) return;
     const { ok, data } = await window.MoshlyAuth.authFetch('/shows');
     const shows = ok ? data.shows.filter(s => s.projectId === projectId) : [];
-    const one = shows.length === 1;
-    const count = `${shows.length} show${one ? '' : 's'}`;
-    const kept = !ok ? 'If it has shows, they stay in Moshly without a project.'
-        : shows.length ? `Its ${count} ${one ? 'stays' : 'stay'} in Moshly without a project, unless you tick the box.`
-        : 'It has no shows.';
+    const one = shows.length === 1, n = shows.length;
+    const kept = !ok ? t('If it has shows, they stay in Moshly without a project.')
+        : shows.length ? t(one ? 'Its 1 show stays in Moshly without a project, unless you tick the box.' : 'Its {n} shows stay in Moshly without a project, unless you tick the box.', { n })
+        : t('It has no shows.');
     openAppActionModal({
-        title: `Delete ${project.name}?`,
-        text: `Its details, team and notes are deleted from Moshly. ${kept} This can't be undone.`,
-        option: shows.length ? `Delete its ${count} too, with what your tools hold on ${one ? 'it' : 'them'}. Sales and stock stay in MerchPad.` : null,
-        confirmLabel: 'Delete project',
+        title: t('Delete {name}?', { name: project.name }),
+        text: `${t('Its details, team and notes are deleted from Moshly.')} ${kept} ${t('This can’t be undone.')}`,
+        option: shows.length ? t(one ? 'Delete its 1 show too, with what your tools hold on it. Sales and stock stay in MerchPad.' : 'Delete its {n} shows too, with what your tools hold on them. Sales and stock stay in MerchPad.', { n }) : null,
+        confirmLabel: t('Delete project'),
         danger: true,
-        typeToConfirm: 'DELETE',
+        typeToConfirm: t('DELETE'),
         onConfirm: withShows => removeProject(projectId, withShows ? shows.map(s => s.id) : []),
     });
 }
@@ -1505,10 +1517,10 @@ async function removeProject(projectId, showIds) {
     if (showIds.length) {
         const shows = await window.MoshlyAuth.authFetch('/shows', { method: 'DELETE', body: JSON.stringify({ ids: showIds, confirm: 'delete' }) });
         // 404: they were already deleted somewhere else
-        if (!shows.ok && shows.status !== 404) return _showLaunchError(shows.data?.message || 'Nothing was deleted. Please try again.');
+        if (!shows.ok && shows.status !== 404) return _showLaunchError(shows.data?.message || t('Nothing was deleted. Please try again.'));
     }
     const { ok, data } = await window.MoshlyAuth.authFetch(`/projects/${encodeURIComponent(projectId)}`, { method: 'DELETE' });
-    if (!ok) _showLaunchError(data?.message || 'The project was not deleted. Please try again.');
+    if (!ok) _showLaunchError(data?.message || t('The project was not deleted. Please try again.'));
     fetchProjects();
 }
 

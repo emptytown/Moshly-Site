@@ -108,11 +108,11 @@ The rules live in `functions/api/_slots.js` and are enforced by the server; the 
 
 ## Is everything up?
 
-`workers/check-tools` is a Cloudflare cron Worker (every 30 minutes, deployed by hand, see its README). It emails the owner when a tool stops answering and when everything is back, through `POST /api/internal/alert` (own secret, KV `alertsecret:*`). While moshly.io itself is down no email leaves, unless the Worker has its own `RESEND_API_KEY`. `GET /api/health` checks D1 and KV. Add a new tool to `CHECKS` in its `src/index.js`. It sees a tool that is down, not single errors inside a tool. The Admin page checks the same `CHECKS` when it is opened (`GET /api/admin/tools`) and shows the last alert (KV `tools:last-alert`).
+`workers/check-tools` is a Cloudflare cron Worker (every 30 minutes, deployed by hand, see its README). It emails the owner when a tool stops answering and when everything is back, through `POST /api/internal/alert` (own secret, KV `alertsecret:*`). While moshly.io itself is down no email leaves, unless the Worker has its own `RESEND_API_KEY`. `GET /api/health` checks D1 and KV. Add a new tool to `CHECKS` in its `src/index.js`. It sees a tool that is down, not single errors inside a tool. The Admin page checks the same `CHECKS` when it is opened (`GET /api/admin/tools`) and shows the last alert (KV `tools:last-alert`). Errors there and in the alert email carry a text to paste into an AI (`functions/api/_ai-instructions.js`): a new tool also needs its repository and hosting in `TOOL_INFO`.
 
 ## Homepage News
 
-The `#news` section of `index.html` ("Latest stops") holds auto-numbered news cards, newest first; only the first 3 are shown. `news.html` (`/news`) is the full archive with the same cards. Add each new item at the top of **both** lists and never hard-code numbers. Items with more to say get an article at `news/<slug>.html`, copied from `docs/templates/news-article.html`. See "Homepage News" in `docs/STANDARDS.md`.
+The `#news` section of `index.html` ("Latest stops") holds auto-numbered news cards, newest first, the newest with the highest number (the oldest is Stop 01); only the first 3 are shown. `news.html` (`/news`) is the full archive with the same cards. Add each new item at the top of **both** lists, never delete old ones (the numbers count the list) and never hard-code numbers. Items with more to say get an article at `news/<slug>.html`, copied from `docs/templates/news-article.html`. See "Homepage News" in `docs/STANDARDS.md`.
 
 ## Public site styling
 
@@ -121,6 +121,8 @@ The `#news` section of `index.html` ("Latest stops") holds auto-numbered news ca
 ## Language
 
 The public site is written in **British English** (`lang="en-GB"`): colour, organise, cancelled; dates as `31 January 2026`; prices in euros. See "Language" in `docs/STANDARDS.md`.
+
+**Moshly's own pages** (launcher, `/app`, Account, Shows, Patch, login and sign-up) are also in Portuguese, for whoever chose it (cookie `moshly_lang`, shared with the tools; `?lang=pt` in an address chooses it). Write every text in English in the page and its Portuguese in `moshly-lang-pt.js`, under the same English: static HTML is translated by `MoshlyLang.page()`, what a script writes goes through `t('…', { values })`, and server messages stay in English and are translated in `authFetch`. `node --test tests/lang.test.mjs` fails when a text has no Portuguese. Emails to users pick the language with `langOf(request)`. The picker is in the launcher (EN / PT) and in the Account (`MoshlyLang.pick()`), for Moshly and every tool; tools have none of their own. Dates use `MoshlyLang.locale`. The rest of the site is English only for now.
 
 In text people read, **Moshly is the app; Quote, Run, Rank and the rest are tools**. Never say "slot" or "paid slot" to them: say "your plan" ("Add Run to your plan?"). Code, URLs (`/apps`) and the terms and privacy text keep "app".
 

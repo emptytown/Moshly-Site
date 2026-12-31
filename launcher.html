@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="en-GB">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Moshly" />
   <title>Moshly</title>
+  <script src="/moshly-lang.js"></script>
   <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
   <link rel="icon" type="image/svg+xml" href="/assets/moshly-mark.svg" />
   <link rel="manifest" href="/manifest.json" />
@@ -327,6 +328,10 @@
         <button type="button" data-theme="light" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Day</button>
         <button type="button" data-theme="dark" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>Night</button>
       </div>
+      <div class="look-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+        <button type="button" data-lang="pt" lang="pt" aria-label="Português" aria-pressed="false">PT</button>
+      </div>
     </div>
 
     <section class="welcome">
@@ -382,6 +387,7 @@
   <!-- Blurred band under the iPhone status bar: icons scroll under it instead of mixing with the clock -->
   <div class="m-statusbar" aria-hidden="true"></div>
 
+  <script>MoshlyLang.page()</script>
   <script src="/auth-client.js"></script>
   <script src="/moshly-ui.js"></script>
   <script src="/moshly-apps.js"></script>
@@ -421,7 +427,7 @@
       } catch (err) {
         console.error('[Launcher] SSO launch failed:', err);
         const toast = document.createElement('div');
-        toast.textContent = err.userMessage || 'Could not connect — try again';
+        toast.textContent = err.userMessage || t('Could not connect — try again');
         toast.style.cssText = 'position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1a1a2e;border:1px solid rgba(255,100,50,.5);color:#ff8a65;padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:999;pointer-events:none';
         document.body.appendChild(toast);
         setTimeout(() => toast.remove(), 3000);
@@ -434,7 +440,7 @@
     let launcherUser = null;
     (function initLookSwitches() {
       const root = document.documentElement;
-      const buttons = document.querySelectorAll('.look-switch button');
+      const buttons = document.querySelectorAll('.look-switch button:not([data-lang])');
       const paint = () => buttons.forEach((b) => {
         const on = b.dataset.skin
           ? root.classList.contains('skin-' + b.dataset.skin)
@@ -451,6 +457,10 @@
         window.MoshlyPrefs.save(launcherUser, choice);
       }));
       paint();
+      document.querySelectorAll('.look-switch [data-lang]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.lang === window.MoshlyLang.lang));
+        b.addEventListener('click', () => window.MoshlyLang.pick(b.dataset.lang));
+      });
     })();
 
     // Sync bar: follows the real steps (session, account, icons), then shows the launcher whole.
@@ -458,7 +468,7 @@
     const launcherSync = (() => {
       const root = document.documentElement;
       const slow = setTimeout(() => {
-        document.getElementById('syncText').textContent = 'Still syncing. Check your connection.';
+        document.getElementById('syncText').textContent = t('Still syncing. Check your connection.');
       }, SLOW_MS);
       function step(pct) {
         document.getElementById('syncFill').style.width = pct + '%';
@@ -543,8 +553,8 @@
         const isSoon = app.status === 'soon';
         const isExternal = app.url.startsWith('https://');
         const badgeHTML = badge
-          ? `<span class="app-badge${badge === 'Peek' ? ' app-badge--peek' : ''}">${badge}</span>`
-          : isSoon ? `<span class="app-badge">Soon</span>` : '';
+          ? `<span class="app-badge${badge === 'Peek' ? ' app-badge--peek' : ''}">${t(badge)}</span>`
+          : isSoon ? `<span class="app-badge">${t('Soon')}</span>` : '';
 
         const iconInner = `
           <div class="app-icon-shape" style="background:none">
@@ -555,10 +565,10 @@
           <span class="app-icon-label">${app.name}</span>`;
 
         if (isSoon) {
-          return `<div class="app-icon-item app-icon-item--soon" title="Coming soon">${iconInner}</div>`;
+          return `<div class="app-icon-item app-icon-item--soon" title="${t('Coming soon')}">${iconInner}</div>`;
         }
         if (badge === 'Upgrade') {
-          return `<a class="app-icon-item app-icon-item--soon" href="/pricing" title="Your plan has no room for this tool">${iconInner}</a>`;
+          return `<a class="app-icon-item app-icon-item--soon" href="/pricing" title="${t('Your plan has no room for this tool')}">${iconInner}</a>`;
         }
         // Browshly: apps that run inside the Moshly frame stay on moshly.io.
         const shellUrl = window.MoshlyApps.shellUrlFor?.(app.url);
@@ -598,17 +608,16 @@
         let appsHtml = layout.mainApps
           .map((a) => buildIconHTML(a, layout.overPlan.includes(a.slug) ? 'Upgrade' : null))
           .join('');
-        for (let i = 0; i < layout.emptyMain; i++) appsHtml += buildEmptySlotHTML('Add a tool');
+        for (let i = 0; i < layout.emptyMain; i++) appsHtml += buildEmptySlotHTML(t('Add a tool'));
         appsGrid.innerHTML = appsHtml;
         // Free plan: no paid tools and no room for one. Say what to do instead of showing nothing.
         document.getElementById('dbAppsEmpty').hidden = !!appsHtml || !!layout.peekApp;
-        document.getElementById('dbAppsEmptyText').textContent = (layout.freeApps.length ? 'Your free tools are below.' : 'Start with the free tools below.')
-          + ' You can try any other tool free for 24 hours.';
+        document.getElementById('dbAppsEmptyText').textContent = t(layout.freeApps.length ? 'Your free tools are below. You can try any other tool free for 24 hours.' : 'Start with the free tools below. You can try any other tool free for 24 hours.');
 
         // 2. Free apps — always visible, like the dashboard
         if (freeGrid && freeSection) {
           let freeHtml = layout.freeApps.map((a) => buildIconHTML(a, null)).join('');
-          for (let i = 0; i < layout.emptyFree; i++) freeHtml += buildEmptySlotHTML('Add a tool');
+          for (let i = 0; i < layout.emptyFree; i++) freeHtml += buildEmptySlotHTML(t('Add a tool'));
           freeGrid.innerHTML = freeHtml;
           freeSection.hidden = false;
         }
@@ -617,8 +626,8 @@
         if (peekGrid && peekSection) {
           peekGrid.innerHTML = layout.peekApp
             ? buildIconHTML(layout.peekApp, 'Peek')
-            : buildEmptySlotHTML('Try a tool');
-          document.getElementById('dbPeekLabel').textContent = layout.peekApp ? 'Trying for 24 hours' : 'Try any tool free for 24 hours';
+            : buildEmptySlotHTML(t('Try a tool'));
+          document.getElementById('dbPeekLabel').textContent = layout.peekApp ? t('Trying for 24 hours') : t('Try any tool free for 24 hours');
           peekSection.hidden = false;
         }
       }
@@ -637,6 +646,8 @@
             launcherUser = user;
             // Same skin / theme / empty-slot count as chosen in the full dashboard.
             try { window.MoshlyPrefs.syncFromServer(user); } catch (err) { console.warn('[Launcher] prefs sync failed:', err); }
+            // Another language was chosen on another device: draw the page again in it.
+            if (window.MoshlyLang.stale()) { location.reload(); return; }
           }
         } catch (err) {
           console.warn('[Launcher] /me fetch failed, using cache:', err);
@@ -666,7 +677,7 @@
             grid.innerHTML = '';
             const msg = document.createElement('p');
             msg.className = 'launcher-error';
-            msg.textContent = `Could not show your tools (${err && err.message ? err.message : err}). Open your Account or try again.`;
+            msg.textContent = t('Could not show your tools ({error}). Open your Account or try again.', { error: err && err.message ? err.message : err });
             grid.appendChild(msg);
           }
         }
@@ -683,7 +694,7 @@
           } catch (_) {}
         }
         document.querySelectorAll('[data-first-name]').forEach((el) => {
-          el.textContent = firstName || 'Hey';
+          el.textContent = firstName || t('Hey');
         });
       })();
 
@@ -691,7 +702,7 @@
       (function syncClock() {
         const el = document.getElementById('launcher-live-datetime');
         if (!el) return;
-        const locale = navigator.language || 'pt-PT';
+        const locale = window.MoshlyLang.lang === 'pt' ? 'pt-PT' : navigator.language || 'en-GB';
 
         function paint() {
           const now = new Date();

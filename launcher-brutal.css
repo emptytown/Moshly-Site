@@ -150,10 +150,10 @@ html.skin-legacy.theme-light .app-empty-plus { color: #7B7F93; }
 html.skin-legacy.theme-light .app-icon-label { color: #14151A; text-shadow: none; }
 
 /* ════════════════════════════════════════════════════════════════
-   LOOK SWITCHES — Neo Brut / Legacy and Day / Night, under the topbar.
+   LOOK SWITCHES — Neo Brut / Legacy, Day / Night and EN / PT, under the topbar.
    Same segmented control as the dashboard's skin setting.
    ════════════════════════════════════════════════════════════════ */
-.look-bar { display: flex; justify-content: space-between; gap: 8px; padding-top: 14px; }
+.look-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-top: 14px; }
 .look-switch {
   display: inline-flex; gap: 2px; padding: 3px;
   border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: rgba(255,255,255,.05);
@@ -179,4 +179,12 @@ html.skin-brutal .look-switch button[aria-pressed="true"] { background: var(--nb
 html.skin-brutal .look-switch button:focus-visible { outline-color: var(--nb-lime); }
 html.skin-brutal.theme-light .look-switch button[aria-pressed="true"] { background: var(--nb-on); color: #D8FF54; }
 html.skin-brutal.theme-light .look-switch button:focus-visible { outline-color: var(--nb-violet); }
-@media (max-width: 359px) { .look-switch button { padding: 0 9px; } .look-switch svg { display: none; } }
+/* On phones the sun and the moon stand for Day and Night, so the three switches fit in one line. */
+@media (max-width: 480px) {
+  .look-switch button { padding: 0 9px; }
+  .look-switch [data-theme] { font-size: 0; gap: 0; min-width: 38px; }
+}
+@media (max-width: 374px) {
+  .look-switch button { padding: 0 7px; }
+  .look-switch [data-theme] { min-width: 34px; }
+}
