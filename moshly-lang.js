@@ -70,6 +70,16 @@
         }
     }
 
+    /** The language buttons. The page opens again in the new one; syncFromServer then saves the choice in the account. */
+    function pick(next) {
+        if (!LANGS.includes(next) || next === lang) return;
+        choose(next);
+        const url = new URL(global.location.href);
+        url.searchParams.delete('lang');
+        global.history.replaceState(global.history.state, '', url);
+        global.location.reload();
+    }
+
     /** Another language was chosen (in a tool, or on another device) since this page opened. */
     const stale = () => chosen() !== lang;
 
@@ -79,5 +89,5 @@
     global.addEventListener('pageshow', (event) => { if (event.persisted && stale()) global.location.reload(); });
 
     global.t = t;
-    global.MoshlyLang = Object.freeze({ lang, locale: lang === 'pt' ? 'pt-PT' : 'en-GB', t, server, page, stale });
+    global.MoshlyLang = Object.freeze({ lang, locale: lang === 'pt' ? 'pt-PT' : 'en-GB', t, server, page, pick, stale });
 })(window);
