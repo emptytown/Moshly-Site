@@ -284,6 +284,19 @@
         renderMenu();
       }
 
+      /**
+       * The look saved in the account, like the launcher does: this page may be the first one opened in a browser
+       * that has an older choice (or none). Tools read the look when they start, so an open one starts again.
+       */
+      function followAccountLook(user, asked) {
+        const before = shownLook;
+        try { window.MoshlyPrefs.syncFromServer(user); } catch (err) { console.warn('[Browshly] prefs sync failed:', err); }
+        syncLook();
+        if (!current || shownLook === before) return;
+        toOpen = asked; // what the link asked to open, again
+        load(current);
+      }
+
       function setStatus(msg, withHomeLink) {
         statusEl.hidden = false;
         statusEl.textContent = '';
@@ -301,12 +314,12 @@
       // ── Sign-in: a fresh one-time token for each app load ────────────────
       async function entryUrl(app, origin) {
         if (!app.entry) return origin + '/';
+        const open = toOpen?.slug === app.slug ? `&open=${encodeURIComponent(toOpen.ref)}` : '';
+        if (open) toOpen = null;
         const res = await window.MoshlyAuth.authFetch('/auth/sso/token', { method: 'POST', body: JSON.stringify({ app: app.slug }) });
         if (res.status === 403) throw Object.assign(new Error('refused'), { userMessage: res.data?.message });
         // 0: no network; 503: the session could not be checked. Anything else is an answer.
         if (!res.ok || !res.data?.token) throw Object.assign(new Error(`server responded ${res.status}`), { unanswered: [0, 503].includes(res.status) });
-        const open = toOpen?.slug === app.slug ? `&open=${encodeURIComponent(toOpen.ref)}` : '';
-        if (open) toOpen = null;
         return `${origin}${app.entry}?token=${encodeURIComponent(res.data.token)}${open}`;
       }
 
@@ -559,11 +572,13 @@
         const params = new URLSearchParams(location.search);
         const ref = params.get('open') || '';
         if (/^[\w-]{1,64}$/.test(ref)) toOpen = { slug: params.get('app'), ref };
+        const asked = toOpen;
         show(params.get('app') || '');
 
         try {
           const { ok: meOk, data } = await window.MoshlyAuth.authFetch('/me');
           if (meOk && data.user) {
+            followAccountLook(data.user, asked);
             const layout = M.layout(data.user);
             myApps = [...layout.mainApps, ...layout.freeApps, ...(layout.peekApp ? [layout.peekApp] : [])]
               .filter((a) => !layout.overPlan.includes(a.slug));
