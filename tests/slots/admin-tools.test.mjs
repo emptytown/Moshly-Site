@@ -6,8 +6,13 @@ import { build } from 'esbuild';
 import { SignJWT, exportSPKI, generateKeyPair } from 'jose';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const { outputFiles } = await build({ entryPoints: [`${root}functions/api/admin/tools.js`], bundle: true, format: 'esm', platform: 'node', write: false });
-const { onRequestGet } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
+const { outputFiles } = await build({
+  stdin: { resolveDir: `${root}functions/api`, contents: `
+    export * from './admin/tools.js';
+    export { TOOL_INFO } from './_ai-instructions.js';
+    export { CHECKS } from '../../workers/check-tools/src/index.js';` },
+  bundle: true, format: 'esm', platform: 'node', write: false });
+const { onRequestGet, TOOL_INFO, CHECKS } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
 const keys = await generateKeyPair('RS256');
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -39,4 +44,15 @@ test('says what is wrong with a tool, and opens only the tools on the list', asy
   assert.equal((await get('?name=Moshly')).data.problem, null);
   assert.equal((await get('?name=https://evil.example')).status, 404);
   assert.equal(opened.length, 2);
+});
+
+test('a tool that is down comes with instructions for the AI; one that is up does not', async () => {
+  globalThis.fetch = async (url) => new Response(url.includes('quote') ? '{"ok":true}' : 'database is asleep', { status: url.includes('quote') ? 200 : 503 });
+  assert.equal('prompt' in (await get('?name=Quote')).data, false);
+  const { prompt } = (await get('?name=Rank')).data;
+  for (const part of ['https://rank.moshly.io', 'code 503', 'database is asleep', 'emptytown/moshly-rank', 'Fly.io']) assert.ok(prompt.includes(part), part);
+});
+
+test('every tool that is checked has its repository and hosting for the AI', () => {
+  assert.deepEqual(Object.keys(TOOL_INFO).sort(), CHECKS.map(([name]) => name).sort());
 });

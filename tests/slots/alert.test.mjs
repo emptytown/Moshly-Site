@@ -45,6 +45,15 @@ test('keeps the last alert for the Admin page, and does not fail when that write
   assert.equal((await post('good')).status, 200);
 });
 
+test('adds the instructions for the AI under the tools that are down, and only there', async () => {
+  await post('good', { subject: 'Not answering: Quote, Run', text: 'Quote (https://quote.moshly.io/api/health): code 503\nRun (https://run.moshly.io/health): no answer' });
+  assert.match(sent[0].text, /^Quote \(https/);
+  for (const part of ['emptytown/moshly-quote', 'emptytown/Moshly-Run', 'code 503', 'Never delete data']) assert.ok(sent[0].text.includes(part), part);
+  assert.ok(!saved['tools:last-alert'].text.includes('Never delete data'));
+  await post('good', { subject: 'Moshly: everything answers again', text: 'Back: Quote, Run' });
+  assert.equal(sent[1].text, 'Back: Quote, Run');
+});
+
 test('refuses no secret, a wrong one and the secret of a tool', async () => {
   for (const secret of [undefined, 'wrong', 'quote']) assert.equal((await post(secret)).status, 401);
   assert.equal(sent.length, 0);
