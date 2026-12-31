@@ -821,7 +821,7 @@ function setDashboardSkin(skin) {
 }
 
 function updateDashboardSkinUI(skin) {
-    document.querySelectorAll('.db-skin-opt').forEach(btn => {
+    document.querySelectorAll('.db-skin-opt[data-skin]').forEach(btn => {
         const active = btn.dataset.skin === skin;
         btn.classList.toggle('active', active);
         btn.setAttribute('aria-checked', active ? 'true' : 'false');
@@ -829,19 +829,29 @@ function updateDashboardSkinUI(skin) {
 }
 
 function initDashboardSkin() {
-    document.querySelectorAll('.db-skin-opt').forEach(btn => {
+    document.querySelectorAll('.db-skin-opt[data-skin]').forEach(btn => {
         btn.addEventListener('click', () => setDashboardSkin(btn.dataset.skin));
     });
     updateDashboardSkinUI(getDashboardSkin());
+}
+
+function initLanguageSwitch() {
+    document.querySelectorAll('.db-skin-opt[data-lang]').forEach(btn => {
+        const active = btn.dataset.lang === MoshlyLang.lang;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        btn.addEventListener('click', () => MoshlyLang.pick(btn.dataset.lang));
+    });
 }
 
 window.setDashboardSkin = setDashboardSkin;
 
 // Skin switching is purely client-side, so wire it up independently of the /me fetch.
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initDashboardSkin);
+    document.addEventListener('DOMContentLoaded', () => { initDashboardSkin(); initLanguageSwitch(); });
 } else {
     initDashboardSkin();
+    initLanguageSwitch();
 }
 
 function initUXSettings() {
