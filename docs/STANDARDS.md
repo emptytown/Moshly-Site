@@ -37,11 +37,11 @@
 ## Homepage News ("Latest stops", `index.html` `#news`)
 - News are "stops on the road": `<li class="news-item card">` items inside `<ol class="news-grid route">`, **newest first**.
 - **To add news**: copy one `<li class="news-item card">…</li>` block and paste it as the **first** child of the list. Do not touch the others.
-- **Do NOT write numbers** — `.news-num` stays empty. A CSS counter in `site.css` renders "Stop 01, 02, 03" by position, and the newest stop gets the lime "you are here" marker.
-- **Only the first 3 items are shown** on the homepage (`.news-grid > .news-item:nth-child(n+4) { display: none; }`). Older items may be deleted from `index.html`, but **never from `news.html`**.
+- **Do NOT write numbers** — `.news-num` stays empty. A small script after the list counts the items: the oldest is "Stop 001" and the newest always has the highest number, so a stop keeps its number forever. The newest stop gets the lime "you are here" marker.
+- **Only the first 3 items are shown** on the homepage (`.news-grid > .news-item:nth-child(n+4) { display: none; }`). **Never delete older items**, from `index.html` or `news.html`: the numbers come from how many there are.
 
 ## News archive (`/news`) and articles (`/news/<slug>`)
-- `news.html` is the full archive: the **same** `<li class="news-item card">` blocks as the homepage, newest first, nothing hidden (`.news-archive`). Numbering is by position: the newest is always Stop 01 and the rest count up forever (02, 03 … 100 …), so every number shifts by one when a new item is added. Same numbers as the homepage.
+- `news.html` is the full archive: the **same** `<li class="news-item card">` blocks as the homepage, newest first, nothing hidden (`.news-archive`). Same numbers as the homepage: the oldest is Stop 001, the newest has the highest.
 - **Every new item goes in two places**: the top of the list in `index.html` **and** the top of the list in `news.html`. Same block, same text.
 - **Long story? Write an article.** Only when there is more to say than the card's lead:
   1. Copy `docs/templates/news-article.html` to `news/<slug>.html` (lowercase, hyphens, e.g. `news/merchpad-2.html`). It is served at `/news/<slug>`.

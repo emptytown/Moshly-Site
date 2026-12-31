@@ -33,8 +33,9 @@ test("gives only that user's projects and shows, without the team or the notes",
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.deepEqual(body, {
-    projects: [{ id: 'p1', name: 'Os Barcos', type: 'band', genre: 'Folk', location: '', description: '', website: 'https://osbarcos.pt', image: '' }],
+    projects: [{ id: 'p1', name: 'Os Barcos', type: 'band', genre: 'Folk', location: '', description: '', website: 'https://osbarcos.pt', image: '', color: '' }],
     shows: [{ id: 's1', projectId: 'p1' }],
+    projectsLeft: null, // no workspace here to tell
   });
 });
 

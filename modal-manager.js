@@ -166,6 +166,7 @@ function openProjectModal(projectId, mode) {
         if (descInput) descInput.value = project.description || '';
         if (notesInput) notesInput.value = project.notes || '';
         window.setProjectImage?.(project.image || '');
+        window.setProjectColor?.(project.color || '', mode === 'view');
 
         const typeBtn = document.querySelector(`.db-proj-type-btn[data-type="${project.type}"]`);
         if (typeBtn) typeBtn.classList.add('active');
@@ -203,6 +204,7 @@ function openProjectModal(projectId, mode) {
         if (descInput) descInput.value = '';
         if (notesInput) notesInput.value = '';
         window.setProjectImage?.('');
+        window.setProjectColor?.('');
         fillTeamRows([], false);
         fillExtraRows([], false);
         fillAiRules([]);

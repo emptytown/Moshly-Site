@@ -224,12 +224,12 @@ a { color: inherit; }
   padding: 24px;
 }
 
-/* ── News: newest first, numbered automatically, only 3 shown ── */
-.news-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; counter-reset: news; list-style: none; }
+/* ── News: newest first, only 3 shown. Numbers (data-stop) are set by the script after the list ── */
+.news-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; list-style: none; }
 .news-grid > .news-item:nth-child(n+4) { display: none; }
-.news-item { display: flex; flex-direction: column; gap: 14px; counter-increment: news; }
+.news-item { display: flex; flex-direction: column; gap: 14px; }
 .news-top { display: flex; align-items: center; justify-content: space-between; }
-.news-num::before { content: 'Stop ' counter(news, decimal-leading-zero); }
+.news-num::before { content: attr(data-stop); }
 .news-num { font-weight: var(--nb-font-weight-display); font-size: 15px; color: var(--nb-muted); letter-spacing: .04em; }
 .badge {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
