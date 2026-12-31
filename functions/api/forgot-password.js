@@ -3,9 +3,30 @@ import * as schema from '../db/schema';
 import { eq } from 'drizzle-orm';
 import { applyRateLimit, getClientIp, rateLimitedResponse } from './_rate-limit';
 import { corsOptionsResponse } from './_cors';
-import { sha256Hex } from './_email_utils';
+import { langOf, sha256Hex } from './_email_utils';
 
 const RESEND_API_BASE = 'https://api.resend.com';
+
+const TEXTS = {
+  en: {
+    subject: 'Reset your Moshly password',
+    title: 'Password Reset Request',
+    body: 'We received a request to reset your Moshly password. Click the button below to choose a new one:',
+    button: 'Reset Password',
+    plain: 'Reset your Moshly password by visiting this link:',
+    expires: 'This link will expire in 1 hour.',
+    ignore: "If you didn't request this, you can safely ignore this email.",
+  },
+  pt: {
+    subject: 'Escolhe uma nova password do Moshly',
+    title: 'Nova password',
+    body: 'Pediste para mudar a password do Moshly. Carrega no botão para escolheres uma nova:',
+    button: 'Escolher nova password',
+    plain: 'Escolhe uma nova password do Moshly neste link:',
+    expires: 'Este link é válido durante 1 hora.',
+    ignore: 'Se não foste tu, ignora este email.',
+  },
+};
 
 export async function onRequestPost({ request, env }) {
   const db = drizzle(env.MOSHLY_DB);
@@ -83,7 +104,9 @@ export async function onRequestPost({ request, env }) {
 
     if (apiKey) {
       const origin = new URL(request.url).origin;
-      const resetLink = `${origin}/reset-password.html?token=${resetToken}`;
+      const lang = langOf(request);
+      const texts = TEXTS[lang];
+      const resetLink = `${origin}/reset-password.html?token=${resetToken}${lang === 'en' ? '' : `&lang=${lang}`}`;
       const logoUrl = `${origin}/assets/Moshly-Main-Logo-1.svg`;
 
       const resendRes = await fetch(`${RESEND_API_BASE}/emails`, {
@@ -95,7 +118,7 @@ export async function onRequestPost({ request, env }) {
         body: JSON.stringify({
           from: fromEmail,
           to: [email],
-          subject: 'Reset your Moshly password',
+          subject: texts.subject,
           html: `
             <div style="margin:0;padding:32px 16px;background-color:#0E0F14;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
               <div style="max-width:600px;margin:0 auto;background:#1B1E2E;border:1px solid #2D3048;border-radius:16px;overflow:hidden;box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);">
@@ -103,16 +126,16 @@ export async function onRequestPost({ request, env }) {
                   <img src="${logoUrl}" alt="Moshly" style="height:32px;margin-bottom:12px;" />
                 </div>
                 <div style="padding:40px 32px;">
-                  <h2 style="margin:0 0 16px;font-size:24px;font-weight:700;color:#E6E7EB;line-height:1.3;text-align:center;">Password Reset Request</h2>
+                  <h2 style="margin:0 0 16px;font-size:24px;font-weight:700;color:#E6E7EB;line-height:1.3;text-align:center;">${texts.title}</h2>
                   <p style="margin:0 0 24px;font-size:16px;color:#A4A7B5;line-height:1.7;text-align:center;">
-                    We received a request to reset your Moshly password. Click the button below to choose a new one:
+                    ${texts.body}
                   </p>
                   <div style="text-align:center;margin:32px 0;">
-                    <a href="${resetLink}" style="display:inline-block;background-color:#6B5CFF;color:#FFFFFF;padding:14px 28px;text-decoration:none;border-radius:10px;font-weight:700;font-size:16px;box-shadow: 0 4px 12px rgba(107, 92, 255, 0.3);">Reset Password</a>
+                    <a href="${resetLink}" style="display:inline-block;background-color:#6B5CFF;color:#FFFFFF;padding:14px 28px;text-decoration:none;border-radius:10px;font-weight:700;font-size:16px;box-shadow: 0 4px 12px rgba(107, 92, 255, 0.3);">${texts.button}</a>
                   </div>
                   <p style="margin:24px 0 0;font-size:14px;color:#7B7F93;line-height:1.6;text-align:center;">
-                    This link will expire in 1 hour.<br/>
-                    If you didn't request this, you can safely ignore this email.
+                    ${texts.expires}<br/>
+                    ${texts.ignore}
                   </p>
                 </div>
                 <div style="padding:24px 32px;border-top:1px solid #2D3048;background:#141624;text-align:center;">
@@ -123,7 +146,7 @@ export async function onRequestPost({ request, env }) {
               </div>
             </div>
           `,
-          text: `Reset your Moshly password by visiting this link: ${resetLink}\n\nThis link will expire in 1 hour.\n\n© 2026 Moshly · moshly.io`
+          text: `${texts.plain} ${resetLink}\n\n${texts.expires}\n\n© 2026 Moshly · moshly.io`
         })
       }).catch((err) => new Response(err.message, { status: 503 })); // same answer as an unknown email
       if (!resendRes.ok) {

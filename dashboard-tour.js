@@ -24,7 +24,7 @@
         {
             targets: ['.db-topbar-apps-link'],
             title: 'Your tools',
-            body: 'Your plan\u2019s tools and the free ones open from the launcher. Tap Tools to go there \u2014 you are already signed in.'
+            body: 'Your plan’s tools and the free ones open from the launcher. Tap Tools to go there — you are already signed in.'
         },
         {
             targets: ['.db-sidebar .db-nav-btn[onclick^="openAppConnectorModal"]', '#dbMobMenuBtn'],
@@ -75,15 +75,15 @@
             '<div class="mtour-card" role="dialog" aria-modal="true" aria-labelledby="mtourTitle" aria-describedby="mtourBody" tabindex="-1">' +
                 '<div class="mtour-top">' +
                     '<span class="mtour-count"></span>' +
-                    '<button type="button" class="mtour-skip">Skip tour</button>' +
+                    `<button type="button" class="mtour-skip">${t('Skip tour')}</button>` +
                 '</div>' +
                 '<h2 class="mtour-title" id="mtourTitle"></h2>' +
                 '<p class="mtour-body" id="mtourBody"></p>' +
                 '<div class="mtour-foot">' +
                     '<div class="mtour-dots" aria-hidden="true"></div>' +
                     '<div class="mtour-actions">' +
-                        '<button type="button" class="mtour-back">Back</button>' +
-                        '<button type="button" class="mtour-next">Next</button>' +
+                        `<button type="button" class="mtour-back">${t('Back')}</button>` +
+                        `<button type="button" class="mtour-next">${t('Next')}</button>` +
                     '</div>' +
                 '</div>' +
             '</div>';
@@ -139,14 +139,14 @@
         const step = STEPS[i];
         const el = targetFor(step);
         const isMenu = el && el.id === 'dbMobMenuBtn';
-        root.querySelector('.mtour-count').textContent = `${i + 1} of ${STEPS.length}`;
-        root.querySelector('.mtour-title').textContent = isMenu && step.mobileTitle ? step.mobileTitle : step.title;
+        root.querySelector('.mtour-count').textContent = t('{n} of {total}', { n: i + 1, total: STEPS.length });
+        root.querySelector('.mtour-title').textContent = t(isMenu && step.mobileTitle ? step.mobileTitle : step.title);
         root.querySelector('.mtour-body').textContent = isMenu
-            ? step.body + ' Open it from the menu button.'
-            : step.body;
+            ? `${t(step.body)} ${t('Open it from the menu button.')}`
+            : t(step.body);
         root.querySelectorAll('.mtour-dots span').forEach((d, k) => d.classList.toggle('on', k === i));
         root.querySelector('.mtour-back').hidden = i === 0;
-        root.querySelector('.mtour-next').textContent = i === 0 ? 'Show me' : (i === STEPS.length - 1 ? 'Got it' : 'Next');
+        root.querySelector('.mtour-next').textContent = t(i === 0 ? 'Show me' : (i === STEPS.length - 1 ? 'Got it' : 'Next'));
         place(); // lays out the card first, so its height is known below
         if (el) {
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Confirm Account — Moshly</title>
+  <script src="/moshly-lang.js"></script>
   <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
   <link rel="icon" type="image/svg+xml" href="/assets/moshly-mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -64,6 +65,7 @@
     }
   </style>
 
+  <script>MoshlyLang.page()</script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const urlParams = new URLSearchParams(window.location.search);
@@ -76,8 +78,8 @@
 
       if (!token) {
         loadingSpinner.style.display = 'none';
-        statusMessage.textContent = 'Invalid verification link.';
-        errorDiv.textContent = 'No verification token provided. Please check your email and try again.';
+        statusMessage.textContent = t('Invalid verification link.');
+        errorDiv.textContent = t('No verification token provided. Please check your email and try again.');
         errorDiv.style.display = 'block';
         return;
       }
@@ -93,18 +95,18 @@
         loadingSpinner.style.display = 'none';
 
         if (response.ok) {
-          statusMessage.textContent = 'Verification complete!';
+          statusMessage.textContent = t('Verification complete!');
           successDiv.innerHTML = `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" style="flex-shrink: 0;"><circle cx="10" cy="10" r="9" stroke="#4ADE80" stroke-width="1.5"/><path d="M6 10l3 3 5-5" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>${data.message || 'Your email has been successfully confirmed. You can now log in.'}</span>`;
+          <span>${window.MoshlyLang.server(data.message) || t('Your email has been successfully confirmed. You can now log in.')}</span>`;
           successDiv.style.display = 'flex';
         } else {
-          statusMessage.textContent = 'Verification failed.';
-          errorDiv.textContent = data.message || 'An error occurred during verification.';
+          statusMessage.textContent = t('Verification failed.');
+          errorDiv.textContent = window.MoshlyLang.server(data.message) || t('An error occurred during verification.');
           // An old or unknown link: the login page has "Send it again".
           if (data.error === 'invalid_token' || data.error === 'token_expired') {
             const again = document.createElement('a');
             again.href = '/login?reason=unverified';
-            again.textContent = 'Get a new link';
+            again.textContent = t('Get a new link');
             again.style.cssText = 'display:block;margin-top:8px;text-decoration:underline;font-weight:600;color:inherit;';
             errorDiv.appendChild(again);
           }
@@ -112,8 +114,8 @@
         }
       } catch (err) {
         loadingSpinner.style.display = 'none';
-        statusMessage.textContent = 'Verification failed.';
-        errorDiv.textContent = 'A network error occurred. Please try again later.';
+        statusMessage.textContent = t('Verification failed.');
+        errorDiv.textContent = t('A network error occurred. Please try again later.');
         errorDiv.style.display = 'block';
       }
     });

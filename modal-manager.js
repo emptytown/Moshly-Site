@@ -178,26 +178,26 @@ function openProjectModal(projectId, mode) {
             fillExtraRows(project.extraFields, true);
             fillAiRules(project.aiContextRules);
             if (confirmBtn) {
-                confirmBtn.textContent = 'Edit';
+                confirmBtn.textContent = t('Edit');
                 confirmBtn.onclick = () => { closeProjectModal(); openProjectModal(projectId, 'edit'); };
             }
-            if (cancelBtn) cancelBtn.textContent = 'Close';
+            if (cancelBtn) cancelBtn.textContent = t('Close');
         } else if (mode === 'edit') {
-            if (titleEl) titleEl.textContent = 'Edit Project';
+            if (titleEl) titleEl.textContent = t('Edit Project');
             setFieldsReadonly(false);
             fillTeamRows(project.team, false);
             // Saving sends every field: what isn't shown here would be erased
             fillExtraRows(project.extraFields, false);
             fillAiRules(project.aiContextRules);
             if (confirmBtn) {
-                confirmBtn.textContent = 'Save Changes';
+                confirmBtn.textContent = t('Save Changes');
                 confirmBtn.onclick = () => window.submitEditProject && window.submitEditProject(projectId);
             }
-            if (cancelBtn) cancelBtn.textContent = 'Cancel';
+            if (cancelBtn) cancelBtn.textContent = t('Cancel');
         }
     } else {
         // Create mode — reset all fields and clear any leftover rows
-        if (titleEl) titleEl.textContent = 'New Project';
+        if (titleEl) titleEl.textContent = t('New Project');
         if (nameInput) nameInput.value = '';
         if (genreInput) genreInput.value = '';
         if (locationInput) locationInput.value = '';
@@ -212,10 +212,10 @@ function openProjectModal(projectId, mode) {
         if (defaultType) defaultType.classList.add('active');
         setFieldsReadonly(false);
         if (confirmBtn) {
-            confirmBtn.textContent = 'Create Project';
+            confirmBtn.textContent = t('Create Project');
             confirmBtn.onclick = () => window.submitCreateProject && window.submitCreateProject();
         }
-        if (cancelBtn) cancelBtn.textContent = 'Cancel';
+        if (cancelBtn) cancelBtn.textContent = t('Cancel');
     }
 
     ModalManager.open('dbProjModalOverlay', { closeOthers: true });
@@ -375,7 +375,7 @@ async function saveProfileChanges() {
     const btn = document.getElementById('dbProfileSaveBtn');
     if (!btn) return;
     const originalText = btn.textContent;
-    btn.textContent = 'Saving...';
+    btn.textContent = t('Saving...');
     btn.disabled = true;
 
     const payload = {
@@ -422,11 +422,11 @@ async function saveProfileChanges() {
         } else {
             const detail = data?.detail || data?.message || '';
             console.error('Profile save failed:', { status: ok, data });
-            alert(detail ? `Failed to save profile: ${detail}` : 'Failed to save profile. Please try again.');
+            alert(detail ? t('Failed to save profile: {detail}', { detail }) : t('Failed to save profile. Please try again.'));
         }
     } catch (e) {
         console.error('Error saving profile:', e);
-        alert('An error occurred. Check your connection.');
+        alert(t('An error occurred. Check your connection.'));
     } finally {
         btn.textContent = originalText;
         btn.disabled = false;
