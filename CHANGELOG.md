@@ -1,5 +1,8 @@
 # Changelog
 
+## 2027-01-02 (unconfirmed accounts)
+- **Accounts that never confirm their email** are deleted 30 days after the sign-up or the last confirmation link. Confirmed accounts are never touched. The privacy policy says so.
+
 ## 2027-01-02 (emails in Neo Brut)
 - **Emails**: the confirmation, new password and contact form emails look like the site (Neo Brut, light), with the new logo as a PNG instead of an SVG that Gmail and Outlook don't show. They say more, and the link is also written out under the button.
 - One template for all of them: `functions/api/_email_layout.js`. One table, no label, divider or nested tables.

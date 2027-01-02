@@ -76,6 +76,44 @@ export async function deleteAccount(env, userId, now = Date.now()) {
   return true;
 }
 
+// Accounts nobody confirmed: there is no reason to keep the email of someone who never came in
+// (the login refuses them), and it may have been typed by somebody else.
+const UNCONFIRMED_DAYS = 30;
+const CLEANUP_KEY = 'cleanup:unconfirmed';
+const CLEANUP_EVERY_S = 3600;
+const CLEANUP_BATCH = 5; // each account takes several queries, and a request may only make so many
+
+/** Never confirmed, and 30 days since both the sign-up and the last link. Dates in `users` are in seconds. */
+export async function unconfirmedAccounts(db, now = Date.now(), limit = CLEANUP_BATCH) {
+  const cutoff = Math.floor(now / 1000) - UNCONFIRMED_DAYS * 24 * 3600;
+  const { results } = await db.prepare(`
+    SELECT id FROM users
+    WHERE email_verified = 0 AND role = 'user' AND created_at < ?1 AND COALESCE(verification_expires, 0) < ?1
+      AND NOT EXISTS (SELECT 1 FROM projects WHERE projects.owner_id = users.id)
+    ORDER BY created_at LIMIT ?2`).bind(cutoff, limit).all();
+  return (results ?? []).map((row) => row.id);
+}
+
+/**
+ * Deletes a few of those accounts, once an hour at most. Pages has no cron, so it runs when a
+ * tool asks for its wipes. Never throws: the tool gets its list even if this fails.
+ */
+export async function cleanUnconfirmedAccounts(env, now = Date.now()) {
+  try {
+    if (await env.AUTH_KV.get(CLEANUP_KEY)) return 0;
+    await env.AUTH_KV.put(CLEANUP_KEY, String(now), { expirationTtl: CLEANUP_EVERY_S });
+    let deleted = 0;
+    for (const id of await unconfirmedAccounts(env.MOSHLY_DB, now)) {
+      if (await deleteAccount(env, id, now)) deleted++;
+    }
+    if (deleted) console.log('[cleanup] unconfirmed accounts deleted:', deleted);
+    return deleted;
+  } catch (error) {
+    console.error('[cleanup] unconfirmed accounts:', error.message);
+    return 0;
+  }
+}
+
 /** Opens each tool once so that a stopped one starts and wipes now, not on its next visit. */
 export async function wakeTools(fetcher = fetch) {
   await Promise.allSettled(Object.values(TOOLS_WITH_DATA)

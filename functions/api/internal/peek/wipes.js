@@ -4,7 +4,7 @@
 // POST /api/internal/peek/wipes { id } → the app wiped it
 // The app deletes only what this user created from `dataSince` (ms) on, never projects or
 // events shared with other apps (unless the account was deleted), and confirms each one after deleting.
-import { confirmAccountWipe, pendingAccountWipes } from '../../_account-deletion';
+import { cleanUnconfirmedAccounts, confirmAccountWipe, pendingAccountWipes } from '../../_account-deletion';
 import { APP_TIERS } from '../../_plans';
 import { confirmWipe, endExpiredPeeks, pendingWipes } from '../../_slots';
 import { authenticateApp, jsonResponse, unauthorizedResponse } from '../_app-auth';
@@ -15,6 +15,7 @@ export async function onRequestGet({ request, env }) {
   if (APP_TIERS[caller.appId] !== 'paid') return jsonResponse({ error: 'unknown_app' }, 400);
   try {
     await endExpiredPeeks(env);
+    await cleanUnconfirmedAccounts(env);
     const wipes = [...await pendingAccountWipes(env, caller.appId), ...await pendingWipes(env, caller.appId)];
     return jsonResponse({ success: true, wipes });
   } catch (error) {
