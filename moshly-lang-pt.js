@@ -130,6 +130,8 @@
         'Skin': 'Estilo',
         'Neo Brut or the classic Legacy Purple look': 'Neo Brut ou o Legacy Purple de sempre',
         'Language': 'Língua',
+        'News by email': 'Novidades por email',
+        'Product updates and news from Moshly': 'Novidades do Moshly e das ferramentas',
         'For Moshly and its tools': 'Do Moshly e das suas tools',
         'English': 'English',
         'EN': 'EN',

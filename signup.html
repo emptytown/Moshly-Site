@@ -212,7 +212,8 @@
       btn.disabled = true;
       btn.textContent = t('Creating Account…');
 
-      const payload = { email, password, name };
+      const newsletter = document.getElementById('reg-marketing').checked;
+      const payload = { email, password, name, newsletter };
       if (inviteCode) payload.inviteCode = inviteCode;
 
       const { ok, data, status } = await MoshlyAuth.authFetch('/register', {

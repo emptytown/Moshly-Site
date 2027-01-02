@@ -193,6 +193,26 @@
       </div>
     </section>
 
+    <section aria-labelledby="news-title">
+      <div class="adm-head">
+        <div>
+          <h2 class="adm-h2 display" id="news-title">Mailing list</h2>
+          <p>Accounts that asked for news by email and confirmed their address.</p>
+        </div>
+        <span>
+          <button class="btn btn--sm" type="button" id="copyEmails" disabled>Copy emails</button>
+          <button class="btn btn--sm" type="button" id="downloadEmails" disabled>Download CSV</button>
+        </span>
+      </div>
+      <div class="card adm-table-wrap" style="padding:8px 14px;">
+        <table class="adm-codes">
+          <thead><tr><th>Name</th><th>Email</th><th>Since</th><th>Said yes in</th></tr></thead>
+          <tbody id="subscribers"><tr><td colspan="4" class="adm-empty">Loading the mailing list…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="adm-note" id="newsNote"></p>
+    </section>
+
     <section aria-labelledby="codes-title">
       <div class="adm-head">
         <h2 class="adm-h2 display" id="codes-title">Invite codes</h2>
@@ -505,6 +525,39 @@ Seen at ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC.
 
     dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 
+    // ── Mailing list ──────────────────────────────────────
+    let subscribers = [];
+    async function loadSubscribers() {
+      const tbody = document.getElementById('subscribers');
+      const row = (...content) => el('tr', {}, el('td', { colspan: '4', class: 'adm-empty' }, ...content));
+      const res = await api('/admin/newsletter');
+      const { ok, data } = res;
+      if (!ok) { tbody.replaceChildren(row(pageError('/admin/newsletter', res, 'Could not load the mailing list.'))); return; }
+      subscribers = data.subscribers;
+      tbody.replaceChildren(...(subscribers.length ? subscribers.map(s => el('tr', {},
+        el('td', {}, s.name || '—'), el('td', {}, s.email), el('td', {}, fmtDate(s.since)),
+        el('td', {}, s.source === 'signup' ? 'Sign-up' : 'Account'))) : [row('Nobody yet.')]));
+      const people = (n) => n === 1 ? '1 person' : `${n} people`;
+      document.getElementById('newsNote').textContent = `${people(subscribers.length)} on the list.`
+        + (data.waiting ? ` ${people(data.waiting)} said yes but did not confirm the email yet: not on the list.` : '');
+      ['copyEmails', 'downloadEmails'].forEach(id => { document.getElementById(id).disabled = !subscribers.length; });
+    }
+
+    async function copyEmails() {
+      const emails = subscribers.map(s => s.email).join(', ');
+      try { await navigator.clipboard.writeText(emails); toast('Emails copied.'); }
+      catch { window.prompt('Copy the emails:', emails); }
+    }
+
+    function downloadEmails() {
+      // A name that starts like a formula would run in Excel: the quote in front makes it text
+      const cell = (value) => `"${String(value).replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
+      const lines = [['Name', 'Email', 'Since', 'Source'], ...subscribers.map(s => [s.name, s.email, s.since.slice(0, 10), s.source])];
+      const url = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+      el('a', { href: url, download: 'moshly-mailing-list.csv' }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     // ── Invite codes ──────────────────────────────────────
     async function loadCodes() {
       const tbody = document.getElementById('codes');
@@ -556,6 +609,8 @@ Seen at ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC.
 
     // ── Wiring ────────────────────────────────────────────
     document.getElementById('checkTools').addEventListener('click', loadTools);
+    document.getElementById('copyEmails').addEventListener('click', copyEmails);
+    document.getElementById('downloadEmails').addEventListener('click', downloadEmails);
     let searchTimer;
     document.getElementById('search').addEventListener('input', (e) => {
       clearTimeout(searchTimer);
@@ -576,6 +631,7 @@ Seen at ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC.
       loadTools();
       loadReports();
       loadUsers();
+      loadSubscribers();
       loadCodes();
     })();
   })();

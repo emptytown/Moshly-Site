@@ -278,6 +278,7 @@ async function initDashboard() {
     // Another language was chosen on another device: draw the page again in it.
     if (window.MoshlyLang.stale()) { location.reload(); return; }
     initPrefToggles(user);
+    initNewsletterSwitch();
 
     if (user.profile) {
         user.apps = Array.isArray(user.profile.connectedApps) ? user.profile.connectedApps : [];
@@ -799,6 +800,27 @@ function initPrefToggles(user) {
             setPrefToggleUI(btn, on);
             if (window._currentUser) window.MoshlyPrefs.save(window._currentUser, { [key]: on });
         });
+    });
+}
+
+// News by email: off until the account says yes (api/newsletter.js).
+async function initNewsletterSwitch() {
+    const btn = document.getElementById('newsletterSwitch');
+    if (!btn || btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    const loaded = await window.MoshlyAuth.authFetch('/newsletter');
+    if (!loaded.ok) return; // stays disabled: we don't know the choice
+    setPrefToggleUI(btn, loaded.data.subscribed);
+    btn.disabled = false;
+    btn.addEventListener('click', async () => {
+        const on = btn.getAttribute('aria-checked') !== 'true';
+        setPrefToggleUI(btn, on);
+        btn.disabled = true;
+        const { ok } = await window.MoshlyAuth.authFetch('/newsletter', { method: 'PUT', body: JSON.stringify({ subscribed: on }) });
+        btn.disabled = false;
+        if (ok) return;
+        setPrefToggleUI(btn, !on);
+        window.alert(t('Could not save. Try again.'));
     });
 }
 

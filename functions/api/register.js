@@ -5,6 +5,7 @@ import { eq, and, sql } from 'drizzle-orm';
 import { applyRateLimit, getClientIp, rateLimitedResponse } from './_rate-limit';
 import { validatePassword } from './_password';
 import { corsOptionsResponse } from './_cors';
+import { setSubscribed } from './_newsletter';
 import { PLAN_LIMITS, GOD_TIER_PLANS, STARTER_APPS, SUBSCRIPTION_PLANS } from './_plans';
 import { VERIFICATION_LINK_MS, sha256Hex, sendVerificationEmail, resendVerification, expireVerification, EMAIL_NOT_SENT_MESSAGE } from './_email_utils';
 
@@ -17,9 +18,9 @@ export async function onRequestPost({ request, env }) {
     const retryAfter = await applyRateLimit(env.AUTH_KV, 'register', `ip:${clientIp}`);
     if (retryAfter) return rateLimitedResponse(retryAfter);
 
-    let email, password, name, inviteCode;
+    let email, password, name, inviteCode, newsletter;
     try {
-      ({ email, password, name, inviteCode } = await request.json());
+      ({ email, password, name, inviteCode, newsletter } = await request.json());
     } catch {
       return new Response(JSON.stringify({ 
         error: 'invalid_body',
@@ -245,6 +246,12 @@ export async function onRequestPost({ request, env }) {
           headers: { 'Content-Type': 'application/json' }
         });
       }
+    }
+
+    // The news box, when ticked. The account matters more: it is created even if this fails.
+    if (newsletter === true) {
+      await setSubscribed(env.MOSHLY_DB, userId, true, 'signup')
+        .catch((error) => console.error('Newsletter choice not saved', { userId, error: error.message }));
     }
 
     // Send Verification Email via Resend

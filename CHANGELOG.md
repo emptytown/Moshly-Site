@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 (mailing list)
+- **News by email**: the box in the sign-up form was never saved. It is now, and the Account has a switch for it in Settings and Visibility.
+- **Admin**: a **Mailing list** with who said yes and confirmed their email, to copy or download as CSV.
+- Table `newsletter`, created on first use. `CACHE_VERSION` `v72`.
+
 ## 2027-01-02 (unconfirmed accounts)
 - **Accounts that never confirm their email** are deleted 30 days after the sign-up or the last confirmation link. Confirmed accounts are never touched. The privacy policy says so.
 - **The confirmation link** works for 24 hours instead of 1, and the email says so. The new password link still works for 1 hour.

@@ -136,6 +136,10 @@ In text people read, **Moshly is the app; Quote, Run, Rank and the rest are tool
 
 Plans can be given for a fixed number of months (`subscriptions.expires_at`). `settleSubscription()` in `functions/api/_subscription.js` moves an expired paid plan back to free; call it wherever a subscription is read. It also resets the usage counters at the start of each calendar month (UTC, column `usage_period_start`).
 
+## Mailing list
+
+`functions/api/_newsletter.js` keeps who wants news by email (D1 table `newsletter`, created on first use). People say yes in the sign-up form or in the Account (`/api/newsletter`); the Admin page lists them (`/api/admin/newsletter`). Write only to that list, never to all accounts, and every mailing needs an unsubscribe link and a `List-Unsubscribe` header. Nothing sends mailings yet.
+
 ## Database migrations
 
 Apply a new migration to production **before** deploying code that reads its columns (e.g. `0007_usage_period_start.sql`: every subscription read selects `usage_period_start`, so login fails until it exists; `0009_app_slots.sql`: `GET /api/me` and opening apps fail until it exists):
