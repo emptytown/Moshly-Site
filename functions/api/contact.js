@@ -1,5 +1,6 @@
 import { applyRateLimit, getClientIp, rateLimitedResponse } from './_rate-limit';
 import { getAllowedOrigin } from './_cors';
+import { emailPage, rowsHtml } from './_email_layout';
 
 const RESEND_API = 'https://api.resend.com/emails';
 const MAX_MESSAGE_LENGTH = 2000;
@@ -24,14 +25,6 @@ function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
 }
 
-function esc(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 async function sendViaResend(apiKey, payload) {
   const response = await fetch(RESEND_API, {
     method: 'POST',
@@ -51,19 +44,13 @@ async function sendViaResend(apiKey, payload) {
   return result;
 }
 
-function buildTeamNotificationHtml(name, email, subject, message) {
-  return `
-    <div style="font-family:Arial,sans-serif;line-height:1.6;color:#111827;padding:24px;">
-      <h2 style="margin:0 0 16px;">New contact form submission</h2>
-      <table style="border-collapse:collapse;width:100%;">
-        <tr><td style="padding:6px 0;font-weight:600;width:80px;">Name</td><td>${esc(name)}</td></tr>
-        <tr><td style="padding:6px 0;font-weight:600;">Email</td><td>${esc(email)}</td></tr>
-        <tr><td style="padding:6px 0;font-weight:600;">Subject</td><td>${esc(subject)}</td></tr>
-        <tr><td style="padding:6px 0;font-weight:600;vertical-align:top;">Message</td><td style="white-space:pre-wrap;">${esc(message)}</td></tr>
-        <tr><td style="padding:6px 0;font-weight:600;">Time</td><td>${new Date().toISOString()}</td></tr>
-      </table>
-    </div>
-  `;
+function buildTeamNotificationHtml(origin, name, email, subject, message) {
+  return emailPage({
+    origin,
+    label: 'Contact form',
+    title: 'New message',
+    body: rowsHtml([['Name', name], ['Email', email], ['Subject', subject], ['Message', message], ['Time', new Date().toISOString()]]),
+  });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -132,7 +119,7 @@ export async function onRequestPost({ request, env }) {
       to: [notifyTo],
       reply_to: email,
       subject: `Contact: ${subject} — ${name}`,
-      html: buildTeamNotificationHtml(name, email, subject, message),
+      html: buildTeamNotificationHtml(new URL(request.url).origin, name, email, subject, message),
       text: `New contact\nName: ${name}\nEmail: ${email}\nSubject: ${subject}\nMessage: ${message}\nTime: ${new Date().toISOString()}`,
     });
 

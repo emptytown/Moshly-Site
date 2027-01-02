@@ -118,6 +118,8 @@ The `#news` section of `index.html` ("Latest stops") holds auto-numbered news ca
 
 `index.html` and `apps.html` use only `/tokens/neo-brut.css` (vendored from `emptytown/moshly-design-tokens`, do not edit by hand) and `/site.css`. They do not load `style.css`.
 
+HTML emails all use `functions/api/_email_layout.js` (Neo Brut light, colours copied from the tokens by hand, tables and inline styles). Never put an SVG in an email: Gmail and Outlook don't show it. The logo is `assets/email/moshly-logo.png`, made from `assets/moshly-mark.svg`.
+
 ## Language
 
 The public site is written in **British English** (`lang="en-GB"`): colour, organise, cancelled; dates as `31 January 2026`; prices in euros. See "Language" in `docs/STANDARDS.md`.
