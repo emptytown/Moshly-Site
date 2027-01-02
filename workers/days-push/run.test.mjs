@@ -12,7 +12,7 @@ const db = {
       bind(...a) { args = a; return stmt; },
       async all() { return { results: sqlite.prepare(sql).all(...args) }; },
       async run() { sqlite.prepare(sql).run(...args); return { meta: { changes: 1 } }; },
-      _exec() { sqlite.exec(sql); },
+      _exec() { if (args.length) sqlite.prepare(sql).run(...args); else sqlite.exec(sql); },
     };
     return stmt;
   },
@@ -47,4 +47,23 @@ assert.ok(calls[0].init.headers.get('authorization')?.startsWith('vapid'), 'VAPI
 
 const r2 = await runPush({ MOSHLY_DB: db, VAPID_PRIVATE_JWK: JSON.stringify(jwk) }, now + 60_000);
 assert.equal(calls.length, 2, 'not repeated the next minute');
-console.log('run ok', r1, r2);
+
+// An account on the shared database: its alerts come from days_alerts, and its old JSON is ignored
+const { saveAlerts } = await import('../../functions/api/days/_alerts.js');
+const t = now + 120_000;
+const row = (id, task, deletedAt = null) => ({ id, deletedAt, data: deletedAt ? {} : { task } });
+await saveAlerts(db, 'u1', [
+  row('n1', { title: 'Call the venue', isCompleted: false, alertDate: new Date(t - 30_000).toISOString() }),
+  row('n2', { title: 'Done already', isCompleted: true, alertDate: new Date(t - 30_000).toISOString() }),
+  row('n3', { title: 'Pack', isCompleted: false, checklists: [{ id: 'c', items: [{ id: 'i1', text: 'Cables', isChecked: false, alertDate: new Date(t - 10_000).toISOString() }] }] }),
+  row('n4', { title: 'Later', isCompleted: false, alertDate: new Date(t + 3_600_000).toISOString() }),
+], t);
+sqlite.prepare("UPDATE days_sync SET data = ? WHERE user_id = 'u1'").run(JSON.stringify({ tasks: [{ id: 'old', title: 'From the old copy', isCompleted: false, alertDate: new Date(t - 5_000).toISOString() }] }));
+const r3 = await runPush({ MOSHLY_DB: db, VAPID_PRIVATE_JWK: JSON.stringify(jwk) }, t);
+assert.equal(r3.sent, 2, 'the task and the checklist item, not the done one, the later one or the old copy');
+assert.equal((await runPush({ MOSHLY_DB: db, VAPID_PRIVATE_JWK: JSON.stringify(jwk) }, t + 60_000)).sent, 0, 'once');
+// the row changes: its alert moves; a deleted row loses its alerts
+await saveAlerts(db, 'u1', [row('n4', { title: 'Later', isCompleted: false, alertDate: new Date(t + 90_000).toISOString() }), row('n3', null, t)], t);
+assert.equal(sqlite.prepare("SELECT COUNT(*) c FROM days_alerts WHERE user_id = 'u1' AND item_id = 'n3'").get().c, 0);
+assert.equal((await runPush({ MOSHLY_DB: db, VAPID_PRIVATE_JWK: JSON.stringify(jwk) }, t + 120_000)).sent, 1);
+console.log('run ok', r1, r2, r3);

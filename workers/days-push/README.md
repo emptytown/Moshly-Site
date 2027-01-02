@@ -3,8 +3,11 @@
 Cron Worker (every minute) that sends Web Push for Moshly Days alerts that are due,
 so notifications arrive with the app closed.
 
-- Reads `days_sync` (the Days data the Hub already keeps) for users who have a row in
-  `push_subscriptions` — registered by `functions/api/days/push.js`.
+- Only for users who have a row in `push_subscriptions` — registered by `functions/api/days/push.js`.
+- An account on the shared database: reads `days_alerts` (D1), which the Hub fills from the rows
+  that pass through `POST /api/days/data` (`functions/api/days/_alerts.js`).
+- An account that never opened the new Days: reads its JSON in `days_sync`, as before.
+- Deploy it again after the Hub with the shared database is live, or reminders of new rows are not pushed.
 - Remembers what it sent in `push_sent`, so an alert is pushed once.
 - Alert key = notification tag, matching the Days app, so a push and the app's own
   local notification for the same alert replace each other.

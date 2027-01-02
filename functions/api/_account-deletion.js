@@ -5,8 +5,11 @@
 // finished peeks: every tool already reads that list (when it starts, then every 2 minutes),
 // deletes what the user created from `dataSince` on, and confirms. For a deleted account
 // `dataSince` is the beginning of time, so everything goes. The row is deleted when the
-// tool confirms: nothing about the account is kept.
+// tool confirms: nothing about the account is kept. Days has no server: the hub wipes its rows
+// in the shared database itself (wipeDaysAccounts), at once and again until it works.
 import { ensurePushTables } from './days/_push-store.js';
+import { wipeDaysStore } from './days/_store.js';
+import { CREATE_ALERTS_TABLE } from './days/_alerts.js';
 
 // url: opening it wakes the tool's server (Fly stops idle ones), which then reads the list.
 // lookup: how the tool finds its user (Run only knows the email).
@@ -40,6 +43,7 @@ const CREATE_TABLES = [
     version INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   )`,
+  ...CREATE_ALERTS_TABLE,
 ];
 
 async function ensureTables(db) {
@@ -68,12 +72,22 @@ export async function deleteAccount(env, userId, now = Date.now()) {
     ...Object.entries(TOOLS_WITH_DATA).flatMap(([app, { lookup }]) => (
       lookup === 'id' ? [wipe(app, now), wipe(app, now + SECOND_WIPE_MS)] : [wipe(app, now)]
     )),
+    wipe('days', now),
     db.prepare('DELETE FROM days_sync WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM push_sent WHERE user_id = ?').bind(userId),
+    db.prepare('DELETE FROM days_alerts WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM users WHERE id = ?').bind(userId), // the rest goes by cascade
   ]);
+  await wipeDaysAccounts(env);
   return true;
+}
+
+/** Deletes from the shared database what deleted accounts had in Days. One that fails stays on the list. */
+export async function wipeDaysAccounts(env) {
+  for (const { id, userId } of await pendingAccountWipes(env, 'days')) {
+    if (await wipeDaysStore(env, userId, EVERYTHING)) await confirmAccountWipe(env, 'days', id);
+  }
 }
 
 // Accounts nobody confirmed: there is no reason to keep the email of someone who never came in
