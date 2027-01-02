@@ -47,8 +47,7 @@ async function sendViaResend(apiKey, payload) {
 function buildTeamNotificationHtml(origin, name, email, subject, message) {
   return emailPage({
     origin,
-    label: 'Contact form',
-    title: 'New message',
+    title: 'New contact form message',
     body: rowsHtml([['Name', name], ['Email', email], ['Subject', subject], ['Message', message], ['Time', new Date().toISOString()]]),
   });
 }

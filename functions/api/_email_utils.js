@@ -10,13 +10,13 @@ export function langOf(request) {
 const VERIFICATION_TEXTS = {
   en: {
     subject: 'Confirm your Moshly account',
-    label: 'One last step',
     title: 'Confirm your email',
     hello: 'Hello',
     someone: 'there',
     intro: [
       'Thanks for joining Moshly. You are getting this email because someone signed up at moshly.io with this address.',
-      'If it was you, confirm your email and your account is ready. You can start with Tonic, Hz and Time, which are free, and add more tools whenever you need them.',
+      'If it was you, confirm your email and your account is ready.',
+      'You can start with three free tools: Tonic finds the key, scale, chords, tempo and loudness of any track, Hz is a tuner for any instrument, and Time is a big clock, timer and countdown for the side of the stage. When you need help with gig budgets, the merch table or the roadbook, there are tools for that too.',
     ],
     button: 'Confirm my account',
     linkHint: 'Button not working? Copy this link into your browser:',
@@ -27,13 +27,13 @@ const VERIFICATION_TEXTS = {
   },
   pt: {
     subject: 'Confirma a tua conta Moshly',
-    label: 'Só falta um passo',
     title: 'Confirma o teu email',
     hello: 'Olá',
     someone: '',
     intro: [
       'Obrigado por te juntares ao Moshly. Recebeste este email porque alguém criou uma conta em moshly.io com este endereço.',
-      'Se foste tu, confirma o teu email e a conta fica pronta. Podes começar pelo Tonic, pelo Hz e pelo Time, que são grátis, e juntar mais ferramentas quando precisares.',
+      'Se foste tu, confirma o teu email e a conta fica pronta.',
+      'Podes começar com três ferramentas grátis: o Tonic descobre o tom, a escala, os acordes, o tempo e o volume de qualquer música, o Hz é um afinador para qualquer instrumento, e o Time é um relógio grande, com temporizador e contagem decrescente, para o lado do palco. Quando precisares de ajuda com orçamentos, merch ou roadbooks, também há ferramentas para isso.',
     ],
     button: 'Confirmar a minha conta',
     linkHint: 'O botão não funciona? Copia este link para o browser:',

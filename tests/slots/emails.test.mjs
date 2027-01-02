@@ -23,28 +23,31 @@ beforeEach(() => {
 });
 afterEach(() => { globalThis.fetch = realFetch; });
 
+// As long as a real one: the length of the email is tested
+const TOKEN = '7a1c0e52-90f4-4c0b-8c1f-2f5d1f0c9b11';
 const verify = async (name, cookie = '') => {
   const request = new Request('https://moshly.io/api/register', { headers: { Cookie: cookie } });
-  assert.equal(await sendVerificationEmail(request, { RESEND_API_KEY: 'test' }, 'ana@example.com', name, 'TOKEN'), true);
+  assert.equal(await sendVerificationEmail(request, { RESEND_API_KEY: 'test' }, 'ana@example.com', name, TOKEN), true);
   return sent.at(-1);
 };
 
 test('confirmation email: the link is in the button, written out and in the plain text', async () => {
   const { html, text, subject } = await verify('Ana');
-  const link = 'https://moshly.io/confirm.html?token=TOKEN';
+  const link = `https://moshly.io/confirm.html?token=${TOKEN}`;
   assert.equal(subject, 'Confirm your Moshly account');
   assert.equal(html.split(`href="${link}"`).length - 1, 2);
   assert.ok(html.includes(`>${link}</a>`));
   assert.ok(text.includes(link));
   assert.ok(html.includes('Hello Ana,') && text.includes('Hello Ana,'));
+  assert.ok(html.length > 3200, `${html.length} characters: spam filters mark down short emails with an image`);
   assert.ok(!/undefined|\[object/.test(html + text));
 });
 
 test('in Portuguese, without a name', async () => {
   const { html, text } = await verify('', 'moshly_lang=pt');
   assert.ok(html.includes('lang="pt-PT"') && html.includes('>Olá,<'));
-  assert.ok(html.includes('token=TOKEN&amp;lang=pt"'));
-  assert.ok(text.includes('token=TOKEN&lang=pt'));
+  assert.ok(html.includes(`token=${TOKEN}&amp;lang=pt"`));
+  assert.ok(text.includes(`token=${TOKEN}&lang=pt`));
 });
 
 test('the only image is the logo, a PNG that is in the site', async () => {
@@ -58,6 +61,6 @@ test('the only image is the logo, a PNG that is in the site', async () => {
 test('what a user types is never HTML', async () => {
   const typed = '<a href="https://evil.example">x</a>';
   const { html } = await verify(typed);
-  const contact = emailPage({ origin: 'https://moshly.io', label: 'l', title: 't', body: rowsHtml([['Name', typed]]) });
+  const contact = emailPage({ origin: 'https://moshly.io', title: 't', body: rowsHtml([['Name', typed]]) });
   for (const page of [html, contact]) assert.ok(!page.includes('<a href="https://evil') && page.includes('&lt;a href='));
 });

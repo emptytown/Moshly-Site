@@ -2,7 +2,7 @@
 
 ## 2027-01-02 (emails in Neo Brut)
 - **Emails**: the confirmation, new password and contact form emails look like the site (Neo Brut, light), with the new logo as a PNG instead of an SVG that Gmail and Outlook don't show. They say more, and the link is also written out under the button.
-- One template for all of them: `functions/api/_email_layout.js`.
+- One template for all of them: `functions/api/_email_layout.js`. One table, no label, divider or nested tables.
 
 ## 2026-12-28 (UX review)
 - **New accounts** start with Tonic, Hz and Time connected. On the Free plan, an empty **My Tools** says what to do and offers any tool for 24 hours.
