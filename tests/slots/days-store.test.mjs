@@ -12,10 +12,10 @@ import { createStore } from '../../supabase/functions/days-store/store.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const { outputFiles } = await build({
-  stdin: { contents: "export * as data from './functions/api/days/data.js'; export { cleanItem, cleanMoney } from './functions/api/days/_rows.js'; export { wipeDaysStore } from './functions/api/days/_store.js';", resolveDir: root },
+  stdin: { contents: "export * as data from './functions/api/days/data.js'; export { cleanItem, cleanMoney } from './functions/api/days/_rows.js'; export { wipeDaysStore } from './functions/api/days/_store.js'; export * as shows from './functions/api/days/shows.js';", resolveDir: root },
   bundle: true, format: 'esm', platform: 'node', write: false,
 });
-const { data, cleanItem, cleanMoney, wipeDaysStore } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
+const { data, cleanItem, cleanMoney, wipeDaysStore, shows } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' },
@@ -123,4 +123,25 @@ test('two devices, deletes, another user and a wipe', { skip: !process.env.DAYS_
   assert.equal((await sync('rui', { since: null })).body.items.length, 1);
   assert.equal(await wipeDaysStore(env, 'rui', 1), true);
   assert.deepEqual((await sync('rui', { since: null })).body, { items: [], money: [], cursor: '0', more: false });
+});
+
+test('projects and shows: only with the Days token, and only a show of one of your projects is saved', async () => {
+  const sent = [];
+  globalThis.fetch = async (url, init) => { sent.push(JSON.parse(init.body ?? 'null')); return Response.json({ show: { id: 'x' } }); };
+  const db = { prepare: () => ({ bind: (projectId, owner) => ({ first: async () => (projectId === 'p1' && owner === 'ana' ? { id: 'p1' } : null) }) }) };
+  const put = async (user, body, audience) => {
+    const res = await shows.onRequestPut({ env: { ...env, MOSHLY_DB: db }, request: new Request('https://moshly.io/api/days/shows', {
+      method: 'PUT', headers: { Authorization: `Bearer ${await token(user, audience)}` }, body: JSON.stringify(body),
+    }) });
+    return res.status;
+  };
+  const show = { id: 'abcdef00-0000-4000-8000-000000000001', title: 'Gig Hard Club', projectId: 'p1', date: '2027-01-08', time: '22:00', location: 'Porto', status: 'confirmed' };
+  assert.equal(await put('ana', { create: true, show }, 'moshly-brain'), 401);
+  assert.equal(await put('ana', { create: true, show: { ...show, date: 'soon' } }), 400);
+  assert.equal(await put('bea', { create: true, show }), 400); // not her project
+  assert.equal(sent.length, 0);
+  assert.equal(await put('ana', { create: true, show }), 200);
+  assert.deepEqual([sent[0].tool, sent[0].create, sent[0].show.title], ['days', true, 'Gig Hard Club']);
+  const get = await shows.onRequestGet({ env, request: new Request('https://moshly.io/api/days/shows') });
+  assert.equal(get.status, 401);
 });
