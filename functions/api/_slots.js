@@ -205,6 +205,8 @@ async function wipeDaysPeeks(env, now, userId) {
     if (daysTable) await db.prepare('DELETE FROM days_sync WHERE user_id = ?').bind(wipe.userId).run();
     // The shared database too (schema `days`). If it cannot be reached the wipe stays, and is tried at the next one.
     if (!await wipeDaysStore(env, wipe.userId, wipe.dataSince)) continue;
+    // Its reminders go too (the table is made with the first sync). The mark that the account is on the shared database stays.
+    await db.prepare("DELETE FROM days_alerts WHERE user_id = ? AND alert_key != ''").bind(wipe.userId).run().catch(() => {});
     await confirmWipe(env, 'days', wipe.id, now);
   }
 }

@@ -9,6 +9,7 @@
 // in the shared database itself (wipeDaysAccounts), at once and again until it works.
 import { ensurePushTables } from './days/_push-store.js';
 import { wipeDaysStore } from './days/_store.js';
+import { CREATE_ALERTS_TABLE } from './days/_alerts.js';
 
 // url: opening it wakes the tool's server (Fly stops idle ones), which then reads the list.
 // lookup: how the tool finds its user (Run only knows the email).
@@ -42,6 +43,7 @@ const CREATE_TABLES = [
     version INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   )`,
+  ...CREATE_ALERTS_TABLE,
 ];
 
 async function ensureTables(db) {
@@ -74,6 +76,7 @@ export async function deleteAccount(env, userId, now = Date.now()) {
     db.prepare('DELETE FROM days_sync WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM push_sent WHERE user_id = ?').bind(userId),
+    db.prepare('DELETE FROM days_alerts WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM users WHERE id = ?').bind(userId), // the rest goes by cascade
   ]);
   await wipeDaysAccounts(env);

@@ -9,6 +9,7 @@ import { applyRateLimit } from '../_rate-limit';
 import { daysUserIdFrom, daysCorsOrigin } from './_auth';
 import { cleanItem, cleanMoney } from './_rows';
 import { daysStore } from './_store';
+import { saveAlerts } from './_alerts';
 
 const MAX_BODY_BYTES = 2_000_000;
 const MAX_ROWS = 1000;
@@ -63,7 +64,12 @@ export async function onRequestPost({ request, env }) {
     const res = await daysStore(env, userId, { op: 'sync', since: since === null ? null : String(since), items, money });
     if (res.status === 409) return json(request, 409, { error: 'too_many', message: 'Days is full. Delete old things to save new ones.' });
     if (!res.ok) throw new Error(`days-store answered ${res.status}`);
-    return json(request, 200, await res.json());
+    const answer = await res.json();
+    // Reminders are pushed from D1: keep the alerts of the rows that just went through
+    if (env.MOSHLY_DB && Array.isArray(answer.items) && answer.items.length) {
+      await saveAlerts(env.MOSHLY_DB, userId, answer.items, now).catch((error) => console.error('[days] alerts not saved', { error: error.message }));
+    }
+    return json(request, 200, answer);
   } catch (error) {
     console.error('[days] sync failed', { error: error.message });
     return json(request, 502, { error: 'store_unavailable', message: 'Could not reach your data. Try again in a moment.' });
