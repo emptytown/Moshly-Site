@@ -14,15 +14,16 @@ const VERIFICATION_TEXTS = {
     hello: 'Hello',
     someone: 'there',
     intro: [
-      'Thanks for joining Moshly. You are getting this email because someone signed up at moshly.io with this address.',
-      'If it was you, confirm your email and your account is ready.',
-      'You can start with three free tools: Tonic finds the key, scale, chords, tempo and loudness of any track, Hz is a tuner for any instrument, and Time is a big clock, timer and countdown for the side of the stage. When you need help with gig budgets, the merch table or the roadbook, there are tools for that too.',
+      'Thanks for joining Moshly. If it was you who signed up, confirm your email and your account is ready.',
     ],
     button: 'Confirm my account',
+    after: [
+      'You can start with three free tools: Tonic finds the key and tempo of any track, Hz is a tuner, and Time is a big clock for the stage. There are also tools for budgets, merch and roadbooks.',
+    ],
     linkHint: 'Button not working? Copy this link into your browser:',
     notes: [
-      'The link works for 1 hour. If it has expired, open it anyway and we will send you a new one. Only the newest link works.',
-      "If you didn't sign up for Moshly, you can safely ignore this email: without the confirmation, nobody can use the account.",
+      'The link works for 1 hour. If it has expired, open it anyway and we will send you a new one.',
+      "Didn't sign up? You can safely ignore this email.",
     ],
   },
   pt: {
@@ -31,15 +32,16 @@ const VERIFICATION_TEXTS = {
     hello: 'Olá',
     someone: '',
     intro: [
-      'Obrigado por te juntares ao Moshly. Recebeste este email porque alguém criou uma conta em moshly.io com este endereço.',
-      'Se foste tu, confirma o teu email e a conta fica pronta.',
-      'Podes começar com três ferramentas grátis: o Tonic descobre o tom, a escala, os acordes, o tempo e o volume de qualquer música, o Hz é um afinador para qualquer instrumento, e o Time é um relógio grande, com temporizador e contagem decrescente, para o lado do palco. Quando precisares de ajuda com orçamentos, merch ou roadbooks, também há ferramentas para isso.',
+      'Obrigado por te juntares ao Moshly. Se foste tu que criaste a conta, confirma o teu email e a conta fica pronta.',
     ],
     button: 'Confirmar a minha conta',
+    after: [
+      'Podes começar com três ferramentas grátis: o Tonic descobre o tom e o tempo de qualquer música, o Hz é um afinador e o Time é um relógio grande para o palco. Também há ferramentas para orçamentos, merch e roadbooks.',
+    ],
     linkHint: 'O botão não funciona? Copia este link para o browser:',
     notes: [
-      'O link é válido durante 1 hora. Se já tiver expirado, abre-o na mesma e enviamos-te um novo. Só o link mais recente funciona.',
-      'Se não criaste uma conta no Moshly, ignora este email: sem a confirmação, ninguém pode usar a conta.',
+      'O link é válido durante 1 hora. Se já tiver expirado, abre-o na mesma e enviamos-te um novo.',
+      'Não criaste uma conta? Ignora este email.',
     ],
   },
 };

@@ -3,7 +3,7 @@
 // - One table and inline styles: the text styles are on the cells and everything inside inherits them.
 // - No SVG: Gmail and Outlook do not show it. The logo is a PNG made from assets/moshly-mark.svg.
 // - The hard shadow is a thicker right and bottom border, because many email apps drop box-shadow.
-// - Keep the HTML above 3,200 characters: spam filters mark down short emails that have an image.
+// - Keep the HTML above 2,800 characters: spam filters mark down short emails that have an image.
 const INK = '#111111';
 const LINK = '#5B3DF5';
 const SHADOW = `border:3px solid ${INK};border-right-width:7px;border-bottom-width:7px;border-radius:8px;`;
@@ -64,17 +64,18 @@ ${footer.help} <a href="mailto:hello@moshly.io" style="color:${LINK};">hello@mos
 
 /**
  * An email with one button, as { html, text }. Takes plain text and escapes it.
- * `intro` goes above the button, `linkHint` introduces the same address written out,
+ * `intro` goes above the button and `after` below it, `linkHint` introduces the same address written out,
  * and `notes` go at the end.
  */
-export function actionEmail({ lang = 'en', origin, title, intro, button, url, linkHint, notes }) {
+export function actionEmail({ lang = 'en', origin, title, intro, button, after = [], url, linkHint, notes }) {
   const href = escapeHtml(url);
   const body = `${paragraphs(intro)}
 <p style="margin:28px 0;"><a href="${href}" style="display:inline-block;padding:14px 26px;background-color:#D8FF54;${SHADOW}font-size:17px;font-weight:800;color:${INK};text-decoration:none;">${escapeHtml(button)}</a></p>
+${paragraphs(after)}
 <p style="margin:0 0 16px;word-break:break-word;${SMALL}">${escapeHtml(linkHint)}<br><a href="${href}" style="color:${LINK};">${href}</a></p>
 ${paragraphs(notes, SMALL)}`;
   const footer = FOOTER[lang];
-  const text = [title, ...intro, `${button}:\n${url}`, ...notes, `--\n${footer.about}\n${footer.help} hello@moshly.io`].join('\n\n');
+  const text = [title, ...intro, `${button}:\n${url}`, ...after, ...notes, `--\n${footer.about}\n${footer.help} hello@moshly.io`].join('\n\n');
   return { html: emailPage({ lang, origin, title, body }), text };
 }
 

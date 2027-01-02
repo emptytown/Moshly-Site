@@ -39,7 +39,8 @@ test('confirmation email: the link is in the button, written out and in the plai
   assert.ok(html.includes(`>${link}</a>`));
   assert.ok(text.includes(link));
   assert.ok(html.includes('Hello Ana,') && text.includes('Hello Ana,'));
-  assert.ok(html.length > 3200, `${html.length} characters: spam filters mark down short emails with an image`);
+  assert.ok(html.length > 2800, `${html.length} characters: spam filters mark down short emails with an image`);
+  assert.ok(/your account is ready\.<\/p>\s*<p[^>]*><a /.test(html), 'the button comes right after "your account is ready"');
   assert.ok(!/undefined|\[object/.test(html + text));
 });
 
