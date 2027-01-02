@@ -11,7 +11,6 @@ const RESEND_API_BASE = 'https://api.resend.com';
 const TEXTS = {
   en: {
     subject: 'Reset your Moshly password',
-    label: 'Your account',
     title: 'Choose a new password',
     intro: [
       'Hello,',
@@ -22,12 +21,12 @@ const TEXTS = {
     linkHint: 'Button not working? Copy this link into your browser:',
     notes: [
       'The link works for 1 hour. After that, ask for a new one on the login page with “Forgot password?”.',
-      "If you didn't ask for this, you can safely ignore this email. Your password stays the same.",
+      'Pick a password that you don’t use anywhere else. We will never ask you for it by email, by message or on the phone.',
+      "If you didn't ask for this, you can safely ignore this email: your password stays the same. If these emails keep coming, write to us and we will look into it.",
     ],
   },
   pt: {
     subject: 'Escolhe uma nova password do Moshly',
-    label: 'A tua conta',
     title: 'Escolhe uma nova password',
     intro: [
       'Olá,',
@@ -38,7 +37,8 @@ const TEXTS = {
     linkHint: 'O botão não funciona? Copia este link para o browser:',
     notes: [
       'O link é válido durante 1 hora. Depois disso, pede um novo na página de login, em “Esqueceste-te da password?”.',
-      'Se não foste tu a pedir, ignora este email. A tua password continua a mesma.',
+      'Escolhe uma password que não uses em mais lado nenhum. Nunca ta vamos pedir por email, por mensagem ou por telefone.',
+      'Se não foste tu a pedir, ignora este email: a tua password continua a mesma. Se continuares a receber estes emails, escreve-nos e vemos o que se passa.',
     ],
   },
 };
