@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import * as schema from '../db/schema';
+import { actionEmail } from './_email_layout';
 
 /** The language chosen in Moshly (cookie moshly_lang, see moshly-lang.js): the page that asks for the email sends it. */
 export function langOf(request) {
@@ -9,21 +10,37 @@ export function langOf(request) {
 const VERIFICATION_TEXTS = {
   en: {
     subject: 'Confirm your Moshly account',
-    title: 'Welcome to Moshly!',
+    label: 'One last step',
+    title: 'Confirm your email',
     hello: 'Hello',
     someone: 'there',
-    body: 'Thanks for joining Moshly. Please confirm your email address to activate your account:',
-    button: 'Confirm Account',
-    ignore: "If you didn't sign up for Moshly, you can safely ignore this email.",
+    intro: [
+      'Thanks for joining Moshly. You are getting this email because someone signed up at moshly.io with this address.',
+      'If it was you, confirm your email and your account is ready. You can start with Tonic, Hz and Time, which are free, and add more tools whenever you need them.',
+    ],
+    button: 'Confirm my account',
+    linkHint: 'Button not working? Copy this link into your browser:',
+    notes: [
+      'The link works for 1 hour. If it has expired, open it anyway and we will send you a new one. Only the newest link works.',
+      "If you didn't sign up for Moshly, you can safely ignore this email: without the confirmation, nobody can use the account.",
+    ],
   },
   pt: {
     subject: 'Confirma a tua conta Moshly',
-    title: 'Boas-vindas ao Moshly!',
+    label: 'Só falta um passo',
+    title: 'Confirma o teu email',
     hello: 'Olá',
     someone: '',
-    body: 'Obrigado por te juntares ao Moshly. Confirma o teu email para ativar a conta:',
-    button: 'Confirmar conta',
-    ignore: 'Se não criaste uma conta no Moshly, ignora este email.',
+    intro: [
+      'Obrigado por te juntares ao Moshly. Recebeste este email porque alguém criou uma conta em moshly.io com este endereço.',
+      'Se foste tu, confirma o teu email e a conta fica pronta. Podes começar pelo Tonic, pelo Hz e pelo Time, que são grátis, e juntar mais ferramentas quando precisares.',
+    ],
+    button: 'Confirmar a minha conta',
+    linkHint: 'O botão não funciona? Copia este link para o browser:',
+    notes: [
+      'O link é válido durante 1 hora. Se já tiver expirado, abre-o na mesma e enviamos-te um novo. Só o link mais recente funciona.',
+      'Se não criaste uma conta no Moshly, ignora este email: sem a confirmação, ninguém pode usar a conta.',
+    ],
   },
 };
 
@@ -45,10 +62,14 @@ export async function sendVerificationEmail(request, env, email, name, verificat
     const lang = langOf(request);
     const texts = VERIFICATION_TEXTS[lang];
     const greeting = `${texts.hello} ${name || texts.someone}`.trim();
-    const safeGreeting = greeting.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const origin = new URL(request.url).origin;
-    const confirmUrl = `${origin}/confirm.html?token=${verificationToken}${lang === 'en' ? '' : `&lang=${lang}`}`;
-    const logoUrl = `${origin}/assets/Moshly-Main-Logo-1.svg`;
+    const { html, text } = actionEmail({
+      ...texts,
+      lang,
+      origin,
+      intro: [`${greeting},`, ...texts.intro],
+      url: `${origin}/confirm.html?token=${verificationToken}${lang === 'en' ? '' : `&lang=${lang}`}`,
+    });
 
     const resendRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -60,36 +81,8 @@ export async function sendVerificationEmail(request, env, email, name, verificat
         from: fromEmail,
         to: [email],
         subject: texts.subject,
-        html: `
-          <div style="margin:0;padding:32px 16px;background-color:#0E0F14;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-            <div style="max-width:600px;margin:0 auto;background:#1B1E2E;border:1px solid #2D3048;border-radius:16px;overflow:hidden;box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);">
-              <div style="padding:32px;text-align:center;border-bottom:1px solid #2D3048;background:#141624;">
-                <img src="${logoUrl}" alt="Moshly" style="height:32px;margin-bottom:12px;" />
-              </div>
-              <div style="padding:40px 32px;">
-                <h2 style="margin:0 0 16px;font-size:24px;font-weight:700;color:#E6E7EB;line-height:1.3;text-align:center;">${texts.title}</h2>
-                <p style="margin:0 0 16px;font-size:16px;color:#A4A7B5;line-height:1.7;">
-                  ${safeGreeting},
-                </p>
-                <p style="margin:0 0 24px;font-size:16px;color:#A4A7B5;line-height:1.7;">
-                  ${texts.body}
-                </p>
-                <div style="text-align:center;margin:32px 0;">
-                  <a href="${confirmUrl}" style="display:inline-block;background-color:#6B5CFF;color:#FFFFFF;padding:14px 28px;text-decoration:none;border-radius:10px;font-weight:700;font-size:16px;box-shadow: 0 4px 12px rgba(107, 92, 255, 0.3);">${texts.button}</a>
-                </div>
-                <p style="margin:24px 0 0;font-size:14px;color:#7B7F93;line-height:1.6;text-align:center;">
-                  ${texts.ignore}
-                </p>
-              </div>
-              <div style="padding:24px 32px;border-top:1px solid #2D3048;background:#141624;text-align:center;">
-                <p style="margin:0;font-size:12px;color:#7B7F93;letter-spacing:0.02em;">
-                  © 2026 Moshly · <a href="${origin}" style="color:#6B5CFF;text-decoration:none;">moshly.io</a>
-                </p>
-              </div>
-            </div>
-          </div>
-        `,
-        text: `${texts.title}\n\n${greeting},\n\n${texts.body} ${confirmUrl}\n\n${texts.ignore}\n\n© 2026 Moshly · moshly.io`
+        html,
+        text
       })
     });
 
