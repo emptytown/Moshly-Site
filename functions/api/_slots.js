@@ -11,6 +11,7 @@
 // Free apps have no rules. God accounts open everything.
 import { APP_TIERS, normalizeAppSlug, paidAppSlots } from './_plans.js';
 import { nextUsagePeriodStart } from './_subscription.js';
+import { wipeDaysStore } from './days/_store.js';
 
 export const PEEK_MS = 24 * 60 * 60 * 1000;
 
@@ -166,7 +167,7 @@ export async function endExpiredPeeks(env, now = Date.now(), userId = null) {
 
 // --- Wiping what a peek created ---
 // Apps with their own database ask GET /api/internal/peek/wipes what to wipe and
-// confirm it. Days keeps its data here, so the hub wipes it.
+// confirm it. Days has no server: the hub wipes it, here and in the shared database (days/_store.js).
 
 export async function pendingWipes(env, app, userId = null) {
   const { results } = await env.MOSHLY_DB
@@ -202,6 +203,8 @@ async function wipeDaysPeeks(env, now, userId) {
   const daysTable = await hasDaysTable(env);
   for (const wipe of wipes) {
     if (daysTable) await db.prepare('DELETE FROM days_sync WHERE user_id = ?').bind(wipe.userId).run();
+    // The shared database too (schema `days`). If it cannot be reached the wipe stays, and is tried at the next one.
+    if (!await wipeDaysStore(env, wipe.userId, wipe.dataSince)) continue;
     await confirmWipe(env, 'days', wipe.id, now);
   }
 }
