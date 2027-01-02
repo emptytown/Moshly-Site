@@ -12,7 +12,7 @@ registerHooks({
     return next(/^\.\/_[\w-]+$/.test(specifier) ? `${specifier}.js` : specifier, context);
   },
 });
-const { sendVerificationEmail } = await import('../../functions/api/_email_utils.js');
+const { sendVerificationEmail, VERIFICATION_LINK_MS } = await import('../../functions/api/_email_utils.js');
 const { emailPage, rowsHtml } = await import('../../functions/api/_email_layout.js');
 
 const realFetch = globalThis.fetch;
@@ -40,6 +40,7 @@ test('confirmation email: the link is in the button, written out and in the plai
   assert.ok(text.includes(link));
   assert.ok(html.includes('Hello Ana,') && text.includes('Hello Ana,'));
   assert.ok(html.length > 2800, `${html.length} characters: spam filters mark down short emails with an image`);
+  assert.ok(html.includes(`works for ${VERIFICATION_LINK_MS / 3_600_000} hours`), 'the email says how long the link works');
   assert.ok(/your account is ready\.<\/p>\s*<p[^>]*><a /.test(html), 'the button comes right after "your account is ready"');
   assert.ok(!/undefined|\[object/.test(html + text));
 });
@@ -48,6 +49,7 @@ test('in Portuguese, without a name', async () => {
   const { html, text } = await verify('', 'moshly_lang=pt');
   assert.ok(html.includes('lang="pt-PT"') && html.includes('>Olá,<'));
   assert.ok(html.includes(`token=${TOKEN}&amp;lang=pt"`));
+  assert.ok(html.includes(`durante ${VERIFICATION_LINK_MS / 3_600_000} horas`));
   assert.ok(text.includes(`token=${TOKEN}&lang=pt`));
 });
 

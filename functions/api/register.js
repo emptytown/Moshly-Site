@@ -6,7 +6,7 @@ import { applyRateLimit, getClientIp, rateLimitedResponse } from './_rate-limit'
 import { validatePassword } from './_password';
 import { corsOptionsResponse } from './_cors';
 import { PLAN_LIMITS, GOD_TIER_PLANS, STARTER_APPS, SUBSCRIPTION_PLANS } from './_plans';
-import { sha256Hex, sendVerificationEmail, resendVerification, expireVerification, EMAIL_NOT_SENT_MESSAGE } from './_email_utils';
+import { VERIFICATION_LINK_MS, sha256Hex, sendVerificationEmail, resendVerification, expireVerification, EMAIL_NOT_SENT_MESSAGE } from './_email_utils';
 
 export async function onRequestPost({ request, env }) {
   const db = drizzle(env.MOSHLY_DB);
@@ -168,7 +168,7 @@ export async function onRequestPost({ request, env }) {
     // Generate verification token
     const verificationToken = crypto.randomUUID();
     const verificationTokenHash = await sha256Hex(verificationToken);
-    const verificationExpires = new Date(Date.now() + 3600000); // 1 hour
+    const verificationExpires = new Date(Date.now() + VERIFICATION_LINK_MS);
 
     // Create user, workspace, and subscription atomically
     const batchOps = [

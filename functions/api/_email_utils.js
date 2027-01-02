@@ -7,6 +7,9 @@ export function langOf(request) {
   return /(?:^|;\s*)moshly_lang=pt\b/.test(request.headers.get('Cookie') || '') ? 'pt' : 'en';
 }
 
+/** How long a confirmation link works. The texts below say it too. */
+export const VERIFICATION_LINK_MS = 24 * 60 * 60 * 1000;
+
 const VERIFICATION_TEXTS = {
   en: {
     subject: 'Confirm your Moshly account',
@@ -22,7 +25,7 @@ const VERIFICATION_TEXTS = {
     ],
     linkHint: 'Button not working? Copy this link into your browser:',
     notes: [
-      'The link works for 1 hour. If it has expired, open it anyway and we will send you a new one.',
+      'The link works for 24 hours. If it has expired, open it anyway and we will send you a new one.',
       "Didn't sign up? You can safely ignore this email.",
     ],
   },
@@ -40,7 +43,7 @@ const VERIFICATION_TEXTS = {
     ],
     linkHint: 'O botão não funciona? Copia este link para o browser:',
     notes: [
-      'O link é válido durante 1 hora. Se já tiver expirado, abre-o na mesma e enviamos-te um novo.',
+      'O link é válido durante 24 horas. Se já tiver expirado, abre-o na mesma e enviamos-te um novo.',
       'Não criaste uma conta? Ignora este email.',
     ],
   },
@@ -110,7 +113,7 @@ export async function sendVerificationEmail(request, env, email, name, verificat
 export async function resendVerification(db, request, env, user) {
   const verificationToken = crypto.randomUUID();
   const verificationTokenHash = await sha256Hex(verificationToken);
-  const verificationExpires = new Date(Date.now() + 3600000); // 1 hour
+  const verificationExpires = new Date(Date.now() + VERIFICATION_LINK_MS);
 
   await db.update(schema.users)
     .set({ 
@@ -128,7 +131,7 @@ export async function resendVerification(db, request, env, user) {
 /**
  * The confirmation email could not be sent, so nobody has the link: mark it as
  * expired, and the next login sends a new one instead of saying "check your
- * inbox" for an hour.
+ * inbox" for a day.
  */
 export async function expireVerification(db, userId) {
   await db.update(schema.users)
